@@ -1,0 +1,17 @@
+<view class="tabbar">
+  <view class="tabbar__inner">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tabbar__item {{active === item.key ? 'is-active' : ''}}"
+      data-key="{{item.key}}"
+      data-url="{{item.url}}"
+      hover-class="press"
+      bindtap="onTap"
+    >
+      <w-icon name="{{item.icon}}" size="44" color="{{active === item.key ? '#1F61FE' : '#7C97B4'}}" />
+      <text class="tabbar__label">{{item.label}}</text>
+    </view>
+  </view>
+  <view class="safe-bottom"></view>
+</view>

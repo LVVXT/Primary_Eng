@@ -1,0 +1,221 @@
+<view class="page">
+  <nav-bar title="词库维护" />
+
+  <view class="head">
+    <view class="search">
+      <w-icon name="search" size="30" color="#7C97B4" />
+      <input
+        class="search__input"
+        value="{{keyword}}"
+        placeholder="搜索单词或中文释义"
+        placeholder-class="search__ph"
+        bindinput="onKeyword"
+      />
+    </view>
+    <view class="add" hover-class="press" bindtap="openForm">
+      <w-icon name="plus" size="30" color="#FFFFFF" />
+    </view>
+  </view>
+
+  <view class="stats">
+    <view class="stats__item">
+      <text class="stats__num">{{published}}</text>
+      <text class="stats__label">已发布</text>
+    </view>
+    <view class="stats__split"></view>
+    <view class="stats__item" bindtap="goAudit">
+      <text class="stats__num t-warn">{{pending}}</text>
+      <text class="stats__label">待审核</text>
+    </view>
+    <view class="grow"></view>
+    <view class="stats__import" hover-class="press" bindtap="openImport">批量导入</view>
+  </view>
+
+  <view class="filters">
+    <view
+      wx:for="{{filters}}"
+      wx:key="key"
+      class="chip {{statusKey === item.key ? 'chip--active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="pickStatus"
+    >{{item.label}}</view>
+  </view>
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <block wx:if="{{list.length}}">
+        <view
+          wx:for="{{list}}"
+          wx:key="id"
+          class="item"
+          hover-class="press"
+          data-item="{{item}}"
+          bindtap="openDetail"
+        >
+          <view class="item__level">L{{item.level}}</view>
+          <view class="grow">
+            <view class="item__top">
+              <text class="item__word">{{item.word}}</text>
+              <view class="tag tag--{{item.statusTag}}">{{item.statusText}}</view>
+            </view>
+            <view class="item__cn">{{item.pos}} {{item.cn}}</view>
+            <view class="item__meta">{{item.unit}} · {{item.freqLabel}} · {{item.submitter}}</view>
+          </view>
+          <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+        </view>
+      </block>
+
+      <view wx:elif="{{loading}}" class="loading">
+        <view class="skeleton" style="height:132rpx"></view>
+        <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+      </view>
+
+      <view wx:else class="empty">
+        <view class="empty__icon">
+          <w-icon name="book" size="56" color="#9FB4CB" />
+        </view>
+        <view class="empty__title">还没有匹配的词汇</view>
+        <view class="empty__desc">换个关键词，或添加第一个词</view>
+        <view class="btn btn--soft btn--sm mt-32" bindtap="openForm">新增词汇</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <tab-bar role="{{role}}" active="library" />
+
+  <sheet visible="{{detailVisible}}" title="{{detail.word}}" desc="{{detail.pos}} {{detail.cn}}" bind:close="closeDetail">
+    <view class="detail">
+      <view class="detail__grid">
+        <view class="detail__cell">
+          <text class="detail__k">级别</text>
+          <text class="detail__v">{{detail.level}} 级</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">状态</text>
+          <text class="detail__v">{{detail.statusText}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">教材单元</text>
+          <text class="detail__v">{{detail.unit}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">词频</text>
+          <text class="detail__v">{{detail.freqLabel}}</text>
+        </view>
+      </view>
+      <view class="detail__line">
+        <text class="detail__k">美式音标</text>
+        <text class="detail__v2">{{detail.us || '—'}}</text>
+      </view>
+      <view class="detail__line">
+        <text class="detail__k">英式音标</text>
+        <text class="detail__v2">{{detail.uk || '—'}}</text>
+      </view>
+      <view class="detail__line">
+        <text class="detail__k">例句</text>
+        <text class="detail__v2">{{detail.en || '—'}}</text>
+      </view>
+      <view wx:if="{{detail.auditNote}}" class="detail__reject">
+        <text class="detail__reject-title">驳回原因</text>
+        <text class="detail__reject-text">{{detail.auditNote}}</text>
+      </view>
+    </view>
+  </sheet>
+
+  <sheet visible="{{formVisible}}" title="新增词汇" desc="保存后进入待审核，教研通过后学生可见" bind:close="closeForm">
+    <view class="form">
+      <view class="field">
+        <text class="field__label">单词 *</text>
+        <input class="field__input" value="{{form.word}}" data-field="word" bindinput="onFormInput" placeholder="如 watermelon" placeholder-class="field__ph" />
+      </view>
+      <view class="field">
+        <text class="field__label">中文释义 *</text>
+        <input class="field__input" value="{{form.cn}}" data-field="cn" bindinput="onFormInput" placeholder="如 西瓜" placeholder-class="field__ph" />
+      </view>
+      <view class="field-row">
+        <view class="field field--half">
+          <text class="field__label">词性</text>
+          <picker range="{{posOptions}}" value="{{form.posIndex}}" bindchange="onPosChange">
+            <view class="field__picker">{{form.pos}}</view>
+          </picker>
+        </view>
+        <view class="field field--half">
+          <text class="field__label">词频</text>
+          <picker range="{{freqOptions}}" range-key="label" value="{{form.freqIndex}}" bindchange="onFreqChange">
+            <view class="field__picker">{{freqOptions[form.freqIndex].label}}</view>
+          </picker>
+        </view>
+      </view>
+      <view class="field-row">
+        <view class="field field--half">
+          <text class="field__label">美式音标</text>
+          <input class="field__input" value="{{form.us}}" data-field="us" bindinput="onFormInput" placeholder="/ˈwɔːtə/" placeholder-class="field__ph" />
+        </view>
+        <view class="field field--half">
+          <text class="field__label">英式音标</text>
+          <input class="field__input" value="{{form.uk}}" data-field="uk" bindinput="onFormInput" placeholder="/ˈwɔːtəmələn/" placeholder-class="field__ph" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="field__label">教材单元</text>
+        <input class="field__input" value="{{form.unit}}" data-field="unit" bindinput="onFormInput" placeholder="如 四上 U3" placeholder-class="field__ph" />
+      </view>
+      <view class="field">
+        <text class="field__label">英文例句</text>
+        <input class="field__input" value="{{form.en}}" data-field="en" bindinput="onFormInput" placeholder="I like watermelon in summer." placeholder-class="field__ph" />
+      </view>
+      <view class="field">
+        <text class="field__label">例句翻译</text>
+        <input class="field__input" value="{{form.cnS}}" data-field="cnS" bindinput="onFormInput" placeholder="夏天我喜欢吃西瓜。" placeholder-class="field__ph" />
+      </view>
+
+      <view wx:if="{{preview}}" class="preview">
+        <view class="preview__left">
+          <text class="preview__label">系统建议级别</text>
+          <text class="preview__level">{{preview.level}} 级</text>
+        </view>
+        <view class="preview__right">
+          <text class="preview__row">难度分 {{preview.diffScore}} · 课标 {{preview.courseRank}}</text>
+          <text class="preview__row">加权得分 {{preview.score}}（原式 {{preview.raw}} 级 / 归一化 {{preview.normalized}} 级）</text>
+        </view>
+      </view>
+      <view class="form__tip">保存后进入待审核队列，教研员通过后才会进入学生学习范围。</view>
+    </view>
+
+    <view slot="footer" class="form__foot">
+      <view class="btn btn--primary btn--block {{saving ? 'btn--disabled' : ''}}" hover-class="press" bindtap="saveWord">
+        {{saving ? '保存中…' : '保存并提交审核'}}
+      </view>
+    </view>
+  </sheet>
+
+  <sheet visible="{{importVisible}}" title="批量导入" desc="CSV 单次最多 200 条，逐行校验并返回失败原因" bind:close="closeImport">
+    <view class="import">
+      <view class="import__hint">每行一条，字段顺序：单词,释义,词性,词频(high/mid/low),教材单元</view>
+      <view class="import__demo" bindtap="fillImportDemo">watermelon,西瓜,n.,mid,四上 U2
+      butterfly,蝴蝶,n.,mid,四上 U2</view>
+      <textarea
+        class="import__input"
+        value="{{importText}}"
+        placeholder="在这里粘贴 CSV 内容"
+        placeholder-class="import__ph"
+        maxlength="8000"
+        bindinput="onImportInput"
+      />
+      <view wx:if="{{importResult}}" class="import__result">
+        <text class="import__sum">共 {{importResult.total}} 条，成功 {{importResult.success}} 条，失败 {{importResult.failed.length}} 条</text>
+        <view wx:if="{{importResult.failed.length}}" class="import__failed">
+          <view wx:for="{{importResult.failed}}" wx:key="line" class="import__fail-row">
+            <text class="import__fail-line">第 {{item.line}} 行</text>
+            <text class="import__fail-reason">{{item.reason}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view slot="footer" class="form__foot">
+      <view class="btn btn--primary btn--block {{importing ? 'btn--disabled' : ''}}" hover-class="press" bindtap="doImport">
+        {{importing ? '导入中…' : '开始导入'}}
+      </view>
+    </view>
+  </sheet>
+</view>

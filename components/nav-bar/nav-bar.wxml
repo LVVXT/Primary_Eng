@@ -1,0 +1,9 @@
+<view class="nav {{transparent ? 'nav--transparent' : ''}}" style="padding-top:{{statusBarHeight}}px">
+  <view class="nav__bar" style="height:{{navBarHeight}}px">
+    <view wx:if="{{showBack}}" class="nav__back" hover-class="press" bindtap="onBack">
+      <w-icon name="chevron" size="34" color="#10243C" />
+    </view>
+    <view class="nav__title">{{title}}</view>
+    <slot name="right"></slot>
+  </view>
+</view>

@@ -1,0 +1,219 @@
+.inner {
+  padding: 12rpx 32rpx 48rpx;
+}
+
+/* —— 概览卡 —— */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  background: #FFFFFF;
+  border-radius: 40rpx;
+  padding: 30rpx 32rpx;
+  box-shadow: var(--sh-float);
+}
+
+.hero__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+  padding-right: 24rpx;
+  border-right: 1rpx solid var(--c-line);
+  flex-shrink: 0;
+}
+
+.hero__streak {
+  display: flex;
+  align-items: baseline;
+  gap: 6rpx;
+}
+
+.hero__num {
+  font-size: 72rpx;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--c-primary);
+}
+
+.hero__unit {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+}
+
+.hero__label {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.hero__side {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.hero__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  align-items: center;
+}
+
+.hero__k {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.hero__v {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.hero__divider {
+  width: 1rpx;
+  height: 48rpx;
+  background: var(--c-line);
+}
+
+/* —— 日历卡 —— */
+.card {
+  margin-top: 24rpx;
+  background: #FFFFFF;
+  border-radius: 40rpx;
+  padding: 20rpx 24rpx 24rpx;
+  box-shadow: var(--sh-card);
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  padding: 0 8rpx;
+}
+
+.cal-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.cal-nav {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-primary-ghost);
+}
+
+.cal-nav--next {
+  background: var(--c-primary-ghost);
+}
+
+.cal-nav.is-off {
+  opacity: 0.3;
+}
+
+.week {
+  display: flex;
+  align-items: center;
+}
+
+.week__cell {
+  flex: 1;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  padding: 10rpx 0;
+}
+
+.day {
+  flex: 1;
+  height: 92rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  border-radius: 18rpx;
+}
+
+.day__num {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+  line-height: 1;
+}
+
+.day.is-out .day__num {
+  opacity: 0;
+}
+
+.day.is-studied {
+  background: var(--c-primary-ghost);
+}
+
+.day__dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--c-primary);
+}
+
+.day.is-today {
+  box-shadow: inset 0 0 0 3rpx var(--c-primary);
+}
+
+.day.is-today .day__num {
+  color: var(--c-primary);
+  font-weight: 800;
+}
+
+/* —— 图例 —— */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 32rpx;
+  padding: 22rpx 8rpx 4rpx;
+  border-top: 1rpx solid var(--c-line);
+  margin-top: 12rpx;
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.legend__dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--c-primary);
+}
+
+.legend__ring {
+  width: 26rpx;
+  height: 26rpx;
+  border-radius: 8rpx;
+  box-shadow: inset 0 0 0 3rpx var(--c-primary);
+}
+
+.legend__text {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.tip {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  border-radius: var(--r-md);
+  background: var(--c-primary-ghost);
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+  line-height: 1.7;
+}

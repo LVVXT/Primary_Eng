@@ -1,0 +1,83 @@
+<view class="page">
+  <nav-bar title="学习日历" show-back />
+
+  <scroll-view scroll-y class="page-body">
+    <view class="inner">
+      <block wx:if="{{loading && !weeks.length}}">
+        <view class="skeleton" style="height:200rpx"></view>
+        <view class="skeleton" style="height:560rpx;margin-top:24rpx"></view>
+      </block>
+
+      <block wx:else>
+        <view class="hero">
+          <view class="hero__main">
+            <view class="hero__streak">
+              <text class="hero__num">{{overview.streak}}</text>
+              <text class="hero__unit">天</text>
+            </view>
+            <text class="hero__label">连续学习</text>
+          </view>
+          <view class="hero__side">
+            <view class="hero__item">
+              <text class="hero__k">本月学习</text>
+              <text class="hero__v">{{overview.studyDays}} 天</text>
+            </view>
+            <view class="hero__divider"></view>
+            <view class="hero__item">
+              <text class="hero__k">本月答题</text>
+              <text class="hero__v">{{overview.answers}} 题</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="cal-head">
+            <view class="cal-nav {{canPrev ? '' : 'is-off'}}" hover-class="press" bindtap="prevMonth">
+              <w-icon name="chevron" size="30" color="#3A5878" />
+            </view>
+            <text class="cal-title">{{monthLabel}}</text>
+            <view class="cal-nav {{canNext ? '' : 'is-off'}}" hover-class="press" bindtap="nextMonth">
+              <w-icon name="chevron-right" size="26" color="#3A5878" />
+            </view>
+          </view>
+
+          <view class="week">
+            <text wx:for="{{weekday}}" wx:key="*this" class="week__cell">{{item}}</text>
+          </view>
+
+          <view wx:for="{{weeks}}" wx:for-item="week" wx:key="key" class="week">
+            <view
+              wx:for="{{week.days}}"
+              wx:key="key"
+              class="day {{item.inMonth ? '' : 'is-out'}} {{item.studied ? 'is-studied' : ''}} {{item.isToday ? 'is-today' : ''}}"
+              data-key="{{item.key}}"
+              data-count="{{item.count}}"
+              data-studied="{{item.studied}}"
+              data-future="{{item.future}}"
+              data-inmonth="{{item.inMonth}}"
+              bindtap="onDayTap"
+            >
+              <text class="day__num">{{item.label}}</text>
+              <view wx:if="{{item.studied}}" class="day__dot"></view>
+            </view>
+          </view>
+
+          <view class="legend">
+            <view class="legend__item">
+              <view class="legend__dot"></view>
+              <text class="legend__text">有学习记录</text>
+            </view>
+            <view class="legend__item">
+              <view class="legend__ring"></view>
+              <text class="legend__text">今天</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="tip">
+          每天完成一次分级测试或针对性训练，就会在这里留下一个圆点；连续学习天数从今天往前数，中断一天即重新计算。
+        </view>
+      </block>
+    </view>
+  </scroll-view>
+</view>

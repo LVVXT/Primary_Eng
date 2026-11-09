@@ -1,0 +1,76 @@
+<view class="page">
+  <view class="head" style="padding-top:{{topPad}}px;padding-right:{{headRight}}px">
+    <view class="streak" hover-class="press" bindtap="goCalendar">
+      <w-icon name="calendar" size="28" color="#FFFFFF" />
+      <text class="streak__label">连续</text>
+      <text class="streak__num">{{streak}}</text>
+      <text class="streak__unit">天</text>
+      <w-icon name="chevron-right" size="18" color="rgba(255,255,255,0.78)" />
+    </view>
+    <view class="avatar" hover-class="press" bindtap="goMine">{{user.avatar}}</view>
+    <view class="grow"></view>
+  </view>
+
+  <view class="page-body">
+    <view class="globe-wrap">
+      <canvas
+        id="globe"
+        type="2d"
+        class="globe-canvas"
+        style="height:{{globeHeight}}rpx"
+        bindtouchstart="onGlobeTouchStart"
+        catchtouchmove="onGlobeTouchMove"
+        bindtouchend="onGlobeTouchEnd"
+      ></canvas>
+      <view class="globe-hint">{{cloudTip}} · 拖动可旋转</view>
+    </view>
+
+    <view class="book-card">
+      <view class="levels">
+        <view
+          wx:for="{{books}}"
+          wx:key="level"
+          class="levels__item {{activeLevel === item.level ? 'is-active' : ''}}"
+          data-level="{{item.level}}"
+          bindtap="onTapLevel"
+        >
+          <text class="levels__num">{{item.label}}</text>
+          <view wx:if="{{item.locked}}" class="levels__lock">
+            <w-icon name="lock" size="18" color="#B4C6D8" />
+          </view>
+          <view class="levels__mark"></view>
+        </view>
+      </view>
+
+      <view class="book-head">
+        <view class="grow">
+          <view class="book-title">{{currentBook.level}} 级 · {{currentBook.title}}</view>
+          <view class="book-sub">{{currentBook.book}} · 共 {{currentBook.total}} 词</view>
+        </view>
+        <view class="book-count">{{currentBook.mastered}}/{{currentBook.total}}</view>
+      </view>
+
+      <view class="progress-track">
+        <view class="progress-fill" style="width:{{currentBook.progress}}%"></view>
+      </view>
+
+      <view class="btn btn--primary cta" hover-class="press" bindtap="goQuiz">
+        <text class="cta__label">{{quiz ? '继续上次测试' : '开始分级测试'}}</text>
+        <text class="cta__sub">{{quiz ? quiz.done + '/' + quiz.total + ' 题' : '10 个词 · 30 题'}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{plan}}" class="task" hover-class="press" bindtap="goTask">
+      <view class="grow">
+        <view class="task__top">
+          <view class="task__badge">{{plan.typeLabel}}</view>
+          <text class="task__time">约 {{plan.estimatedMin}} 分钟</text>
+        </view>
+        <view class="task__title">今日 {{plan.count}} 道针对性练习</view>
+      </view>
+      <view class="task__btn">{{plan.status === 2 ? '已完成' : '开始'}}</view>
+    </view>
+  </view>
+
+  <tab-bar role="{{role}}" active="home" />
+</view>

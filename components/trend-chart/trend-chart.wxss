@@ -1,0 +1,54 @@
+.trend {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 8rpx 0 0;
+}
+
+.trend__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.trend__val {
+  font-size: 18rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+  line-height: 1.2;
+}
+
+.trend__val.is-empty {
+  color: var(--c-ink-3);
+}
+
+.trend__track {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 10rpx;
+  background: rgba(241, 248, 255, 0.9);
+  overflow: hidden;
+}
+
+.trend__bar {
+  width: 28rpx;
+  min-height: 6rpx;
+  border-radius: 8rpx 8rpx 0 0;
+  background-image: linear-gradient(180deg, #6FA5FF, #1F61FE);
+  transition: height 300ms ease-out;
+}
+
+.trend__bar.is-empty {
+  background-image: none;
+  background: rgba(31, 97, 254, 0.12);
+}
+
+.trend__label {
+  font-size: 18rpx;
+  color: var(--c-ink-3);
+  line-height: 1.2;
+}

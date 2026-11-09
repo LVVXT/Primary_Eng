@@ -1,0 +1,89 @@
+.sheet {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.sheet.is-open {
+  pointer-events: auto;
+}
+
+.sheet__mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(16, 36, 60, 0.35);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.sheet.is-open .sheet__mask {
+  opacity: 1;
+}
+
+.sheet__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 78vh;
+  background: #FFFFFF;
+  border-radius: 44rpx 44rpx 0 0;
+  padding: 16rpx 32rpx 0;
+  transform: translateY(100%);
+  transition: transform 240ms ease-out;
+}
+
+.sheet.is-open .sheet__panel {
+  transform: translateY(0);
+}
+
+.sheet__handle {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: rgba(16, 36, 60, 0.15);
+  margin: 0 auto 20rpx;
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: 24rpx;
+}
+
+.sheet__title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.sheet__desc {
+  font-size: 24rpx;
+  color: var(--c-ink-3);
+  margin-top: 6rpx;
+}
+
+.sheet__close {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: var(--c-primary-ghost);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet__body {
+  flex: 1;
+  min-height: 0;
+}

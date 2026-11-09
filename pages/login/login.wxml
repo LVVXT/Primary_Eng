@@ -1,0 +1,63 @@
+<view class="page login">
+  <view class="glow glow--1"></view>
+  <view class="glow glow--2"></view>
+
+  <scroll-view scroll-y class="page-body">
+    <view class="login__inner" style="padding-top:{{topPad}}px">
+      <view class="brand">
+        <view class="brand__mark">词</view>
+        <view class="brand__name">词阶</view>
+        <view class="brand__slogan">按级学词，错了就练</view>
+        <view class="brand__sub">小学英语 1～6 级词汇 · 学 · 测 · 练 · 报告</view>
+      </view>
+
+      <view class="role-row">
+        <view
+          wx:for="{{roles}}"
+          wx:key="role"
+          class="role {{role === item.role ? 'is-active' : ''}}"
+          data-role="{{item.role}}"
+          hover-class="press"
+          bindtap="onPickRole"
+        >
+          <view class="role__icon">
+            <w-icon name="{{item.icon}}" size="40" color="{{role === item.role ? '#FFFFFF' : '#1F61FE'}}" />
+          </view>
+          <text class="role__name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="role-hint">{{currentRole.desc}} · {{currentRole.hint}}</view>
+
+      <view class="field">
+        <view class="field__head">
+          <text class="field__label">{{codeLabel}}</text>
+          <text class="field__fill" bindtap="fillDemo">填入演示码</text>
+        </view>
+        <input
+          class="field__input"
+          value="{{bindCode}}"
+          placeholder="{{codePlaceholder}}"
+          placeholder-class="field__placeholder"
+          maxlength="20"
+          bindinput="onInput"
+        />
+      </view>
+
+      <view class="btn btn--primary btn--block {{loading ? 'btn--disabled' : ''}}" hover-class="press" bindtap="onLogin">
+        <text>{{loading ? '登录中…' : '微信一键登录'}}</text>
+      </view>
+
+      <view class="agree" bindtap="toggleAgree">
+        <view class="agree__box {{agreed ? 'is-on' : ''}}">
+          <w-icon wx:if="{{agreed}}" name="check" size="20" color="#FFFFFF" />
+        </view>
+        <text class="agree__text">我已阅读并同意《儿童个人信息保护告知》与《用户协议》</text>
+      </view>
+
+      <view class="login__foot">
+        <text>演示环境：三种角色可自由切换体验</text>
+      </view>
+    </view>
+  </scroll-view>
+</view>

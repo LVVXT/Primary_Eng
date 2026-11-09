@@ -1,0 +1,72 @@
+<view class="page">
+  <nav-bar title="我的" showBack="{{role === 1}}" />
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <view class="profile">
+        <view class="profile__avatar">{{user.avatar}}</view>
+        <view class="grow">
+          <view class="profile__name">{{user.name}}</view>
+          <view class="profile__meta">{{roleLabel}} · {{user.className || '阳光小学'}}</view>
+        </view>
+        <view class="profile__badge">{{badge}}</view>
+      </view>
+
+      <view class="stat-row">
+        <view wx:for="{{statItems}}" wx:key="label" class="stat">
+          <text class="stat__num">{{item.num}}</text>
+          <text class="stat__label">{{item.label}}</text>
+        </view>
+      </view>
+
+      <view wx:for="{{groups}}" wx:key="title" class="group">
+        <view class="group__title">{{item.title}}</view>
+        <view class="group__body">
+          <view
+            wx:for="{{item.items}}"
+            wx:for-item="row"
+            wx:key="key"
+            class="cell"
+            hover-class="press"
+            data-key="{{row.key}}"
+            bindtap="onAction"
+          >
+            <view class="cell__icon">
+              <w-icon name="{{row.icon}}" size="32" color="#1F61FE" />
+            </view>
+            <text class="cell__label">{{row.label}}</text>
+            <text class="cell__value">{{row.value}}</text>
+            <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+          </view>
+        </view>
+      </view>
+
+      <view class="logout" hover-class="press" bindtap="onLogout">退出登录</view>
+      <view class="version">词阶 v1.0 · 小学英语词汇分级拓展系统</view>
+    </view>
+  </scroll-view>
+
+  <tab-bar wx:if="{{role !== 1}}" role="{{role}}" active="mine" />
+
+  <sheet visible="{{switchVisible}}" title="切换演示角色" desc="真实环境角色不可自行修改，此处仅用于体验三种视角" bind:close="closeSwitch">
+    <view class="role-list">
+      <view
+        wx:for="{{roles}}"
+        wx:key="role"
+        class="role-item"
+        hover-class="press"
+        data-role="{{item.role}}"
+        bindtap="pickRole"
+      >
+        <view class="role-item__icon">
+          <w-icon name="{{item.icon}}" size="34" color="#1F61FE" />
+        </view>
+        <view class="grow">
+          <text class="role-item__name">{{item.name}}</text>
+          <text class="role-item__desc">{{item.desc}}</text>
+        </view>
+        <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+      </view>
+    </view>
+  </sheet>
+</view>

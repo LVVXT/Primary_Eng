@@ -1,0 +1,125 @@
+<view class="page">
+  <nav-bar title="错题本" />
+
+  <view class="wrong-head">
+    <view class="overview">
+      <view class="overview__item">
+        <text class="overview__num">{{unmastered}}</text>
+        <text class="overview__label">未掌握</text>
+      </view>
+      <view class="overview__split"></view>
+      <view class="overview__item">
+        <text class="overview__num">{{masteredTotal}}</text>
+        <text class="overview__label">已掌握</text>
+      </view>
+      <view class="grow"></view>
+      <view class="overview__tip">判错自动收录，按词去重</view>
+    </view>
+
+    <view class="filters">
+      <view
+        wx:for="{{masterFilters}}"
+        wx:key="key"
+        class="chip {{masterKey === item.key ? 'chip--active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="pickMaster"
+      >{{item.label}}</view>
+    </view>
+    <scroll-view scroll-x class="filters filters--type" enhanced show-scrollbar="{{false}}">
+      <view class="type-row">
+        <view
+          wx:for="{{typeFilters}}"
+          wx:key="key"
+          class="chip chip--sm {{typeKey === item.key ? 'chip--active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="pickType"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <block wx:if="{{list.length}}">
+        <view
+          wx:for="{{list}}"
+          wx:key="id"
+          class="item {{item.mastered ? 'is-mastered' : ''}}"
+          data-id="{{item.id}}"
+          hover-class="press"
+          bindtap="openDetail"
+        >
+          <view class="item__bar {{item.wrongCount >= 3 ? 'is-hot' : ''}}"></view>
+          <view class="grow">
+            <view class="item__top">
+              <text class="item__word">{{item.word}}</text>
+              <view class="tag tag--mute">{{item.typeLabel}}</view>
+              <view wx:if="{{item.wrongCount >= 3}}" class="item__count">错 {{item.wrongCount}} 次</view>
+            </view>
+            <view class="item__cn">{{item.pos}} {{item.cn}}</view>
+            <view class="item__meta">{{item.lastWrongText}} · 权重 {{item.weight}}</view>
+          </view>
+          <view class="item__right">
+            <view wx:if="{{item.mastered}}" class="tag tag--success">已掌握</view>
+            <view wx:else class="item__num">{{item.wrongCount}}</view>
+            <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+          </view>
+        </view>
+
+        <view wx:if="{{!loading}}" class="list-foot">共 {{list.length}} 条记录</view>
+      </block>
+
+      <view wx:elif="{{loading}}" class="loading">
+        <view class="skeleton" style="height:132rpx"></view>
+        <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+        <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+      </view>
+
+      <view wx:else class="empty">
+        <view class="empty__icon">
+          <w-icon name="check" size="56" color="#18A96B" />
+        </view>
+        <view class="empty__title">还没有错题，继续保持！</view>
+        <view class="empty__desc">做一次分级测试，错的词会自动收进来</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{unmastered}}" class="retry-bar">
+    <view class="btn btn--primary btn--block {{retrying ? 'btn--disabled' : ''}}" hover-class="press" bindtap="startRetry">
+      重练未掌握的 {{unmastered}} 个词
+    </view>
+  </view>
+
+  <tab-bar role="{{role}}" active="wrong" />
+
+  <sheet visible="{{detailVisible}}" title="{{detail.word}}" desc="{{detail.pos}} {{detail.cn}}" bind:close="closeDetail">
+    <view class="detail">
+      <view class="detail__row">
+        <view class="detail__cell">
+          <text class="detail__k">音标</text>
+          <text class="detail__v">{{detail.us}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">错误次数</text>
+          <text class="detail__v t-danger">{{detail.wrongCount}} 次</text>
+        </view>
+      </view>
+      <view class="detail__row">
+        <view class="detail__cell">
+          <text class="detail__k">错误题型</text>
+          <text class="detail__v">{{detail.typeLabel}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">最近出错</text>
+          <text class="detail__v">{{detail.lastWrongText}}</text>
+        </view>
+      </view>
+      <view class="detail__note">重练答对只记录练习；单词需完成 3 次按时复习才会标记已掌握，历史错误次数保留用于统计。</view>
+      <view class="detail__actions">
+        <view class="btn btn--soft detail__btn" bindtap="playDetail">听发音</view>
+        <view class="btn btn--primary detail__btn" bindtap="startRetry">去重练</view>
+      </view>
+    </view>
+  </sheet>
+</view>

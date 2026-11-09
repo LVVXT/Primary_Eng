@@ -1,0 +1,163 @@
+<view class="page">
+  <nav-bar title="分级规则" />
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <view class="ver">
+        <view class="grow">
+          <view class="ver__tag">当前版本 {{version}}</view>
+          <view class="ver__meta">{{updatedAt}} · {{updatedBy}}</view>
+        </view>
+        <view class="ver__hint">参数外置，调整不发版</view>
+      </view>
+
+      <view class="section-head">
+        <text class="t-h2">权重配置</text>
+        <text class="t-cap {{sum === 100 ? 't-ink-3' : 't-danger'}}">合计 {{sum}}%</text>
+      </view>
+
+      <view class="card">
+        <view class="slider-row">
+          <view class="slider-row__head">
+            <text class="slider-row__label">难度分权重</text>
+            <text class="slider-row__val">{{weights.diff}}%</text>
+          </view>
+          <slider
+            value="{{weights.diff}}"
+            min="0"
+            max="100"
+            step="5"
+            activeColor="#1F61FE"
+            backgroundColor="#E4EFFB"
+            block-size="20"
+            data-key="diff"
+            bindchange="onWeightChange"
+          />
+        </view>
+
+        <view class="slider-row">
+          <view class="slider-row__head">
+            <text class="slider-row__label">使用频率权重</text>
+            <text class="slider-row__val">{{weights.freq}}%</text>
+          </view>
+          <slider
+            value="{{weights.freq}}"
+            min="0"
+            max="100"
+            step="5"
+            activeColor="#1F61FE"
+            backgroundColor="#E4EFFB"
+            block-size="20"
+            data-key="freq"
+            bindchange="onWeightChange"
+          />
+        </view>
+
+        <view class="slider-row">
+          <view class="slider-row__head">
+            <text class="slider-row__label">课标等级权重</text>
+            <text class="slider-row__val">{{weights.course}}%</text>
+          </view>
+          <slider
+            value="{{weights.course}}"
+            min="0"
+            max="100"
+            step="5"
+            activeColor="#1F61FE"
+            backgroundColor="#E4EFFB"
+            block-size="20"
+            data-key="course"
+            bindchange="onWeightChange"
+          />
+        </view>
+
+        <view class="formula">
+          score = {{weights.diff}}% × 难度分 + {{weights.freq}}% × (10 × 频率系数) + {{weights.course}}% × 课标等级
+        </view>
+      </view>
+
+      <view class="section-head">
+        <text class="t-h2">频率系数</text>
+      </view>
+
+      <view class="card">
+        <view class="slider-row">
+          <view class="slider-row__head">
+            <text class="slider-row__label">高频</text>
+            <text class="slider-row__val">{{freqCoef.high}}%</text>
+          </view>
+          <slider value="{{freqCoef.high}}" min="0" max="100" step="5" activeColor="#1F61FE" backgroundColor="#E4EFFB" block-size="20" data-key="high" bindchange="onCoefChange" />
+        </view>
+        <view class="slider-row">
+          <view class="slider-row__head">
+            <text class="slider-row__label">中频</text>
+            <text class="slider-row__val">{{freqCoef.mid}}%</text>
+          </view>
+          <slider value="{{freqCoef.mid}}" min="0" max="100" step="5" activeColor="#1F61FE" backgroundColor="#E4EFFB" block-size="20" data-key="mid" bindchange="onCoefChange" />
+        </view>
+        <view class="slider-row">
+          <view class="slider-row__head">
+            <text class="slider-row__label">低频</text>
+            <text class="slider-row__val">{{freqCoef.low}}%</text>
+          </view>
+          <slider value="{{freqCoef.low}}" min="0" max="100" step="5" activeColor="#1F61FE" backgroundColor="#E4EFFB" block-size="20" data-key="low" bindchange="onCoefChange" />
+        </view>
+
+        <view class="switch-row">
+          <view class="grow">
+            <text class="switch-row__title">启用上下界归一化</text>
+            <text class="switch-row__desc">原公式下界映射后为 2 级，1 级永远无法产出。开启后按实际上下界归一化，需教研确认。</text>
+          </view>
+          <switch checked="{{normalize}}" color="#1F61FE" bindchange="onNormalizeChange" />
+        </view>
+      </view>
+
+      <view class="section-head">
+        <text class="t-h2">实时预览</text>
+        <text class="t-cap t-ink-3">输入词即时计算</text>
+      </view>
+
+      <view class="card">
+        <view class="field">
+          <text class="field__label">示例单词</text>
+          <input class="field__input" value="{{previewWord}}" bindinput="onPreviewInput" placeholder="输入任意单词" placeholder-class="field__ph" />
+        </view>
+        <view wx:if="{{preview}}" class="preview">
+          <view class="preview__left">
+            <text class="preview__label">建议级别</text>
+            <text class="preview__level">{{preview.level}}</text>
+            <text class="preview__unit">级</text>
+          </view>
+          <view class="preview__right">
+            <text class="preview__row">难度分 {{preview.diffScore}} · 课标 {{preview.courseRank}}</text>
+            <text class="preview__row">加权得分 {{preview.score}}</text>
+            <text class="preview__row">原式 {{preview.raw}} 级 · 归一化 {{preview.normalized}} 级 · 当前生效 {{preview.level}} 级</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-head">
+        <text class="t-h2">变更记录</text>
+      </view>
+      <view class="card card--list">
+        <view wx:for="{{versions}}" wx:key="version" class="ver-item">
+          <view class="ver-item__dot"></view>
+          <view class="grow">
+            <text class="ver-item__title">{{item.version}} · {{item.by}}</text>
+            <text class="ver-item__note">{{item.note}}</text>
+            <text class="ver-item__time">{{item.at}}</text>
+          </view>
+          <view wx:if="{{item.version === version}}" class="tag tag--success">生效中</view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="save-bar">
+    <view class="btn btn--primary btn--block {{saving ? 'btn--disabled' : ''}}" hover-class="press" bindtap="save">
+      {{saving ? '保存中…' : '保存并生成新版本'}}
+    </view>
+  </view>
+
+  <tab-bar role="{{role}}" active="config" />
+</view>

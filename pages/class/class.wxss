@@ -1,0 +1,255 @@
+.top-card {
+  background: #FFFFFF;
+  border-radius: 44rpx;
+  box-shadow: var(--sh-float);
+  padding: 36rpx;
+  margin-top: 8rpx;
+}
+
+.top-card__name {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+
+.top-card__meta {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  margin-top: 6rpx;
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2rpx;
+  padding: 12rpx 20rpx;
+  border-radius: var(--r-sm);
+  background: var(--c-primary-ghost);
+}
+
+.invite__label {
+  font-size: 18rpx;
+  color: var(--c-ink-3);
+}
+
+.invite__code {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--c-primary);
+  letter-spacing: 2rpx;
+}
+
+.top-metrics {
+  display: flex;
+  align-items: center;
+  margin-top: 28rpx;
+  padding: 24rpx 0;
+  border-radius: var(--r-md);
+  background: var(--c-primary-ghost);
+}
+
+.top-metric {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.top-metric__num {
+  font-size: 38rpx;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+
+.top-metric__label {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.dist-card {
+  margin-top: 20rpx;
+  padding: 28rpx 28rpx 16rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sh-card);
+}
+
+.dist {
+  display: flex;
+  align-items: flex-end;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+
+.dist__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.dist__count {
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+  font-weight: 600;
+}
+
+.dist__bar-wrap {
+  width: 100%;
+  height: 140rpx;
+  border-radius: 12rpx;
+  background: var(--c-primary-ghost);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.dist__bar {
+  width: 100%;
+  border-radius: 12rpx;
+  background-image: linear-gradient(180deg, #6FA5FF, #1F61FE);
+  min-height: 8rpx;
+  transition: height 300ms ease-out;
+}
+
+.dist__label {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.sorts {
+  display: flex;
+  gap: 8rpx;
+}
+
+.sort {
+  height: 52rpx;
+  padding: 0 18rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  background: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+}
+
+.sort.is-active {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.students {
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--sh-card);
+  padding: 4rpx 24rpx;
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.student:last-child {
+  border-bottom: none;
+}
+
+.student__avatar {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-deep);
+  font-size: 28rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.student__avatar.is-warn {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.student__top {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.student__name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.student__bar {
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: #EBF3FF;
+  margin-top: 10rpx;
+  overflow: hidden;
+}
+
+.student__bar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background-image: linear-gradient(90deg, #4C8CFF, #1649D6);
+}
+
+.student__meta {
+  font-size: 19rpx;
+  color: var(--c-ink-3);
+  margin-top: 8rpx;
+}
+
+.student__ability {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 800;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-deep);
+  flex-shrink: 0;
+}
+
+.student__ability.success {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+
+.student__ability.warn {
+  background: var(--c-warn-soft);
+  color: #B26A00;
+}
+
+.student__ability.danger {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.export-tip {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  text-align: center;
+  margin-top: 24rpx;
+  line-height: 1.5;
+}
+
+.export-bar {
+  flex-shrink: 0;
+  padding: 12rpx 32rpx 12rpx;
+}

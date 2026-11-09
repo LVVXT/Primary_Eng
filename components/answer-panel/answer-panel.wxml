@@ -1,0 +1,63 @@
+<view class="panel">
+  <view class="stem">{{question.stem}}</view>
+
+  <view wx:if="{{question.type === 4}}" class="prompt">
+    <text class="prompt__word">{{question.word}}</text>
+    <text class="prompt__ph">{{question.phonetic}}</text>
+  </view>
+
+  <view wx:if="{{question.type === 3}}" class="listen">
+    <view class="listen__btn" hover-class="press" bindtap="playAudio">
+      <w-icon name="audio" size="52" color="#FFFFFF" />
+    </view>
+    <text class="listen__ph">{{question.phonetic}}</text>
+  </view>
+
+  <block wx:if="{{question.type === 2}}">
+    <view class="spell">
+      <view class="spell__cn">{{question.cn}}</view>
+      <input
+        class="spell__input {{result ? (result.isCorrect ? 'is-ok' : 'is-bad') : ''}}"
+        value="{{text}}"
+        disabled="{{locked}}"
+        placeholder="在这里拼写英文单词"
+        placeholder-class="spell__ph"
+        confirm-type="done"
+        bindinput="onInput"
+        bindconfirm="submitSpell"
+      />
+      <view class="spell__hint">{{question.hint}}</view>
+
+      <view wx:if="{{letters.length}}" class="compare">
+        <text class="compare__label">正确拼写</text>
+        <view class="compare__letters">
+          <text wx:for="{{letters}}" wx:key="index" class="compare__ch {{item.ok ? 'ok' : 'bad'}}">{{item.ch}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!locked}}" class="btn btn--primary btn--block spell__submit" hover-class="press" bindtap="submitSpell">
+      提交答案
+    </view>
+  </block>
+
+  <view wx:else class="options">
+    <view
+      wx:for="{{question.options}}"
+      wx:key="id"
+      class="option {{result && item.id === result.correctOptionId ? 'is-correct' : ''}} {{result && !result.isCorrect && item.id === selected ? 'is-wrong' : ''}}"
+      data-id="{{item.id}}"
+      hover-class="press"
+      bindtap="pick"
+    >
+      <view class="option__letter">{{item.letter}}</view>
+      <text class="option__text">{{item.text}}</text>
+      <view wx:if="{{result && item.id === result.correctOptionId}}" class="option__mark">
+        <w-icon name="check" size="26" color="#18A96B" />
+      </view>
+      <view wx:if="{{result && !result.isCorrect && item.id === selected}}" class="option__mark">
+        <w-icon name="close" size="26" color="#F5544B" />
+      </view>
+    </view>
+  </view>
+</view>

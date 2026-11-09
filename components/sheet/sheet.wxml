@@ -1,0 +1,20 @@
+<view class="sheet {{visible ? 'is-open' : ''}}">
+  <view class="sheet__mask" bindtap="onClose" catchtouchmove="noop"></view>
+  <view class="sheet__panel" style="height:{{height}}">
+    <view class="sheet__handle"></view>
+    <view class="sheet__head">
+      <view class="col">
+        <text class="sheet__title">{{title}}</text>
+        <text wx:if="{{desc}}" class="sheet__desc">{{desc}}</text>
+      </view>
+      <view class="sheet__close" hover-class="press" bindtap="onClose">
+        <w-icon name="close" size="30" color="#7C97B4" />
+      </view>
+    </view>
+    <scroll-view scroll-y class="sheet__body" enable-flex>
+      <slot></slot>
+    </scroll-view>
+    <slot name="footer"></slot>
+    <view class="safe-bottom"></view>
+  </view>
+</view>

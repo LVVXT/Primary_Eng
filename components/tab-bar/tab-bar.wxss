@@ -1,0 +1,35 @@
+.tabbar {
+  flex-shrink: 0;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 -8rpx 24rpx rgba(31, 97, 254, 0.06);
+  backdrop-filter: blur(20rpx);
+}
+
+.tabbar__inner {
+  height: 112rpx;
+  display: flex;
+  align-items: center;
+}
+
+.tabbar__item {
+  flex: 1;
+  height: 112rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  transition: transform 120ms ease-out;
+}
+
+.tabbar__label {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  line-height: 1.2;
+}
+
+.tabbar__item.is-active .tabbar__label {
+  color: var(--c-primary);
+  font-weight: 600;
+}

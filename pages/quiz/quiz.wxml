@@ -1,0 +1,70 @@
+<view class="page">
+  <nav-bar title="分级测试" showBack="{{true}}" preventBack="{{true}}" bind:back="onBack" />
+
+  <block wx:if="{{loading}}">
+    <view class="page-body">
+      <view class="quiz-body">
+        <view class="skeleton" style="height:120rpx"></view>
+        <view class="skeleton" style="height:96rpx;margin-top:24rpx"></view>
+        <view class="skeleton" style="height:96rpx;margin-top:24rpx"></view>
+        <view class="skeleton" style="height:96rpx;margin-top:24rpx"></view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:elif="{{errorMsg}}">
+    <view class="page-body">
+      <view class="empty">
+        <view class="empty__icon">
+          <w-icon name="book" size="56" color="#9FB4CB" />
+        </view>
+        <view class="empty__title">{{errorMsg}}</view>
+        <view class="empty__desc">请联系老师补充题库后重试</view>
+        <view class="btn btn--soft btn--sm mt-32" bindtap="onBack">返回首页</view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="quiz-head">
+      <view class="quiz-meta">
+        <view class="tag tag--primary">{{q.stageLabel}}</view>
+        <view class="grow"></view>
+        <text class="quiz-step">第 {{index + 1}} / {{total}} 题</text>
+      </view>
+      <view class="quiz-progress">
+        <view class="quiz-progress__fill" style="width:{{progress}}%"></view>
+      </view>
+    </view>
+
+    <view wx:if="{{banner}}" class="banner">{{banner}}</view>
+
+    <scroll-view scroll-y class="page-body">
+      <view class="quiz-body">
+        <answer-panel
+          question="{{q}}"
+          result="{{result}}"
+          locked="{{locked}}"
+          bind:answer="onAnswer"
+          bind:playaudio="onAudio"
+        />
+      </view>
+    </scroll-view>
+
+    <view class="quiz-foot">
+      <view wx:if="{{feedback}}" class="feedback {{feedback.ok ? 'ok' : 'bad'}}">
+        <view class="feedback__icon">
+          <w-icon name="{{feedback.ok ? 'check' : 'close'}}" size="30" color="{{feedback.ok ? '#18A96B' : '#F5544B'}}" />
+        </view>
+        <view class="col grow">
+          <text class="feedback__title">{{feedback.title}}</text>
+          <text class="feedback__desc">{{feedback.desc}}</text>
+        </view>
+        <text class="feedback__auto">{{feedback.ok ? '继续' : '停留本题'}}</text>
+      </view>
+      <view wx:else class="quiz-tip">{{phase === 'remedial' ? '错题重练：答对后进入下一阶段' : '答错会停留在本题，直到答对'}}</view>
+    </view>
+  </block>
+
+  <word-card visible="{{cardVisible}}" word="{{cardWord}}" bind:close="closeCard" />
+</view>

@@ -1,0 +1,166 @@
+<view class="page">
+  <nav-bar
+    title="{{mode === 'retry' ? '错题重练' : '针对性训练'}}"
+    showBack="{{true}}"
+    preventBack="{{true}}"
+    bind:back="onBack"
+  />
+
+  <!-- 方案介绍 -->
+  <block wx:if="{{stage === 'intro'}}">
+    <scroll-view scroll-y class="page-body">
+      <view class="body-inner">
+        <view wx:if="{{plan}}" class="plan-card">
+          <view class="plan-card__head">
+            <view class="tag tag--primary">{{plan.typeLabel}}</view>
+            <text class="plan-card__time">{{plan.createdAtText}}生成</text>
+          </view>
+          <view class="plan-card__title">{{plan.questionCount}} 道题 · 约 {{plan.estimatedMin}} 分钟</view>
+          <view class="plan-card__desc">系统按「错误次数 + 遗忘时间」排序，先练最容易忘的词。方案生成后固定不变，题库更新不影响历史记录。</view>
+
+          <view class="plan-metrics">
+            <view class="plan-metrics__cell">
+              <text class="plan-metrics__num">{{plan.questionCount}}</text>
+              <text class="plan-metrics__label">题目</text>
+            </view>
+            <view class="plan-metrics__split"></view>
+            <view class="plan-metrics__cell">
+              <text class="plan-metrics__num">{{plan.words.length}}</text>
+              <text class="plan-metrics__label">覆盖词</text>
+            </view>
+            <view class="plan-metrics__split"></view>
+            <view class="plan-metrics__cell">
+              <text class="plan-metrics__num">{{plan.status === 2 ? '已完成' : plan.status === 1 ? '进行中' : '未开始'}}</text>
+              <text class="plan-metrics__label">状态</text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:else class="plan-card plan-card--empty">
+          <view class="plan-card__title">今天还没有训练方案</view>
+          <view class="plan-card__desc">错题集为空时会自动切换为「分级巩固」，从当前级别取词。</view>
+          <view class="btn btn--soft btn--sm mt-24" bindtap="regenerate">生成今日方案</view>
+        </view>
+
+        <block wx:if="{{plan}}">
+          <view class="section-head">
+            <text class="t-h2">本次覆盖的词</text>
+            <text class="link" bindtap="regenerate">重新生成</text>
+          </view>
+          <view class="word-chips">
+            <view wx:for="{{plan.words}}" wx:key="id" class="word-chip">
+              <text class="word-chip__en">{{item.word}}</text>
+              <text class="word-chip__cn">{{item.cn}}</text>
+            </view>
+          </view>
+        </block>
+
+        <block wx:if="{{history.length > 1}}">
+          <view class="section-head">
+            <text class="t-h2">训练记录</text>
+          </view>
+          <view class="history">
+            <view wx:for="{{history}}" wx:key="id" class="history__item">
+              <view class="grow">
+                <text class="history__title">{{item.typeLabel}} · {{item.questionCount}} 题</text>
+                <text class="history__time">{{item.createdAtText}}</text>
+              </view>
+              <text wx:if="{{item.status === 2}}" class="history__rate">{{item.rate * 100}}%</text>
+              <view wx:else class="tag tag--warn">未完成</view>
+            </view>
+          </view>
+        </block>
+      </view>
+    </scroll-view>
+
+    <view class="foot">
+      <view class="btn btn--primary btn--block" hover-class="press" bindtap="start">
+        {{plan && plan.status === 1 ? '继续训练' : '开始训练'}}
+      </view>
+    </view>
+  </block>
+
+  <!-- 作答 -->
+  <block wx:elif="{{stage === 'running'}}">
+    <view class="quiz-head">
+      <view class="quiz-meta">
+        <view class="tag tag--primary">{{q.stageLabel}}</view>
+        <view class="grow"></view>
+        <text class="quiz-step">第 {{index + 1}} / {{total}} 题</text>
+      </view>
+      <view class="quiz-progress">
+        <view class="quiz-progress__fill" style="width:{{progress}}%"></view>
+      </view>
+    </view>
+
+    <view wx:if="{{banner}}" class="banner">{{banner}}</view>
+
+    <scroll-view scroll-y class="page-body">
+      <view class="quiz-body">
+        <answer-panel
+          question="{{q}}"
+          result="{{result}}"
+          locked="{{locked}}"
+          bind:answer="onAnswer"
+          bind:playaudio="onAudio"
+        />
+      </view>
+    </scroll-view>
+
+    <view class="foot">
+      <view wx:if="{{feedback}}" class="feedback {{feedback.ok ? 'ok' : 'bad'}}">
+        <view class="feedback__icon">
+          <w-icon name="{{feedback.ok ? 'check' : 'close'}}" size="30" color="{{feedback.ok ? '#18A96B' : '#F5544B'}}" />
+        </view>
+        <view class="col grow">
+          <text class="feedback__title">{{feedback.title}}</text>
+          <text class="feedback__desc">{{feedback.desc}}</text>
+        </view>
+        <text class="feedback__auto">{{feedback.ok ? '继续' : '停留本题'}}</text>
+      </view>
+      <view wx:else class="quiz-tip">{{phase === 'remedial' ? '错题重练：答对后进入下一阶段' : '训练不改变级别，答题会计入复习进度'}}</view>
+    </view>
+  </block>
+
+  <!-- 完成 -->
+  <block wx:else>
+    <scroll-view scroll-y class="page-body">
+      <view class="body-inner">
+        <view class="done-card">
+          <ring value="{{done.ratePercent}}" size="{{280}}" stroke="{{22}}">
+            <text class="done__num">{{done.ratePercent}}<text class="done__unit">%</text></text>
+            <text class="done__label">本次正确率</text>
+          </ring>
+          <view class="done__title">{{done.rate >= 0.8 ? '练得不错' : '还有几个词要多见几次'}}</view>
+          <view class="done__desc">答对 {{done.correctCount}} 题，新增/保持待复习 {{done.wrongCount}} 个词</view>
+        </view>
+
+        <view class="metric-row">
+          <view class="metric">
+            <text class="metric__num">{{done.total}}</text>
+            <text class="metric__label">总题数</text>
+          </view>
+          <view class="metric">
+            <text class="metric__num t-success">{{done.correctCount}}</text>
+            <text class="metric__label">一次答对</text>
+          </view>
+          <view class="metric">
+            <text class="metric__num t-danger">{{done.wrongCount}}</text>
+            <text class="metric__label">待复习</text>
+          </view>
+          <view class="metric">
+            <text class="metric__num">{{done.stats.mastered}}</text>
+            <text class="metric__label">已掌握</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="foot foot--row">
+      <view class="btn btn--ghost foot__half" bindtap="again">再练一组</view>
+      <view class="btn btn--primary foot__half" bindtap="goHome">返回首页</view>
+    </view>
+  </block>
+
+  <word-card visible="{{cardVisible}}" word="{{cardWord}}" bind:close="closeCard" />
+</view>

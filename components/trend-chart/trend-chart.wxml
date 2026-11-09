@@ -1,0 +1,9 @@
+<view class="trend">
+  <view wx:for="{{bars}}" wx:key="label" class="trend__col">
+    <text class="trend__val {{item.empty ? 'is-empty' : ''}}">{{item.value}}%</text>
+    <view class="trend__track" style="height:{{height}}rpx">
+      <view class="trend__bar {{item.empty ? 'is-empty' : ''}}" style="height:{{item.pct}}%"></view>
+    </view>
+    <text class="trend__label">{{item.label}}</text>
+  </view>
+</view>

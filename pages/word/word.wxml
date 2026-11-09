@@ -1,0 +1,226 @@
+<view class="page">
+  <nav-bar title="学词" />
+
+  <view class="level-bar">
+    <view
+      wx:for="{{levels}}"
+      wx:key="level"
+      class="level-chip {{activeLevel === item.level ? 'is-active' : ''}}"
+      data-level="{{item.level}}"
+      bindtap="switchLevel"
+    >
+      <text>{{item.label}}</text>
+      <view wx:if="{{item.locked}}" class="level-chip__lock">
+        <w-icon name="lock" size="16" color="#9FB4CB" />
+      </view>
+    </view>
+    <view class="grow"></view>
+    <view class="search-trigger" hover-class="press" bindtap="openSearch">
+      <w-icon name="search" size="30" color="#1F61FE" />
+    </view>
+  </view>
+
+  <swiper
+    wx:if="{{!empty}}"
+    class="page-body"
+    current="{{index}}"
+    duration="240"
+    bindchange="onSwiperChange"
+  >
+    <swiper-item wx:for="{{list}}" wx:key="id">
+      <scroll-view scroll-y class="word-scroll">
+        <view class="word-card">
+          <view class="wc__top">
+            <view class="tag tag--{{item.stateTag}}">{{item.stateText}}</view>
+            <view class="tag tag--mute">{{item.pos}} {{item.posLabel}}</view>
+            <view class="grow"></view>
+            <view class="star" data-index="{{index}}" bindtap="addFav">
+              <w-icon name="star" size="34" color="{{item.fav ? '#FF9F1C' : '#CBDCEC'}}" />
+            </view>
+          </view>
+
+          <view class="wc__word">{{item.word}}</view>
+
+          <view class="phonetics">
+            <view class="ph" hover-class="press" bindtap="playPhonetic">
+              <text class="ph__tag">美</text>
+              <text class="ph__text">{{item.us}}</text>
+            </view>
+            <view class="ph" hover-class="press" bindtap="playPhonetic">
+              <text class="ph__tag">英</text>
+              <text class="ph__text">{{item.uk}}</text>
+            </view>
+          </view>
+
+          <view class="meaning">
+            <text class="meaning__pos">{{item.pos}}</text>
+            <text class="meaning__cn">{{item.cn}}</text>
+          </view>
+
+          <view class="review">
+            <view class="review__dots">
+              <view class="review__dot {{item.reviewStage >= 1 ? 'is-on' : ''}}"></view>
+              <view class="review__dot {{item.reviewStage >= 2 ? 'is-on' : ''}}"></view>
+              <view class="review__dot {{item.reviewStage >= 3 ? 'is-on' : ''}}"></view>
+            </view>
+            <text class="review__text">{{item.reviewText}}</text>
+            <view class="grow"></view>
+            <text class="review__next {{item.due ? 'is-due' : ''}}">{{item.nextReviewText}}</text>
+          </view>
+
+          <view class="sentence">
+            <view class="sentence__label">例句</view>
+            <text class="sentence__en">{{item.sentence.before}}<text class="sentence__hit">{{item.sentence.hit}}</text>{{item.sentence.after}}</text>
+            <text class="sentence__cn">{{item.cnS}}</text>
+            <view class="sentence__play" hover-class="press" bindtap="playWord">
+              <w-icon name="audio" size="30" color="#1F61FE" />
+            </view>
+          </view>
+
+          <view class="grid">
+            <view class="grid__cell">
+              <text class="grid__k">教材单元</text>
+              <text class="grid__v">{{item.unit}}</text>
+            </view>
+            <view class="grid__cell">
+              <text class="grid__k">难度分</text>
+              <text class="grid__v">{{item.diffScore}} / 10</text>
+            </view>
+            <view class="grid__cell">
+              <text class="grid__k">音节</text>
+              <text class="grid__v">{{item.syllables}} 个</text>
+            </view>
+            <view class="grid__cell">
+              <text class="grid__k">词频</text>
+              <text class="grid__v">{{item.freqLabel}}</text>
+            </view>
+          </view>
+
+          <view wx:if="{{item.rootParts.length}}" class="roots">
+            <view class="roots__head">词根词缀</view>
+            <view class="roots__parts">
+              <view wx:for="{{item.rootParts}}" wx:for-item="p" wx:key="t" class="root">
+                <text class="root__t">{{p.t}}</text>
+                <text class="root__m">{{p.m}}</text>
+                <text class="root__y">{{p.y}}</text>
+              </view>
+            </view>
+            <view class="roots__logic">{{item.rootLogic}}</view>
+          </view>
+
+          <view wx:else class="tips">
+            <text class="tips__text">基础课标词，建议按音节拼读记忆：{{item.syllables}} 个音节，先读准再拼写。</text>
+          </view>
+        </view>
+
+        <view class="wc__hint">左右滑动切换单词 · 第 {{index + 1}} / {{total}} 个</view>
+      </scroll-view>
+    </swiper-item>
+  </swiper>
+
+  <view wx:else class="page-body">
+    <view class="empty">
+      <view class="empty__icon">
+        <w-icon name="book" size="56" color="#9FB4CB" />
+      </view>
+      <view class="empty__title">本级词库还在准备中</view>
+      <view class="empty__desc">换个级别看看，或等老师发布新词</view>
+    </view>
+  </view>
+
+  <view class="toolbar">
+    <view class="tool" hover-class="press" bindtap="onPrev">
+      <w-icon name="chevron" size="34" color="#3A5878" />
+    </view>
+    <view class="tool tool--main {{list[index].playing ? 'is-playing' : ''}}" hover-class="press" bindtap="playWord">
+      <w-icon name="audio" size="46" color="#FFFFFF" />
+    </view>
+    <view class="tool" hover-class="press" bindtap="onNext">
+      <w-icon name="chevron-right" size="34" color="#3A5878" />
+    </view>
+  </view>
+
+  <view class="mastered-fab" hover-class="press" bindtap="openMastered">
+    <w-icon name="check" size="28" color="#1F61FE" />
+    <text class="mastered-fab__label">已掌握</text>
+    <text class="mastered-fab__num">{{masteredTotal}}</text>
+  </view>
+
+  <tab-bar role="{{role}}" active="word" />
+
+  <sheet visible="{{masteredVisible}}" title="已掌握" desc="取消后该词会重新进入待学习列表" bind:close="closeMastered">
+    <view wx:if="{{mastered.length}}" class="mlist">
+      <view wx:for="{{mastered}}" wx:key="id" class="mrow">
+        <view class="grow" hover-class="press" data-id="{{item.id}}" data-level="{{item.level}}" bindtap="pickMastered">
+          <view class="mrow__top">
+            <text class="mrow__word">{{item.word}}</text>
+            <text class="mrow__ph">{{item.us}}</text>
+          </view>
+          <view class="mrow__cn">{{item.pos}} {{item.cn}}</view>
+          <view class="mrow__meta">L{{item.level}} · {{item.masteredText}}掌握</view>
+        </view>
+        <view
+          class="mrow__btn {{unmastering === item.id ? 'is-busy' : ''}}"
+          hover-class="press"
+          data-id="{{item.id}}"
+          bindtap="unmaster"
+        >{{unmastering === item.id ? '处理中' : '取消掌握'}}</view>
+      </view>
+    </view>
+    <view wx:elif="{{masteredLoading}}" class="mempty">
+      <text class="mempty__desc">正在加载…</text>
+    </view>
+    <view wx:else class="mempty">
+      <text class="mempty__title">还没有已掌握的单词</text>
+      <text class="mempty__desc">完成 3 次复习后，单词才会出现在这里</text>
+    </view>
+  </sheet>
+
+  <sheet visible="{{searchVisible}}" title="查词" desc="支持中文或英文，最多显示 20 条" bind:close="closeSearch">
+    <view class="search">
+      <view class="search__box">
+        <w-icon name="search" size="28" color="#7C97B4" />
+        <input
+          class="search__input"
+          value="{{keyword}}"
+          focus="{{searchVisible}}"
+          placeholder="输入单词或中文，如 apple / 苹果"
+          placeholder-class="search__ph"
+          confirm-type="search"
+          bindinput="onSearchInput"
+        />
+        <view wx:if="{{keyword}}" class="search__clear" bindtap="clearSearch">
+          <w-icon name="close" size="22" color="#7C97B4" />
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{results.length}}" class="results">
+      <view
+        wx:for="{{results}}"
+        wx:key="id"
+        class="result"
+        hover-class="press"
+        data-id="{{item.id}}"
+        data-level="{{item.level}}"
+        bindtap="pickResult"
+      >
+        <view class="grow">
+          <view class="result__top">
+            <text class="result__word">{{item.word}}</text>
+            <text class="result__ph">{{item.us}}</text>
+          </view>
+          <view class="result__cn">{{item.pos}} {{item.cn}}</view>
+        </view>
+        <text class="result__lv">L{{item.level}}</text>
+      </view>
+    </view>
+
+    <view wx:elif="{{keyword && !searching}}" class="search-empty">
+      <text class="search-empty__title">没有找到「{{keyword}}」</text>
+      <text class="search-empty__desc">试试只输入前几个字母，或换成中文释义</text>
+    </view>
+
+    <view wx:else class="search-tip">输入即搜，选中后自动跳到该词</view>
+  </sheet>
+</view>

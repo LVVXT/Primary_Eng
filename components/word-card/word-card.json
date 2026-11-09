@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "styleIsolation": "apply-shared",
+  "usingComponents": {
+    "sheet": "../sheet/sheet",
+    "w-icon": "../icon/icon"
+  }
+}

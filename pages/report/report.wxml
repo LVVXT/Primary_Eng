@@ -1,0 +1,93 @@
+<view class="page">
+  <nav-bar title="{{isParent ? '孩子报告' : '学情报告'}}" />
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <block wx:if="{{report}}">
+        <view class="head-card">
+          <view class="row between">
+            <view class="col">
+              <text class="head__name">{{report.name}}</text>
+              <text class="head__meta">{{isParent ? '家长视角 · 只读' : '学生视角'}} · {{report.level}} 级 · 更新于 {{report.updatedAt}}</text>
+            </view>
+            <view class="ability {{abilityClass}}">
+              <text class="ability__letter">{{report.abilityLevel}}</text>
+              <text class="ability__name">{{report.abilityName}}</text>
+            </view>
+          </view>
+
+          <view class="head__progress">
+            <view class="progress-track">
+              <view class="progress-fill" style="width:{{report.progress}}%"></view>
+            </view>
+            <text class="head__val">{{report.progress}}%</text>
+          </view>
+          <view class="head__note">本级进度 = 已掌握 {{report.masteredCount}} / 本级应掌握 {{report.totalCount}} 词</view>
+        </view>
+
+        <view class="metrics">
+          <view class="metric-card">
+            <text class="metric-card__num">{{report.progress}}<text class="metric-card__unit">%</text></text>
+            <text class="metric-card__label">学习进度</text>
+          </view>
+          <view class="metric-card">
+            <text class="metric-card__num">{{report.masteredCount}}<text class="metric-card__unit">词</text></text>
+            <text class="metric-card__label">已掌握</text>
+          </view>
+          <view class="metric-card">
+            <text class="metric-card__num {{report.wrongTotal ? 't-danger' : ''}}">{{report.wrongTotal}}<text class="metric-card__unit">个</text></text>
+            <text class="metric-card__label">未掌握错题</text>
+          </view>
+        </view>
+
+        <view class="chart-card">
+          <view class="row between">
+            <view class="col">
+              <text class="t-h2">近 7 天正确率</text>
+              <text class="chart__sub">共 {{report.sampleCount}} 次作答</text>
+            </view>
+            <text class="chart__rate">{{report.rateText}}</text>
+          </view>
+          <view class="chart__wrap">
+            <trend-chart points="{{trend}}" height="{{150}}" />
+          </view>
+        </view>
+
+        <view class="advice {{abilityClass}}">
+          <view class="advice__icon">
+            <w-icon name="bolt" size="30" color="#FFFFFF" />
+          </view>
+          <view class="grow">
+            <text class="advice__title">{{report.abilityName}} · 学习建议</text>
+            <text class="advice__text">{{report.suggestion}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{report.warning}}" class="warning">
+          <w-icon name="bolt" size="26" color="#F5544B" />
+          <text class="warning__text">近 7 天正确率低于 60%，已通知任课老师与家长</text>
+        </view>
+
+        <view class="foot-note">
+          统计区间 {{report.range.start}} 至 {{report.range.end}}，报告为预计算快照
+        </view>
+      </block>
+
+      <block wx:elif="{{loading}}">
+        <view class="skeleton" style="height:280rpx"></view>
+        <view class="skeleton" style="height:160rpx;margin-top:24rpx"></view>
+        <view class="skeleton" style="height:320rpx;margin-top:24rpx"></view>
+      </block>
+
+      <view wx:else class="empty">
+        <view class="empty__icon">
+          <w-icon name="chart" size="56" color="#9FB4CB" />
+        </view>
+        <view class="empty__title">{{error || '本周还没有练习记录'}}</view>
+        <view class="empty__desc">完成一次测试或训练后，这里会生成报告</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <tab-bar role="{{role}}" active="report" />
+</view>

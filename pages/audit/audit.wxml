@@ -1,0 +1,95 @@
+<view class="page">
+  <nav-bar title="审核发布" showBack="{{true}}" />
+
+  <view class="head">
+    <view class="head__cell">
+      <text class="head__num">{{total}}</text>
+      <text class="head__label">待审核</text>
+    </view>
+    <view class="head__split"></view>
+    <view class="head__cell">
+      <text class="head__num t-danger">{{rejected}}</text>
+      <text class="head__label">已驳回</text>
+    </view>
+    <view class="grow"></view>
+    <view wx:if="{{total}}" class="head__all" hover-class="press" bindtap="passAll">全部通过</view>
+  </view>
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <view wx:if="{{total}}" class="tip">未通过审核的词不会出现在学生端任何入口</view>
+
+      <block wx:if="{{list.length}}">
+        <view wx:for="{{list}}" wx:key="id" class="item">
+          <view class="item__main" data-id="{{item.id}}" bindtap="toggle">
+            <view class="item__level">L{{item.suggestedLevel}}</view>
+            <view class="grow">
+              <view class="item__top">
+                <text class="item__word">{{item.word}}</text>
+                <view class="tag tag--warn">待审核</view>
+              </view>
+              <view class="item__cn">{{item.pos}} {{item.cn}}</view>
+              <view class="item__meta">{{item.submitter}} 提交 · {{item.submittedText}} · 得分 {{item.score}}</view>
+            </view>
+            <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+          </view>
+
+          <view wx:if="{{expanded === item.id}}" class="item__detail">
+            <view class="kv">
+              <text class="kv__k">音标</text>
+              <text class="kv__v">{{item.us}} / {{item.uk}}</text>
+            </view>
+            <view class="kv">
+              <text class="kv__k">教材单元</text>
+              <text class="kv__v">{{item.unit}}</text>
+            </view>
+            <view class="kv">
+              <text class="kv__k">例句</text>
+              <text class="kv__v">{{item.en}}</text>
+            </view>
+            <view class="kv">
+              <text class="kv__k">分级依据</text>
+              <text class="kv__v">难度分估算 + {{item.freqLabel}}系数 + 课标映射，加权得分 {{item.score}} → 建议 {{item.suggestedLevel}} 级</text>
+            </view>
+
+            <view class="item__actions">
+              <view class="btn btn--ghost item__btn" hover-class="press" data-id="{{item.id}}" bindtap="openReject">驳回</view>
+              <view class="btn btn--primary item__btn" hover-class="press" data-id="{{item.id}}" bindtap="pass">通过并发布</view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view wx:elif="{{loading}}" class="loading">
+        <view class="skeleton" style="height:132rpx"></view>
+        <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+      </view>
+
+      <view wx:else class="empty">
+        <view class="empty__icon">
+          <w-icon name="check" size="56" color="#18A96B" />
+        </view>
+        <view class="empty__title">没有待审核的词汇</view>
+        <view class="empty__desc">教师提交的新词会出现在这里</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <sheet visible="{{rejectVisible}}" title="驳回词汇" desc="{{rejectTarget.word}} · {{rejectTarget.cn}}" bind:close="closeReject">
+    <view class="reject">
+      <text class="reject__label">驳回原因（必填，将回显给提交人）</text>
+      <textarea
+        class="reject__input"
+        value="{{note}}"
+        placeholder="如：释义过于书面化，建议改为「字典；词典」"
+        placeholder-class="reject__ph"
+        maxlength="120"
+        bindinput="onNote"
+      />
+      <view class="reject__foot">
+        <view class="btn btn--ghost reject__btn" bindtap="closeReject">取消</view>
+        <view class="btn btn--danger reject__btn" bindtap="confirmReject">确认驳回</view>
+      </view>
+    </view>
+  </sheet>
+</view>

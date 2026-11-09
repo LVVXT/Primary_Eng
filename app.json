@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/home/home",
+    "pages/word/word",
+    "pages/quiz/quiz",
+    "pages/result/result",
+    "pages/wrong/wrong",
+    "pages/train/train",
+    "pages/report/report",
+    "pages/calendar/calendar",
+    "pages/mine/mine",
+    "pages/library/library",
+    "pages/config/config",
+    "pages/audit/audit",
+    "pages/class/class"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom",
+    "backgroundColor": "#C5E1FF",
+    "backgroundTextStyle": "dark",
+    "backgroundColorTop": "#C5E1FF",
+    "backgroundColorBottom": "#EDF7FF"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "requiredPrivateInfos": [],
+  "permission": {}
+}

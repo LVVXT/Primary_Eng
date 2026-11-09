@@ -1,0 +1,32 @@
+.nav {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+}
+
+.nav__bar {
+  display: flex;
+  align-items: center;
+  padding: 0 190rpx 0 32rpx;
+}
+
+.nav__back {
+  width: 88rpx;
+  height: 88rpx;
+  margin-left: -16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+
+.nav__title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+  letter-spacing: 0.5rpx;
+  max-width: 420rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

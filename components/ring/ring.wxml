@@ -1,0 +1,7 @@
+<view class="ring" style="width:{{size}}rpx;height:{{size}}rpx">
+  <view class="ring__arc" style="{{arcStyle}}"></view>
+  <view class="ring__hole" style="width:{{hole}}rpx;height:{{hole}}rpx;background:{{holeColor}}"></view>
+  <view class="ring__center">
+    <slot></slot>
+  </view>
+</view>

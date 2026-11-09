@@ -1,0 +1,5 @@
+<view class="ic ic--{{name}}" style="font-size:{{size}}rpx;color:{{color}}">
+  <view class="p a"></view>
+  <view class="p b"></view>
+  <view class="p c"></view>
+</view>

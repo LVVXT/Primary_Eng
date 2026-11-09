@@ -1,0 +1,10 @@
+{
+  "name": "pe-api",
+  "version": "1.1.0",
+  "description": "词阶小程序后端：action 路由 + CloudBase 状态快照",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

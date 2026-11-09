@@ -1,0 +1,6 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "w-icon": "../../components/icon/icon"
+  }
+}

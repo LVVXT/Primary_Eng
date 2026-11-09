@@ -1,0 +1,46 @@
+<sheet visible="{{visible}}" title="单词卡" desc="这个词刚才答错过，看一眼再继续" bind:close="onClose">
+  <view wx:if="{{word}}" class="card">
+    <view class="card__word">{{word.word}}</view>
+
+    <view class="card__ph">
+      <view class="ph" bindtap="play">
+        <text class="ph__tag">美</text>
+        <text class="ph__text">{{word.us}}</text>
+      </view>
+      <view class="ph" bindtap="play">
+        <text class="ph__tag">英</text>
+        <text class="ph__text">{{word.uk}}</text>
+      </view>
+      <view class="ph ph--play" bindtap="play">
+        <w-icon name="audio" size="28" color="#1F61FE" />
+      </view>
+    </view>
+
+    <view class="card__cn">
+      <text class="card__pos">{{word.pos}}</text>
+      <text class="card__meaning">{{word.cn}}</text>
+    </view>
+
+    <view class="card__sent">
+      <text class="card__sent-en">{{word.en}}</text>
+      <text class="card__sent-cn">{{word.cnS}}</text>
+    </view>
+
+    <view wx:if="{{word.roots}}" class="card__roots">
+      <view class="card__roots-head">词根词缀</view>
+      <view class="card__roots-parts">
+        <view wx:for="{{word.roots.parts}}" wx:for-item="p" wx:key="t" class="root">
+          <text class="root__t">{{p.t}}</text>
+          <text class="root__m">{{p.m}}</text>
+        </view>
+      </view>
+      <view class="card__roots-logic">{{word.roots.logic}}</view>
+    </view>
+
+    <view class="card__tip">答错过的词会自动进入错题本，可在底部「错题本」继续巩固</view>
+  </view>
+
+  <view slot="footer" class="card__foot">
+    <view class="btn btn--primary btn--block" hover-class="press" bindtap="onClose">记住了，继续</view>
+  </view>
+</sheet>

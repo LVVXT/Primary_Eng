@@ -1,0 +1,472 @@
+/* 线性图标：全部由 CSS 绘制，1em = 图标尺寸，保证任意尺寸下线宽一致 */
+.ic {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.p {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+/* 返回箭头 */
+.ic--chevron .a {
+  width: 0.34em;
+  height: 0.34em;
+  border-left: 0.08em solid currentColor;
+  border-bottom: 0.08em solid currentColor;
+  border-radius: 0.03em;
+  transform: rotate(45deg);
+  left: 0.32em;
+  top: 0.32em;
+}
+
+/* 右箭头 */
+.ic--chevron-right .a {
+  width: 0.3em;
+  height: 0.3em;
+  border-right: 0.075em solid currentColor;
+  border-top: 0.075em solid currentColor;
+  transform: rotate(45deg);
+  left: 0.34em;
+  top: 0.35em;
+}
+
+/* 播放 */
+.ic--play .a {
+  width: 0;
+  height: 0;
+  border-left: 0.4em solid currentColor;
+  border-top: 0.24em solid transparent;
+  border-bottom: 0.24em solid transparent;
+  left: 0.34em;
+  top: 0.26em;
+}
+
+/* 首页 */
+.ic--home .a {
+  width: 0.5em;
+  height: 0.5em;
+  border-top: 0.08em solid currentColor;
+  border-left: 0.08em solid currentColor;
+  transform: rotate(45deg);
+  left: 0.25em;
+  top: 0.12em;
+  border-radius: 0.04em;
+}
+
+.ic--home .b {
+  width: 0.54em;
+  height: 0.38em;
+  border: 0.08em solid currentColor;
+  border-top: none;
+  left: 0.23em;
+  bottom: 0.14em;
+  border-radius: 0 0 0.06em 0.06em;
+}
+
+/* 书本 */
+.ic--book .a {
+  width: 0.6em;
+  height: 0.72em;
+  border: 0.08em solid currentColor;
+  border-radius: 0.05em 0.14em 0.14em 0.05em;
+  left: 0.2em;
+  top: 0.14em;
+}
+
+.ic--book .b {
+  width: 0.075em;
+  height: 0.72em;
+  background: currentColor;
+  left: 0.37em;
+  top: 0.14em;
+  opacity: 0.5;
+}
+
+/* 错题本 */
+.ic--wrong .a {
+  width: 0.64em;
+  height: 0.72em;
+  border: 0.08em solid currentColor;
+  border-radius: 0.06em 0.12em 0.12em 0.06em;
+  left: 0.18em;
+  top: 0.14em;
+}
+
+.ic--wrong .b,
+.ic--wrong .c {
+  width: 0.24em;
+  height: 0.075em;
+  background: currentColor;
+  left: 0.38em;
+  top: 0.46em;
+  border-radius: 0.04em;
+}
+
+.ic--wrong .b { transform: rotate(45deg); }
+.ic--wrong .c { transform: rotate(-45deg); }
+
+/* 用户 */
+.ic--user .a {
+  width: 0.3em;
+  height: 0.3em;
+  border: 0.075em solid currentColor;
+  border-radius: 50%;
+  left: 0.35em;
+  top: 0.12em;
+}
+
+.ic--user .b {
+  width: 0.58em;
+  height: 0.28em;
+  border: 0.075em solid currentColor;
+  border-bottom: none;
+  border-radius: 0.3em 0.3em 0 0;
+  left: 0.21em;
+  bottom: 0.15em;
+}
+
+/* 数据 */
+.ic--chart .a,
+.ic--chart .b,
+.ic--chart .c {
+  bottom: 0.14em;
+  width: 0.13em;
+  background: currentColor;
+  border-radius: 0.05em;
+}
+
+.ic--chart .a { left: 0.17em; height: 0.28em; }
+.ic--chart .b { left: 0.44em; height: 0.54em; }
+.ic--chart .c { left: 0.71em; height: 0.38em; }
+
+/* 配置 */
+.ic--sliders .a,
+.ic--sliders .b {
+  width: 0.72em;
+  height: 0.075em;
+  background: currentColor;
+  left: 0.14em;
+  border-radius: 0.04em;
+}
+
+.ic--sliders .a { top: 0.3em; }
+.ic--sliders .b { top: 0.62em; }
+
+.ic--sliders .a::before,
+.ic--sliders .b::before {
+  content: '';
+  position: absolute;
+  width: 0.2em;
+  height: 0.2em;
+  border-radius: 50%;
+  background: currentColor;
+  top: -0.06em;
+}
+
+.ic--sliders .a::before { left: 0.36em; }
+.ic--sliders .b::before { left: 0.1em; }
+
+/* 对勾 */
+.ic--check .a {
+  width: 0.46em;
+  height: 0.26em;
+  border-left: 0.085em solid currentColor;
+  border-bottom: 0.085em solid currentColor;
+  transform: rotate(-45deg);
+  left: 0.27em;
+  top: 0.32em;
+  border-radius: 0.02em;
+}
+
+/* 关闭 */
+.ic--close .a,
+.ic--close .b {
+  width: 0.58em;
+  height: 0.08em;
+  background: currentColor;
+  left: 0.21em;
+  top: 0.46em;
+  border-radius: 0.05em;
+}
+
+.ic--close .a { transform: rotate(45deg); }
+.ic--close .b { transform: rotate(-45deg); }
+
+/* 加号 */
+.ic--plus .a {
+  width: 0.58em;
+  height: 0.08em;
+  background: currentColor;
+  left: 0.21em;
+  top: 0.46em;
+  border-radius: 0.05em;
+}
+
+.ic--plus .b {
+  width: 0.08em;
+  height: 0.58em;
+  background: currentColor;
+  left: 0.46em;
+  top: 0.21em;
+  border-radius: 0.05em;
+}
+
+/* 搜索 */
+.ic--search .a {
+  width: 0.54em;
+  height: 0.54em;
+  border: 0.08em solid currentColor;
+  border-radius: 50%;
+  left: 0.12em;
+  top: 0.1em;
+}
+
+.ic--search .b {
+  width: 0.28em;
+  height: 0.08em;
+  background: currentColor;
+  transform: rotate(45deg);
+  left: 0.58em;
+  top: 0.66em;
+  border-radius: 0.05em;
+}
+
+/* 喇叭 */
+.ic--audio .a {
+  width: 0.14em;
+  height: 0.24em;
+  background: currentColor;
+  left: 0.08em;
+  top: 0.38em;
+  border-radius: 0.04em;
+}
+
+.ic--audio .b {
+  width: 0;
+  height: 0;
+  border-right: 0.26em solid currentColor;
+  border-top: 0.19em solid transparent;
+  border-bottom: 0.19em solid transparent;
+  left: 0.19em;
+  top: 0.31em;
+}
+
+.ic--audio .c {
+  width: 0.36em;
+  height: 0.36em;
+  border: 0.07em solid currentColor;
+  border-left-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  left: 0.48em;
+  top: 0.32em;
+}
+
+.ic--audio .c::after {
+  content: '';
+  position: absolute;
+  width: 0.17em;
+  height: 0.17em;
+  border: 0.07em solid currentColor;
+  border-left-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  right: -0.02em;
+  top: 0.08em;
+}
+
+/* 星标 */
+.ic--star .a {
+  content: '';
+  left: 0;
+  top: 0;
+  width: 1em;
+  height: 1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92em;
+  line-height: 1;
+}
+
+.ic--star .a::before { content: '\2605'; }
+
+/* 锁 */
+.ic--lock .a {
+  width: 0.54em;
+  height: 0.4em;
+  border: 0.075em solid currentColor;
+  border-radius: 0.08em;
+  left: 0.23em;
+  bottom: 0.13em;
+}
+
+.ic--lock .b {
+  width: 0.32em;
+  height: 0.3em;
+  border: 0.075em solid currentColor;
+  border-bottom: none;
+  border-radius: 0.18em 0.18em 0 0;
+  left: 0.34em;
+  top: 0.12em;
+}
+
+/* 导出 */
+.ic--export .a {
+  width: 0.56em;
+  height: 0.34em;
+  border: 0.075em solid currentColor;
+  border-top: none;
+  border-radius: 0 0 0.08em 0.08em;
+  left: 0.22em;
+  bottom: 0.12em;
+}
+
+.ic--export .b {
+  width: 0.075em;
+  height: 0.38em;
+  background: currentColor;
+  left: 0.46em;
+  top: 0.14em;
+}
+
+.ic--export .c {
+  width: 0.22em;
+  height: 0.22em;
+  border-top: 0.075em solid currentColor;
+  border-right: 0.075em solid currentColor;
+  transform: rotate(-45deg);
+  left: 0.39em;
+  top: 0.13em;
+}
+
+/* 更多 */
+.ic--more .a {
+  width: 0.13em;
+  height: 0.13em;
+  border-radius: 50%;
+  background: currentColor;
+  left: 0.1em;
+  top: 0.43em;
+  box-shadow: 0.29em 0 0 currentColor, 0.58em 0 0 currentColor;
+}
+
+/* 编辑 */
+.ic--edit .a {
+  width: 0.56em;
+  height: 0.15em;
+  background: currentColor;
+  transform: rotate(-45deg);
+  left: 0.22em;
+  top: 0.42em;
+  border-radius: 0.05em;
+}
+
+.ic--edit .b {
+  width: 0.12em;
+  height: 0.12em;
+  background: currentColor;
+  left: 0.18em;
+  bottom: 0.16em;
+  border-radius: 0 0 0.04em 0.04em;
+}
+
+/* 删除 */
+.ic--trash .a {
+  width: 0.48em;
+  height: 0.44em;
+  border: 0.075em solid currentColor;
+  border-top: none;
+  border-radius: 0 0 0.07em 0.07em;
+  left: 0.26em;
+  top: 0.4em;
+}
+
+.ic--trash .b {
+  width: 0.6em;
+  height: 0.075em;
+  background: currentColor;
+  left: 0.2em;
+  top: 0.3em;
+  border-radius: 0.04em;
+}
+
+.ic--trash .c {
+  width: 0.18em;
+  height: 0.1em;
+  border: 0.075em solid currentColor;
+  border-bottom: none;
+  border-radius: 0.06em 0.06em 0 0;
+  left: 0.41em;
+  top: 0.21em;
+}
+
+/* 圆点 */
+.ic--dot .a {
+  width: 0.3em;
+  height: 0.3em;
+  border-radius: 50%;
+  background: currentColor;
+  left: 0.35em;
+  top: 0.35em;
+}
+
+/* 闪电（连续学习） */
+.ic--bolt .a {
+  width: 0.36em;
+  height: 0.44em;
+  background: currentColor;
+  left: 0.32em;
+  top: 0.16em;
+  border-radius: 0.06em 0.02em 0.02em 0.02em;
+  transform: skewX(-12deg);
+}
+
+.ic--bolt .b {
+  width: 0.24em;
+  height: 0.32em;
+  background: currentColor;
+  left: 0.4em;
+  top: 0.46em;
+  transform: skewX(-12deg);
+  border-radius: 0.02em 0.02em 0.02em 0.06em;
+}
+
+/* 日历（学习日历入口） */
+.ic--calendar .a {
+  width: 0.74em;
+  height: 0.68em;
+  border: 0.075em solid currentColor;
+  border-radius: 0.12em;
+  left: 0.13em;
+  top: 0.2em;
+}
+
+.ic--calendar .a::before {
+  content: '';
+  position: absolute;
+  left: -0.075em;
+  right: -0.075em;
+  top: 0.15em;
+  height: 0.075em;
+  background: currentColor;
+  opacity: 0.9;
+}
+
+.ic--calendar .b {
+  width: 0.12em;
+  height: 0.12em;
+  border-radius: 50%;
+  background: currentColor;
+  left: 0.29em;
+  top: 0.44em;
+  box-shadow: 0.22em 0 0 currentColor;
+}

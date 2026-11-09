@@ -1,0 +1,10 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "nav-bar": "../../components/nav-bar/nav-bar",
+    "w-icon": "../../components/icon/icon",
+    "ring": "../../components/ring/ring",
+    "answer-panel": "../../components/answer-panel/answer-panel",
+    "word-card": "../../components/word-card/word-card"
+  }
+}
