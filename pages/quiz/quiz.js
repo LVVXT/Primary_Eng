@@ -26,6 +26,9 @@ Page({
     wordAudio: 'idle',
     // 一键掌握进行中（防止连点重复提交）
     mastering: false,
+    // 掌握确认层：用页面内弹层，不依赖 wx.showModal
+    masterSheet: false,
+    masterWord: '',
     loading: true,
     errorMsg: '',
     errorHint: '网络波动时可以直接重试，题库不足请联系老师'
@@ -51,6 +54,7 @@ Page({
     this.clearTimers();
     audio.stop();
     if (this.data.mastering) this.setData({ mastering: false });
+    if (this.data.masterSheet) this.setData({ masterSheet: false });
   },
 
   clearTimers() {
@@ -218,23 +222,33 @@ Page({
   onMaster() {
     const q = this.data.q;
     if (!q) return;
-    if (this.data.mastering) return;
-    // 不再静默 return：以后要是又出现「点了没反应」，至少能看到原因
+    // 注意：这里不看 mastering —— 一旦它因为异常卡在 true，看它就会变成「点了没反应」。
+    // 重复提交由 confirmMaster 拦。
     if (!q.wordId) {
       wx.showToast({ title: '这道题没有单词可掌握', icon: 'none' });
       return;
     }
-    const label = q.word || q.cn || '这个词';
-    wx.showModal({
-      title: '一键掌握「' + label + '」',
-      content: '标记后：本次测试中它还没作答的题目会直接跳过（不记为答错）；之后的分级测试不再出现这个词。'
-        + '可在「我的词库 → 已掌握」里撤销，撤销后会重新参与测试。',
-      confirmText: '标记已掌握',
-      confirmColor: '#1F61FE',
-      success: (r) => {
-        if (r.confirm) this.doMaster();
-      }
+    // 留给真机调试：只要这条日志出现，就说明点击确实到达了处理函数
+    console.log('[master] tap', q.id, q.wordId);
+    // 用页面内弹层而不是 wx.showModal：系统弹窗在某些环境下静默失败时，
+    // 用户看到的就是「点了没反应」，而且没有任何报错可查。
+    this.setData({
+      masterSheet: true,
+      masterWord: q.word || q.cn || '这个词'
     });
+  },
+
+  closeMasterSheet() {
+    if (this.data.masterSheet) this.setData({ masterSheet: false });
+  },
+
+  /** 弹层内容区的空点击：只为 catchtap 阻止冒泡到遮罩，不做事 */
+  noop() {},
+
+  confirmMaster() {
+    if (this.data.mastering) return;
+    this.setData({ masterSheet: false });
+    this.doMaster();
   },
 
   /** 真正执行掌握：标记状态 + 用服务端剩下的题重建流程 */

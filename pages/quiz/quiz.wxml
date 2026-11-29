@@ -44,13 +44,9 @@
         之前放在答题卡下方（滚动区内），滚动容器会吞掉 tap，表现为「点了没反应」。
         catchtap 防止冒泡到外层，听音题没有 wordId 时整行不渲染。
       -->
-      <view wx:if="{{q.wordId}}" class="quiz-tools">
+      <view wx:if="{{q.wordId}}" class="quiz-tools" catchtap="onMaster">
         <text class="quiz-tools__hint">这个词已经会了？</text>
-        <view
-          class="quiz-master__btn {{mastering ? 'is-busy' : ''}}"
-          hover-class="press"
-          catchtap="onMaster"
-        >
+        <view class="quiz-master__btn {{mastering ? 'is-busy' : ''}}" hover-class="press">
           <w-icon name="check" size="24" color="#1F61FE" />
           <text class="quiz-master__t">{{mastering ? '处理中' : '一键掌握'}}</text>
         </view>
@@ -90,6 +86,19 @@
       <view wx:else class="quiz-tip">{{phase === 'remedial' ? '错题重练：答对后进入下一阶段' : '答错会停留在本题，直到答对'}}</view>
     </view>
   </block>
+
+  <!-- 一键掌握的确认层：用页面内 DOM 而不是 wx.showModal ——
+       系统弹窗在某些环境下会静默失败（不弹也不报错），页面内弹层则一定可见 -->
+  <view wx:if="{{masterSheet}}" class="mconfirm" catchtap="closeMasterSheet">
+    <view class="mconfirm__card" catchtap="noop">
+      <view class="mconfirm__title">一键掌握「{{masterWord}}」</view>
+      <view class="mconfirm__body">标记后：本次测试中它还没作答的题目会直接跳过（不记为答错）；之后的分级测试不再出现这个词。可在「我的词库 → 已掌握」里撤销，撤销后会重新参与测试。</view>
+      <view class="mconfirm__acts">
+        <view class="mconfirm__btn" hover-class="press" catchtap="closeMasterSheet">取消</view>
+        <view class="mconfirm__btn mconfirm__btn--primary" hover-class="press" catchtap="confirmMaster">标记已掌握</view>
+      </view>
+    </view>
+  </view>
 
   <word-card visible="{{cardVisible}}" word="{{cardWord}}" bind:close="closeCard" />
 </view>

@@ -155,3 +155,65 @@
   font-weight: 600;
   color: var(--c-primary);
 }
+
+/* 一键掌握的确认层（v1.9.15）：页面内 DOM，不依赖 wx.showModal */
+.mconfirm {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 120;
+  background: rgba(16, 36, 60, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 宽度用 calc 固定，别用 100% —— 父级有 padding 时 100% 会按 padding box 算，卡片会超出屏幕 */
+.mconfirm__card {
+  width: calc(100% - 112rpx);
+  max-width: 620rpx;
+  background: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 40rpx 36rpx 28rpx;
+  box-shadow: 0 12rpx 40rpx rgba(16, 36, 60, 0.18);
+}
+
+.mconfirm__title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+  text-align: center;
+}
+
+.mconfirm__body {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  line-height: 1.65;
+  color: var(--c-ink-2);
+}
+
+.mconfirm__acts {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 32rpx;
+}
+
+.mconfirm__btn {
+  flex: 1;
+  height: 88rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--c-ink-2);
+  background: var(--c-primary-ghost);
+}
+
+.mconfirm__btn--primary {
+  color: #FFFFFF;
+  background: var(--c-primary);
+}

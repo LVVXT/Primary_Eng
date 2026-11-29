@@ -568,9 +568,15 @@ function loadPage(rel, apiStub) {
     quizJs.indexOf('}).catch(() => {') > 0 && quizJs.indexOf('标记失败，请检查网络后重试') > 0);
   ok('回调里不再用 mastering 提前 return（会吞掉结果）',
     quizJs.indexOf('if (!this.data.mastering) return;') < 0);
-  ok('二次确认说明「跳过未答题」', quizJs.indexOf('还没作答的题目会直接跳过') > 0);
-  ok('二次确认说明「后续测试不再出现」', quizJs.indexOf('之后的分级测试不再出现') > 0);
-  ok('二次确认说明「可撤销」', quizJs.indexOf('撤销后会重新参与测试') > 0);
+  ok('二次确认说明「跳过未答题」', quizWxml.indexOf('还没作答的题目会直接跳过') > 0);
+  ok('二次确认说明「后续测试不再出现」', quizWxml.indexOf('之后的分级测试不再出现') > 0);
+  ok('二次确认说明「可撤销」', quizWxml.indexOf('撤销后会重新参与测试') > 0);
+  ok('掌握确认层用页面内 DOM（其余 showModal 与本功能无关）',
+    quizWxml.indexOf('wx:if="{{masterSheet}}"') > 0
+    && quizJs.indexOf('masterSheet: true') > 0
+    && quizJs.indexOf("title: '一键掌握") < 0);
+  ok('整行都接管点击（点提示文字也能触发）',
+    quizWxml.indexOf('class="quiz-tools" catchtap="onMaster"') > 0);
   ok('确认后走 masterWord 并传 sessionId',
     quizJs.indexOf('api.masterWord({ wordId, sessionId })') > 0
     && quizJs.indexOf('const sessionId = this.sessionId;') > 0);
@@ -612,7 +618,17 @@ function loadPage(rel, apiStub) {
   const toasts3 = [];
   const savedToast = global.wx.showToast;
   global.wx.showToast = (o) => toasts3.push(o && o.title);
-  pg3.doMaster();
+
+  // 关键行为：点一下就一定会出现可见的确认层（这是「点了没反应」的回归护栏）
+  pg3.onMaster();
+  eq('点一下立刻打开确认层', pg3.data.masterSheet, true);
+  eq('确认层带上当前单词', pg3.data.masterWord, 'apple');
+  pg3.closeMasterSheet();
+  eq('取消后关闭确认层', pg3.data.masterSheet, false);
+
+  pg3.onMaster();
+  pg3.confirmMaster();
+  eq('确认后先关层', pg3.data.masterSheet, false);
   await new Promise((r) => setTimeout(r, 40));
   eq('请求失败后按钮复位', pg3.data.mastering, false);
   ok('请求失败给出提示', toasts3.length > 0, toasts3.join('/'));
