@@ -636,6 +636,86 @@ function loadPage(rel, apiStub) {
   global.Page = savedPage;
   if (savedApi) require.cache[apiPath] = savedApi; else delete require.cache[apiPath];
 
+  console.log('\n【K】单词星云点词弹卡');
+  const homeJson = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.json'), 'utf8');
+  const homeWxml = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.wxml'), 'utf8');
+  const homeJs = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.js'), 'utf8');
+  const globeJs = fs.readFileSync(path.join(ROOT, 'utils', 'globe.js'), 'utf8');
+  const cardWxml = fs.readFileSync(path.join(ROOT, 'components', 'word-card', 'word-card.wxml'), 'utf8');
+
+  ok('首页注册了 word-card 组件', homeJson.indexOf('"word-card"') > 0);
+  ok('星云点词不再跳学词页', homeJs.indexOf("navigateTo({ url: '/pages/word/word") < 0);
+  ok('点词走 getWordDetail 并打开卡片',
+    homeJs.indexOf('api.getWordDetail({ id })') > 0 && homeJs.indexOf('wordVisible: true') > 0);
+  ok('关闭统一走 closeWordCard', homeJs.indexOf('closeWordCard()') > 0);
+  ok('页面离屏时收起卡片', /onHide\(\)[\s\S]{0,160}wordVisible: false/.test(homeJs));
+  ok('卡片挂在首页并传自定义文案',
+    homeWxml.indexOf('visible="{{wordVisible}}"') > 0
+    && homeWxml.indexOf('bind:close="closeWordCard"') > 0
+    && homeWxml.indexOf('foot-text="关闭"') > 0);
+
+  ok('命中区按文字包围盒记录', globeJs.indexOf('w: tw, h: size') > 0 && globeJs.indexOf('measureText') > 0);
+  ok('触摸结束按包围盒判定', globeJs.indexOf('Math.abs(startX - p.x) - p.w / 2') > 0);
+  ok('长按不动仍算点击（去掉 500ms 判定）', globeJs.indexOf('Date.now() - startTime > 500') < 0);
+
+  ok('卡片含学词页的信息块',
+    cardWxml.indexOf('model.stateText') > 0 && cardWxml.indexOf('model.reviewText') > 0
+    && cardWxml.indexOf('card__grid') > 0 && cardWxml.indexOf('model.rootParts') > 0
+    && cardWxml.indexOf('model.sentence.hit') > 0);
+
+  // 行为：文字左端 / 中心 / 右端都命中同一个词；拖动不触发
+  const { createGlobe } = require(path.join(ROOT, 'utils', 'globe.js'));
+  const ctx2 = {
+    setTransform() {}, scale() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() {}, arc() {}, fill() {}, fillText() {}, strokeText() {},
+    measureText(t) { return { width: String(t).length * 9 }; },
+    save() {}, restore() {}
+  };
+  const canvas2 = {
+    width: 0,
+    height: 0,
+    getContext() { return ctx2; },
+    requestAnimationFrame() { return 1; },
+    cancelAnimationFrame() {}
+  };
+  const picked = [];
+  const g2 = createGlobe({
+    canvas: canvas2, width: 360, height: 400, dpr: 2,
+    words: [
+      { id: 'W1', word: 'apple', primary: true },
+      { id: 'W2', word: 'environment', primary: false },
+      { id: 'W3', word: 'cat', primary: false }
+    ],
+    onSelect: (id) => picked.push(id)
+  });
+  g2.mount([
+    { id: 'W1', word: 'apple', primary: true },
+    { id: 'W2', word: 'environment', primary: false },
+    { id: 'W3', word: 'cat', primary: false }
+  ]);
+  g2.render(1000);
+  const hs = g2.getHits();
+  eq('三个词都记录命中框', hs.length, 3);
+  ok('长单词的命中框比短词宽', hs.find((h) => h.id === 'W2').w > hs.find((h) => h.id === 'W3').w);
+
+  const tgt = hs.find((h) => h.id === 'W2');
+  const tapAt = (x, y) => {
+    picked.length = 0;
+    g2.onTouchStart({ touches: [{ x, y }] });
+    g2.onTouchEnd({});
+    return picked[0] || '';
+  };
+  eq('点词左端命中', tapAt(tgt.x - tgt.w / 2 + 2, tgt.y), 'W2');
+  eq('点词中心命中', tapAt(tgt.x, tgt.y), 'W2');
+  eq('点词右端命中', tapAt(tgt.x + tgt.w / 2 - 2, tgt.y), 'W2');
+  eq('点词上缘命中', tapAt(tgt.x, tgt.y - tgt.h / 2 + 2), 'W2');
+
+  picked.length = 0;
+  g2.onTouchStart({ touches: [{ x: tgt.x, y: tgt.y }] });
+  g2.onTouchMove({ touches: [{ x: tgt.x + 40, y: tgt.y }] });
+  g2.onTouchEnd({});
+  eq('拖动手势不触发选词', picked.length, 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

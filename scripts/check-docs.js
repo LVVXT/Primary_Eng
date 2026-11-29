@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.15', prd.indexOf('version: v1.9.15') >= 0);
+ok('PRD 存在且为 v1.9.16', prd.indexOf('version: v1.9.16') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -114,6 +114,15 @@ ok('design.md 含一键掌握规范', design.indexOf('5.21 一键掌握') >= 0);
 ok('PRD 含一键掌握差异与验收', prd.indexOf('D43') >= 0 && prd.indexOf('AC-72') >= 0);
 ok('PRD 含点击无反应修复', prd.indexOf('D44') >= 0 && prd.indexOf('AC-73') >= 0);
 ok('PRD 含确认层改造', prd.indexOf('D45') >= 0 && prd.indexOf('AC-74') >= 0);
+ok('README 含星云点词说明', readme.indexOf('### 6.20 单词星云点词弹卡') >= 0 && readme.indexOf('word-view') >= 0);
+ok('design.md 含星云点词规范', design.indexOf('5.22 单词星云的点词与卡片') >= 0);
+ok('PRD 含星云点词差异与验收', prd.indexOf('D46') >= 0 && prd.indexOf('AC-75') >= 0);
+ok('word-view 模块存在且导出 prepare', (() => {
+  const p2 = path.join(ROOT, 'utils', 'word-view.js');
+  if (!fs.existsSync(p2)) return false;
+  const m = require(p2);
+  return typeof m.prepare === 'function' && !!m.prepare({ word: 'apple', en: 'an apple' }).sentence;
+})());
 ok('design.md 含推进幂等规范', design.indexOf('5.18 作答推进幂等') >= 0);
 ok('PRD 含错题口径差异与验收', prd.indexOf('D40') >= 0 && prd.indexOf('AC-69') >= 0);
 ok('design.md 含题库自愈规范', design.indexOf('5.17 题库数据自愈') >= 0);

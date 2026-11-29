@@ -237,7 +237,15 @@ function createGlobe(opts) {
         ? 'rgba(31,97,254,' + Math.min(1, alpha + 0.05).toFixed(3) + ')'
         : 'rgba(58,88,120,' + alpha.toFixed(3) + ')';
       ctx.fillText(it.text, it.px, it.py);
-      hits.push({ id: it.id, x: it.px, y: it.py });
+      // 记录文字的包围盒：长单词的每个字都要能点中，只记中心点会漏掉两端
+      let tw = 0;
+      try {
+        tw = ctx.measureText ? ctx.measureText(it.text).width : 0;
+      } catch (e) {
+        tw = 0;
+      }
+      if (!tw) tw = it.text.length * size * 0.62;
+      hits.push({ id: it.id, x: it.px, y: it.py, w: tw, h: size, r: Math.max(tw / 2, size) });
     });
   }
 
@@ -301,19 +309,41 @@ function createGlobe(opts) {
   }
 
   function onTouchEnd() {
-    const wasDrag = moved > 12 || Date.now() - startTime > 500;
+    // 只看位移判定拖动：按住了稍久但没移动，仍然算点击
+    const wasDrag = moved > 12;
     dragging = false;
     if (wasDrag || !hits.length) return;
+
+    const dist = (p) => Math.sqrt((p.x - startX) * (p.x - startX) + (p.y - startY) * (p.y - startY));
+    const PAD = 8;
+
+    // 第一轮：点落在文字包围盒内就算命中（同一个词的任意位置都生效）
     let best = null;
     let bestD = Infinity;
     hits.forEach((p) => {
-      const d = Math.sqrt((p.x - startX) * (p.x - startX) + (p.y - startY) * (p.y - startY));
-      if (d < bestD) {
-        bestD = d;
-        best = p;
+      const dx = Math.abs(startX - p.x) - p.w / 2 - PAD;
+      const dy = Math.abs(startY - p.y) - p.h / 2 - PAD;
+      if (dx <= 0 && dy <= 0) {
+        const d = dist(p);
+        if (d < bestD) {
+          bestD = d;
+          best = p;
+        }
       }
     });
-    if (best && bestD <= 30 && opts.onSelect) opts.onSelect(best.id);
+
+    // 第二轮：没落在任何词框内，退回「最近词中心」，阈值随词长放宽
+    if (!best) {
+      hits.forEach((p) => {
+        const d = dist(p);
+        if (d <= (p.r || 30) + PAD && d < bestD) {
+          bestD = d;
+          best = p;
+        }
+      });
+    }
+
+    if (best && opts.onSelect) opts.onSelect(best.id);
   }
 
   mount(opts.words || []);

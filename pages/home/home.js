@@ -22,7 +22,11 @@ Page({
     avatarBroken: false,
     // 首页数据加载失败：显示错误卡 + 重试，而不是留一个空壳页面
     error: '',
-    globeHeight: 420
+    globeHeight: 420,
+    // 星云点词弹出的单词卡（不跳学词页）
+    wordVisible: false,
+    wordData: null,
+    wordLoading: false
   },
 
   onLoad() {
@@ -53,6 +57,7 @@ Page({
 
   onHide() {
     if (this.globe) this.globe.stop();
+    if (this.data.wordVisible) this.setData({ wordVisible: false });
   },
 
   onUnload() {
@@ -116,8 +121,31 @@ Page({
     this.initGlobe(0);
   },
 
+  /**
+   * 点击星云上的单词：不跳学词页，直接弹单词卡
+   *
+   * 卡片数据取自 getWordDetail（已带 wordView 的状态/复习字段），
+   * 再交给 word-card 用 utils/word-view 补算例句与词根 —— 与学词页同一套视图。
+   */
   openWord(id) {
-    wx.navigateTo({ url: '/pages/word/word?level=' + this.data.activeLevel + '&wordId=' + id });
+    if (!id || this.data.wordLoading) return;
+    this.setData({ wordLoading: true });
+    api.getWordDetail({ id }).then((res) => {
+      this.setData({ wordLoading: false });
+      if (res.code !== 0) {
+        wx.showToast({ title: res.message || '单词加载失败', icon: 'none' });
+        return;
+      }
+      this.setData({ wordVisible: true, wordData: res.data });
+    }).catch(() => {
+      this.setData({ wordLoading: false });
+      wx.showToast({ title: '单词加载失败，请检查网络后重试', icon: 'none' });
+    });
+  },
+
+  /** 关闭单词卡（遮罩 / 关闭按钮 / 底部按钮都走这里） */
+  closeWordCard() {
+    if (this.data.wordVisible) this.setData({ wordVisible: false });
   },
 
   onGlobeTouchStart(e) {

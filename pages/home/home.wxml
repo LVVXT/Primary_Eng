@@ -93,5 +93,16 @@
     </view>
   </view>
 
+  <!-- 星云点词直接弹这张卡；遮罩 / 右上关闭 / 底部按钮都能关 -->
+  <word-card
+    visible="{{wordVisible}}"
+    word="{{wordData}}"
+    title="单词卡"
+    desc="点星云上的词就能看，拖动可旋转"
+    tip="想系统地学这个词？去「词库」里左右滑动即可"
+    foot-text="关闭"
+    bind:close="closeWordCard"
+  />
+
   <tab-bar role="{{role}}" active="home" />
 </view>

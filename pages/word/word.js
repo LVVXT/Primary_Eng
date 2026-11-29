@@ -1,10 +1,8 @@
 const api = require('../../services/api');
 const audio = require('../../utils/audio');
 const levelUtil = require('../../utils/level');
-
-const STATE_TEXT = { 0: '未学习', 1: '学习中', 2: '待复习', 3: '已掌握' };
-const STATE_TAG = { 0: 'mute', 1: 'primary', 2: 'warn', 3: 'success' };
-const ROOT_LABEL = { prefix: '前缀', root: '词根', suffix: '后缀' };
+// 与首页星云的单词卡共用同一份视图计算，避免两边信息不一致
+const wordView = require('../../utils/word-view');
 
 Page({
   data: {
@@ -87,31 +85,8 @@ Page({
   },
 
   prepare(word) {
-    const FREQ_LABEL = { high: '高频', mid: '中频', low: '低频' };
-    const lower = word.en.toLowerCase();
-    const pos = lower.indexOf(word.word.toLowerCase());
-    const sentence = pos >= 0
-      ? { before: word.en.slice(0, pos), hit: word.en.slice(pos, pos + word.word.length), after: word.en.slice(pos + word.word.length) }
-      : { before: word.en, hit: '', after: '' };
-
-    const roots = word.roots && word.roots.parts
-      ? word.roots.parts.map((p) => ({ t: p.t, m: p.m, y: ROOT_LABEL[p.y] || '词根', type: p.y }))
-      : [];
-
-    return Object.assign({}, word, {
-      sentence,
-      rootParts: roots,
-      rootLogic: word.roots ? word.roots.logic : '',
-      stateText: word.stateText || STATE_TEXT[word.state] || '未学习',
-      stateTag: STATE_TAG[word.state] || 'mute',
-      reviewText: word.reviewText || '已复习 0/3',
-      nextReviewText: word.nextReviewText || '—',
-      due: !!word.due,
-      freqLabel: FREQ_LABEL[word.freq] || '中频',
-      diffScore: levelUtil.estimateDiff(word.word, word.freq),
-      syllables: levelUtil.countSyllables(word.word),
-      playing: false
-    });
+    // 字段计算统一在 utils/word-view（星云卡片用同一份，保证信息一致）
+    return Object.assign(wordView.prepare(word) || {}, { playing: false });
   },
 
   markStudy(id) {

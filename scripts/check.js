@@ -584,6 +584,38 @@ async function testMasterWord() {
     Array.from(new Set(back.data.questions.map((q) => q.wordId))).join(','));
 }
 
+
+/**
+ * 词详情视图（v1.9.16）
+ *
+ * 首页星云点词直接弹卡，卡片内容必须与学词页一致 —— 两边都走 getWordDetail/wordView，
+ * 这里断言详情确实带了学词页那套字段，且与列表视图取值相同。
+ */
+async function testWordDetailView() {
+  console.log('\n【D7】词详情与学词页字段一致');
+  const list = (await api.listWords({ level: 3, size: 10 })).data.list;
+  const item = list[0];
+  const d = await api.getWordDetail({ id: item.id });
+  eq('词详情可读', d.code, 0);
+
+  // stateTag 由 utils/word-view 在渲染时补，接口只需给 state/stateText
+  ['stateText', 'reviewText', 'nextReviewText', 'reviewStage', 'due',
+    'unit', 'diffScore', 'freqLabel', 'syllables', 'en', 'cn', 'cnS', 'us', 'uk', 'pos']
+    .forEach((k) => ok('详情含学词页字段 ' + k, d.data[k] !== undefined));
+
+  eq('状态文案与列表一致', d.data.stateText, item.stateText);
+  eq('复习文案与列表一致', d.data.reviewText, item.reviewText);
+  eq('下次复习与列表一致', d.data.nextReviewText, item.nextReviewText);
+  eq('复习阶段与列表一致', d.data.reviewStage, item.reviewStage);
+
+  const prep = require('../utils/word-view.js').prepare(d.data);
+  ok('例句能拆出目标词（卡片高亮用）',
+    String(prep.sentence.hit).toLowerCase() === String(item.word).toLowerCase(),
+    JSON.stringify(prep.sentence));
+  ok('难度分在 1~10 之间', prep.diffScore >= 1 && prep.diffScore <= 10, String(prep.diffScore));
+  ok('音节数 ≥ 1', prep.syllables >= 1, String(prep.syllables));
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -595,6 +627,7 @@ async function testMasterWord() {
   await testQuizRotation();
   await testWrongWordKey();
   await testMasterWord();
+  await testWordDetailView();
   await testUnmaster();
   await testFallback();
   await testCalendar();

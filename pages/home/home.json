@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "tab-bar": "../../components/tab-bar/tab-bar",
-    "w-icon": "../../components/icon/icon"
+    "w-icon": "../../components/icon/icon",
+    "word-card": "../../components/word-card/word-card"
   }
 }

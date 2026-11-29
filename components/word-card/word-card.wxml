@@ -1,46 +1,84 @@
-<sheet visible="{{visible}}" title="单词卡" desc="这个词刚才答错过，看一眼再继续" bind:close="onClose">
-  <view wx:if="{{word}}" class="card">
-    <view class="card__word">{{word.word}}</view>
+<sheet visible="{{visible}}" title="{{title}}" desc="{{desc}}" bind:close="onClose">
+  <view wx:if="{{model}}" class="card">
+    <view class="card__tags">
+      <view wx:if="{{model.showState}}" class="tag tag--{{model.stateTag}}">{{model.stateText}}</view>
+      <view class="tag tag--mute">{{model.pos}} {{model.posLabel}}</view>
+      <view class="grow"></view>
+      <view class="card__sound" hover-class="press" bindtap="play">
+        <w-icon name="audio" size="32" color="#1F61FE" />
+      </view>
+    </view>
+
+    <view class="card__word">{{model.word}}</view>
 
     <view class="card__ph">
-      <view class="ph" bindtap="play">
+      <view class="ph" hover-class="press" bindtap="play">
         <text class="ph__tag">美</text>
-        <text class="ph__text">{{word.us}}</text>
+        <text class="ph__text">{{model.us}}</text>
       </view>
-      <view class="ph" bindtap="play">
+      <view class="ph" hover-class="press" bindtap="play">
         <text class="ph__tag">英</text>
-        <text class="ph__text">{{word.uk}}</text>
-      </view>
-      <view class="ph ph--play" bindtap="play">
-        <w-icon name="audio" size="28" color="#1F61FE" />
+        <text class="ph__text">{{model.uk}}</text>
       </view>
     </view>
 
     <view class="card__cn">
-      <text class="card__pos">{{word.pos}}</text>
-      <text class="card__meaning">{{word.cn}}</text>
+      <text class="card__pos">{{model.pos}}</text>
+      <text class="card__meaning">{{model.cn}}</text>
     </view>
 
-    <view class="card__sent">
-      <text class="card__sent-en">{{word.en}}</text>
-      <text class="card__sent-cn">{{word.cnS}}</text>
+    <view wx:if="{{model.hasReview}}" class="card__review">
+      <view class="card__dots">
+        <view class="card__dot {{model.reviewStage >= 1 ? 'is-on' : ''}}"></view>
+        <view class="card__dot {{model.reviewStage >= 2 ? 'is-on' : ''}}"></view>
+        <view class="card__dot {{model.reviewStage >= 3 ? 'is-on' : ''}}"></view>
+      </view>
+      <text class="card__review-text">{{model.reviewText}}</text>
+      <view class="grow"></view>
+      <text class="card__next {{model.due ? 'is-due' : ''}}">{{model.nextReviewText}}</text>
     </view>
 
-    <view wx:if="{{word.roots}}" class="card__roots">
+    <view wx:if="{{model.en}}" class="card__sent">
+      <view class="card__sent-label">例句</view>
+      <text class="card__sent-en">{{model.sentence.before}}<text class="card__sent-hit">{{model.sentence.hit}}</text>{{model.sentence.after}}</text>
+      <text class="card__sent-cn">{{model.cnS}}</text>
+    </view>
+
+    <view wx:if="{{model.hasGrid}}" class="card__grid">
+      <view class="grid__cell">
+        <text class="grid__k">教材单元</text>
+        <text class="grid__v">{{model.unit || '—'}}</text>
+      </view>
+      <view class="grid__cell">
+        <text class="grid__k">难度分</text>
+        <text class="grid__v">{{model.diffScore}} / 10</text>
+      </view>
+      <view class="grid__cell">
+        <text class="grid__k">音节</text>
+        <text class="grid__v">{{model.syllables}} 个</text>
+      </view>
+      <view class="grid__cell">
+        <text class="grid__k">词频</text>
+        <text class="grid__v">{{model.freqLabel}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{model.rootParts.length}}" class="card__roots">
       <view class="card__roots-head">词根词缀</view>
       <view class="card__roots-parts">
-        <view wx:for="{{word.roots.parts}}" wx:for-item="p" wx:key="t" class="root">
+        <view wx:for="{{model.rootParts}}" wx:for-item="p" wx:key="t" class="root">
           <text class="root__t">{{p.t}}</text>
           <text class="root__m">{{p.m}}</text>
+          <text class="root__y">{{p.y}}</text>
         </view>
       </view>
-      <view class="card__roots-logic">{{word.roots.logic}}</view>
+      <view class="card__roots-logic">{{model.rootLogic}}</view>
     </view>
 
-    <view class="card__tip">答错过的词会自动进入错题本，可在底部「错题本」继续巩固</view>
+    <view class="card__tip">{{tip}}</view>
   </view>
 
   <view slot="footer" class="card__foot">
-    <view class="btn btn--primary btn--block" hover-class="press" bindtap="onClose">记住了，继续</view>
+    <view class="btn btn--primary btn--block" hover-class="press" bindtap="onClose">{{footText}}</view>
   </view>
 </sheet>

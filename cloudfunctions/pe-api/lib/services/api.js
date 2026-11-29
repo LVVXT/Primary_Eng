@@ -944,10 +944,11 @@ function getWordDetail(payload) {
   return request((state) => {
     const w = findWord(state, id);
     if (!w) throw bizError(1002, '词汇不存在或已停用');
-    const st = state.wordStates[w.id] || { state: 0 };
+    const now = Date.now();
     const diff = levelUtil.estimateDiff(w.word, w.freq);
-    return Object.assign({}, w, {
-      state: st.state,
+    // 与学词页同一套视图：状态文案、复习进度、下次复习时间都在 wordView 里，
+    // 首页星云的单词卡直接用这份数据，保证与学词页看到的信息一致。
+    return Object.assign(wordView(state, w, now), {
       diffScore: diff,
       freqLabel: FREQ_LABEL[w.freq],
       syllables: levelUtil.countSyllables(w.word)
