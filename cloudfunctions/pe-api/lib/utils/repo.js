@@ -719,15 +719,57 @@ function stripId(row) {
   return out;
 }
 
+/**
+ * 带业务唯一索引的表：主键冲突时按这些字段合并，而不是报错
+ *
+ * store 的 rowsAll 是「冷启动读一次、之后只合并本实例写回」的快照，
+ * 多实例并行时，A 实例刚插入的错题行在 B 实例的内存里并不存在 → B 会为同一个词再生成一个主键，
+ * 撞上 uk_wrong_user_word 直接把整次作答打成 2001。错题本必须按 (用户, 词) 合并。
+ */
+const DEDUPE_KEYS = {
+  WRONG_WORD: ['UserID', 'WordID'],
+  USER_WORD_STATE: ['UserID', 'WordID']
+};
+
+/** 唯一索引冲突 → 找到库里那一行并更新，返回它的真实主键（找不到返回空串） */
+async function mergeByUniqueKeys(db, name, keys, row) {
+  const where = {};
+  keys.forEach((k) => { where[k] = row[k]; });
+  try {
+    const res = await db.collection(name).where(where).limit(1).get();
+    const exists = (res && res.data && res.data[0]) || null;
+    if (!exists) return '';
+    const next = stripId(row);
+    // 计数取较大值：冲突的那行可能已被另一个实例累加过，不能被本次覆盖回 1
+    if (next.WrongCount !== undefined && exists.WrongCount !== undefined) {
+      next.WrongCount = Math.max(Number(exists.WrongCount) || 1, Number(next.WrongCount) || 1);
+    }
+    await db.collection(name).doc(exists._id).update({ data: next });
+    row._id = exists._id;
+    if (row.WrongID) row.WrongID = exists._id;
+    if (row.StateID) row.StateID = exists._id;
+    return exists._id;
+  } catch (e) {
+    return '';
+  }
+}
+
 async function upsert(db, name, row) {
   const id = row._id;
   const data = stripId(row);
   try {
     // set 在 CloudBase 中是 upsert 语义：不存在则新建
     await db.collection(name).doc(id).set({ data });
+    return id;
   } catch (e) {
+    const keys = DEDUPE_KEYS[name];
+    if (keys) {
+      const real = await mergeByUniqueKeys(db, name, keys, row);
+      if (real) return real;
+    }
     try {
       await db.collection(name).add({ data: Object.assign({ _id: id }, data) });
+      return id;
     } catch (e2) {
       throw bizError(2001, name + ' 写入失败：' + (e2.message || ''));
     }

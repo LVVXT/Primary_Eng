@@ -387,6 +387,19 @@ function stateOf(state, wordId, now) {
   return review.normalize(st, t);
 }
 
+/** 错题主键：(用户, 词) → WW + 双段 base36 哈希（表约束 WrongID ≤ 20 字符） */
+function wrongKey(userId, wordId) {
+  const str = String(userId) + '|' + String(wordId);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < str.length; i += 1) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 + c, 2654435761) >>> 0;
+  }
+  return 'WW' + h1.toString(36) + h2.toString(36).slice(0, 5);
+}
+
 /** 错题本记录同步：掌握标记与词状态保持一致，避免两处口径冲突 */
 function syncWrong(state, wordId, type, mastered) {
   const wrong = state.wrongWords.find((x) => x.wordId === wordId && x.userId === state.user.id);
@@ -405,7 +418,9 @@ function syncWrong(state, wordId, type, mastered) {
     return;
   }
   state.wrongWords.push({
-    id: 'WW' + Date.now(),
+    // 主键按 (用户, 词) 哈希派生，不用时间戳：云函数多实例的内存快照可能看不到另一个实例
+    // 刚写的错题行，时间戳主键会让同一个词生成第二个 id，撞 uk_wrong_user_word 直接报错。
+    id: wrongKey(state.user.id, wordId),
     userId: state.user.id,
     wordId,
     type,
@@ -892,6 +907,79 @@ function touchWord(payload) {
 
 /* ============================ F3.2 分级测试 ============================ */
 
+/* ============================ 分级测试：按组轮转 ============================ */
+
+/**
+ * 分级测试的作答历史：wordId → 最近一次被作答的时间
+ *
+ * 只看 source === 'quiz' 的记录。训练、复习、错题重练都不该影响分级测试的进度，
+ * 否则学生在错题本里练了几个词，本级别的「下一组」就会莫名其妙跳过去。
+ */
+function quizHistory(state) {
+  const map = {};
+  (state.answers || []).forEach((a) => {
+    if (!a || a.source !== 'quiz' || !a.wordId) return;
+    const t = Number(a.time) || 0;
+    if (!map[a.wordId] || t > map[a.wordId]) map[a.wordId] = t;
+  });
+  return map;
+}
+
+/** 稳定序：级别 → 词 id。同一进度下必须组出同一批词，不能依赖数组插入顺序 */
+function stableWords(list) {
+  return list.slice().sort((a, b) => {
+    if (a.level !== b.level) return a.level - b.level;
+    return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
+  });
+}
+
+/**
+ * 组卷排序：没作答过的排最前，作答过的按「最久没做」由远到近
+ *
+ * 这样每开一轮新测试，取的自然是「下一组没做过的词」；
+ * 整个级别都做过一遍之后，自动退化成「最久没练的优先」的复习轮转，不会卡死也不会一直重复同一批。
+ * 同一时刻并列时，未掌握的优先，再按稳定序，保证结果可复现。
+ */
+function quizOrder(list, hist, state) {
+  const at = (w) => (hist[w.id] ? hist[w.id] : 0);
+  return stableWords(list).sort((a, b) => {
+    const ha = at(a);
+    const hb = at(b);
+    const fa = ha ? 1 : 0;
+    const fb = hb ? 1 : 0;
+    if (fa !== fb) return fa - fb;          // 从没做过 → 前排
+    if (ha && hb && ha !== hb) return ha - hb; // 都做过 → 早做的先补
+    const ma = (state.wordStates[a.id] || {}).state === 3 ? 1 : 0;
+    const mb = (state.wordStates[b.id] || {}).state === 3 ? 1 : 0;
+    return ma - mb;                         // 未掌握的优先
+  });
+}
+
+/**
+ * 本级进度：给页面说明「现在是第几组、还剩多少没做」
+ *
+ * 组号按「已作答词数 / 每组词数」递推，不按数组下标找 ——
+ * 组卷时已掌握的词会被排到后面，用下标算会出现「明明做了 5 个却显示第 1 组」。
+ */
+function quizProgress(pool, hist, count) {
+  const total = pool.length;
+  const fresh = pool.filter((w) => !hist[w.id]).length;
+  const answered = total - fresh;
+  const per = count || 1;
+  const groups = Math.max(1, Math.ceil(total / per));
+  const group = Math.min(groups, Math.floor(answered / per) + 1);
+  return {
+    total,
+    count: count || 0,
+    answered,
+    fresh,
+    groups,
+    group,
+    // 本级为空时不算「练完一轮」，由 note 说明原因
+    exhausted: total > 0 && fresh === 0
+  };
+}
+
 function quizStart(payload) {
   return request((state) => {
     const asked = Number(payload && payload.level) || state.user.level;
@@ -901,18 +989,22 @@ function quizStart(payload) {
     const all = published(state);
     if (!all.length) throw bizError(1002, '题库不足，请联系老师');
 
-    // 本级优先：未掌握的排前面，已掌握的兜底
-    const order = (list) => list
-      .filter((w) => (state.wordStates[w.id] || {}).state !== 3)
-      .concat(list.filter((w) => (state.wordStates[w.id] || {}).state === 3));
+    // 按「没作答过的优先 → 最久没作答的优先」组卷：每轮自然落到下一组词，
+    // 整个级别练过一遍后自动轮转复习，不会每次都重复上一轮的同一批题。
+    const hist = quizHistory(state);
 
     const same = all.filter((w) => w.level === level);
     let picked = [];
     let note = '';
-    let poolCount = same.length;
+    const poolCount = same.length;
 
-    if (same.length >= count) {
-      picked = order(same).slice(0, count);
+    // 只要本级还有没练过的词，本轮就只出新词（宁可这一轮短一点），
+    // 不能为了凑满题量把刚做过的词再塞回来 —— 那正是「每次都考同一批」的来源。
+    const freshInLevel = same.filter((w) => !hist[w.id]).length;
+    const take = freshInLevel > 0 ? Math.min(count, freshInLevel) : count;
+
+    if (same.length >= take) {
+      picked = quizOrder(same, hist, state).slice(0, take);
     } else {
       // 本级词量不足时不直接报错：按级别由近到远补足（同级仍排最前）。
       // 线上老库曾只灌了 7 个种子词，学生恰好停在小词量级别时整条测试都进不去。
@@ -920,11 +1012,12 @@ function quizStart(payload) {
       const others = all
         .filter((w) => w.level !== level)
         .sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) || a.level - b.level);
-      picked = order(same).concat(order(others)).slice(0, count);
+      picked = quizOrder(same, hist, state).concat(quizOrder(others, hist, state)).slice(0, count);
       note = '本级只有 ' + poolCount + ' 个词，已按就近级别补足';
     }
 
-    const questions = question.buildSet(picked, count);
+    // 题量按实际取到的词数算：尾部那一组可能不足 count 个（全级只剩 2 个新词就是 6 道题）
+    const questions = question.buildSet(picked, picked.length);
     if (!questions.length) throw bizError(1002, '题库不足，请联系老师');
     const session = startSession(state, 'quiz', level, questions, { level });
     store.save();
@@ -934,6 +1027,8 @@ function quizStart(payload) {
       level,
       note,
       poolCount,
+      // 本级进度：第几组 / 共几组、已作答多少词、还剩多少没做过
+      progress: Object.assign(quizProgress(same, hist, count), { picked: picked.length }),
       questions: stripQuestions(questions)
     };
   });

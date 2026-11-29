@@ -527,6 +527,29 @@ function loadPage(rel, apiStub) {
   pg.next();
   eq('下一份作答可以正常前进', pg.data.q.id, 'Q2');
 
+  console.log('\n【I】分级测试按组轮转的提示');
+  ok('开考时把服务端进度带进页面', quizJs.indexOf('res.data.progress') > 0);
+  ok('setup 接收 progress', /setup\(sessionId, questions, summary, note, progress\)/.test(quizJs));
+  ok('轮转规则说明写进页面（不重复上一组）', quizJs.indexOf('第 \' + p.group + \' 组') > 0);
+
+  const pg2 = loadPage('pages/quiz/quiz.js', {});
+  eq('第一组不打扰', pg2.startTip('', { total: 48, count: 10, answered: 0, fresh: 48, group: 1, groups: 5, exhausted: false }), '');
+  eq('第二组提示组号与已完成词数',
+    pg2.startTip('', { total: 48, count: 10, answered: 10, fresh: 38, group: 2, groups: 5, exhausted: false }),
+    '第 2 组（共 5 组）· 本级已完成 10 个词');
+  eq('练完一轮后提示按最久没练复习',
+    pg2.startTip('', { total: 48, count: 10, answered: 48, fresh: 0, group: 5, groups: 5, exhausted: true }),
+    '本级 48 个词都练过一遍，本次按最久没练的优先复习');
+  eq('补足说明优先于组号',
+    pg2.startTip('本级只有 3 个词，已按就近级别补足', { total: 3, count: 10, answered: 0, fresh: 3, group: 1, groups: 1, exhausted: false }),
+    '本级只有 3 个词，已按就近级别补足');
+  eq('词量不足一组时不做组号提示', pg2.startTip('', { total: 3, count: 10, answered: 0, fresh: 3, group: 1, groups: 1, exhausted: false }), '');
+  eq('尾部一组提示还剩几个新词',
+    pg2.startTip('', { total: 13, count: 10, answered: 10, fresh: 3, picked: 3, group: 2, groups: 2, exhausted: false }),
+    '本级还剩 3 个没练过的词，本次先测这 3 个');
+  eq('取满一组时不提示剩余', pg2.startTip('', { total: 48, count: 10, answered: 10, fresh: 38, picked: 10, group: 2, groups: 5, exhausted: false }),
+    '第 2 组（共 5 组）· 本级已完成 10 个词');
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

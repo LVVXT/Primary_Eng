@@ -313,6 +313,37 @@ async function main() {
   const tr = repo.toRows(teacherView);
   eq('教师视角下学习状态仍挂在学生 UserID', tr.USER_WORD_STATE[0].UserID, 'U202610130001');
 
+  console.log('\n【J】唯一索引冲突时按业务键合并（多实例内存快照不一致）');
+  const existing = { _id: 'WW-old-id', WrongID: 'WW-old-id', UserID: 'U1', WordID: 'W1', WrongCount: 2, Mastered: 0 };
+  const calls = [];
+  const fakeDb = {
+    collection() {
+      return {
+        doc() {
+          return {
+            set: async () => { calls.push('set'); throw new Error('E11000 duplicate key error uk_wrong_user_word'); },
+            update: async (arg) => { calls.push('update'); Object.assign(existing, arg.data); }
+          };
+        },
+        where() {
+          return { limit() { return { get: async () => ({ data: [existing] }) }; } };
+        },
+        add: async () => { calls.push('add'); throw new Error('should not add'); }
+      };
+    }
+  };
+  let threw = '';
+  try {
+    await repo.writeRows(fakeDb, 'WRONG_WORD', [
+      { _id: 'WWnew', WrongID: 'WWnew', UserID: 'U1', WordID: 'W1', WrongCount: 1, Mastered: 0 }
+    ]);
+  } catch (e) {
+    threw = e.message || String(e);
+  }
+  eq('唯一索引冲突不再抛 2001', threw, '');
+  ok('冲突时走 update 而不是新增', calls.indexOf('update') >= 0 && calls.indexOf('add') < 0, calls.join(','));
+  eq('计数器取较大值，不被覆盖回 1', existing.WrongCount, 2);
+
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fails.length + ' 项');
   if (fails.length) {

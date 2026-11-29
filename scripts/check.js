@@ -357,6 +357,9 @@ async function testQuizFallback() {
  */
 async function testFinishStats() {
   console.log('\n【D3】结算口径：错题数只数真答错的题');
+  // 组卷会按作答历史轮转，先清掉分级测试历史，保证两次组卷都能取满 10 个新词
+  store.get().answers = store.get().answers.filter((a) => a.source !== 'quiz');
+
   const words = (await api.listWords({ level: 3, size: 50 })).data.list;
   const map = {};
   words.forEach((w) => { map[w.id] = w; });
@@ -395,6 +398,126 @@ async function testFinishStats() {
     fin.data.wrongList.length + ' 个词');
 }
 
+
+/**
+ * 分级测试按组轮转（v1.9.12）
+ *
+ * 每开一轮测试，应该落到「没作答过的下一组」；整个级别都做过一遍后，
+ * 按「最久没练」轮转复习，而不是每次都重复上一轮那批题。
+ */
+async function testQuizRotation() {
+  console.log('\n【D4】分级测试按组轮转：不重复上一轮');
+  const st = store.get();
+  const level = 3;
+  const backup = {
+    answers: st.answers.slice(),
+    wordStates: JSON.parse(JSON.stringify(st.wordStates || {})),
+    wrongWords: JSON.parse(JSON.stringify(st.wrongWords || [])),
+    sessions: JSON.parse(JSON.stringify(st.sessions || []))
+  };
+
+  const list = (await api.listWords({ level, size: 50 })).data.list;
+  const pool = list.map((w) => w.id);
+  const map = {};
+  list.forEach((w) => { map[w.id] = w; });
+
+  // 干净起点：清掉分级测试历史，只留一条同类别的训练记录
+  st.answers = st.answers.filter((a) => a.source !== 'quiz');
+  st.answers.push({ id: 'ATRAIN1', userId: st.user.id, wordId: pool[0], time: Date.now(), source: 'train', isCorrect: 1 });
+
+  const count = 5;
+  const r1 = await api.quizStart({ level, count });
+  eq('第一轮可以开考', r1.code, 0);
+  const ids1 = Array.from(new Set(r1.data.questions.map((q) => q.wordId)));
+  eq('第一组 5 个词', ids1.length, count);
+  eq('第一轮是第 1 组', r1.data.progress.group, 1);
+  eq('训练记录不影响分级测试进度', r1.data.progress.fresh, pool.length);
+  eq('已作答数为 0', r1.data.progress.answered, 0);
+
+  for (const q of r1.data.questions) {
+    await api.submitAnswer({ sessionId: r1.data.sessionId, questionId: q.id, answer: answerOf(q, map) });
+  }
+  await api.quizFinish({ sessionId: r1.data.sessionId });
+
+  const r2 = await api.quizStart({ level, count });
+  const ids2 = Array.from(new Set(r2.data.questions.map((q) => q.wordId)));
+  eq('第二轮自动进入第 2 组', r2.data.progress.group, 2);
+  eq('第二轮已作答数累加', r2.data.progress.answered, count);
+  eq('第二轮题目与第一轮零重叠', ids2.filter((id) => ids1.indexOf(id) >= 0).length, 0);
+  ok('第二轮出的全是没做过的词', ids2.every((id) => ids1.indexOf(id) < 0), ids2.join(','));
+
+  // 尾部一组：本级只剩 2 个新词时只出这 2 个（6 道题），不拿旧词凑满 10 个
+  st.answers = backup.answers.filter((a) => a.source !== 'quiz');
+  const answeredMost = pool.slice(0, pool.length - 2);
+  const remaining = pool.filter((id) => answeredMost.indexOf(id) < 0);
+  answeredMost.forEach((id, i) => {
+    st.answers.push({ id: 'AF' + i, userId: st.user.id, wordId: id, time: Date.now() - 5000 + i, source: 'quiz', isCorrect: 1 });
+  });
+  const rTail = await api.quizStart({ level, count });
+  eq('尾部组只取剩下的新词', rTail.data.progress.picked, 2);
+  eq('尾部组题量按词数算（2 词 3 题型）', rTail.data.questions.length, 6);
+  ok('尾部组不含已作答过的词',
+    rTail.data.questions.every((q) => remaining.indexOf(q.wordId) >= 0),
+    Array.from(new Set(rTail.data.questions.map((q) => q.wordId))).join(','));
+
+  // 整个级别都做过一遍：按最久没练的优先，不再重复同一批
+  st.answers = backup.answers.filter((a) => a.source !== 'quiz');
+  const t0 = Date.now() - 100000;
+  pool.forEach((id, i) => {
+    st.answers.push({ id: 'AQ' + i, userId: st.user.id, wordId: id, time: t0 + i * 1000, source: 'quiz', isCorrect: 1 });
+  });
+  const r3 = await api.quizStart({ level, count });
+  eq('全做过一遍后标记为复习轮', r3.data.progress.exhausted, true);
+  eq('复习轮没有新词', r3.data.progress.fresh, 0);
+  eq('复习轮组号落在最后一组', r3.data.progress.group, r3.data.progress.groups);
+  const ids3 = Array.from(new Set(r3.data.questions.map((q) => q.wordId)));
+  eq('复习轮先出最久没练的第一个词', ids3[0], pool[0]);
+  ok('复习轮不再固定给同一批（已排除刚练过的后 5 个）',
+    pool.slice(pool.length - count).every((id) => ids3.indexOf(id) < 0), ids3.join(','));
+
+  st.answers = backup.answers;
+  st.wordStates = backup.wordStates;
+  st.wrongWords = backup.wrongWords;
+  st.sessions = backup.sessions;
+}
+
+
+/**
+ * 错题本主键（v1.9.12）
+ *
+ * 主键按 (用户, 词) 派生：同一词在一轮里错两次只能更新同一行，
+ * 不能用时间戳生成第二个 id —— 多实例下会撞 uk_wrong_user_word 并把作答打成 2001。
+ */
+async function testWrongWordKey() {
+  console.log('\n【D5】错题本按 (用户, 词) 合并');
+  const st = store.get();
+  const words = (await api.listWords({ level: 3, size: 50 })).data.list;
+  const map = {};
+  words.forEach((w) => { map[w.id] = w; });
+
+  st.answers = st.answers.filter((a) => a.source !== 'quiz');
+  const start = await api.quizStart({ level: 3, count: 5 });
+  const qs = start.data.questions;
+  const first = qs[0];
+  const wid = first.wordId;
+  const before = st.wrongWords.filter((x) => x.wordId === wid).length;
+
+  // 同一词的两道题都答错
+  const same = qs.filter((q) => q.wordId === wid);
+  const wrongOpt = (first.options || []).filter((o) => o.id !== answerOf(first, map))[0];
+  for (const q of same.slice(0, 2)) {
+    const o = (q.options || []).filter((x) => x.id !== answerOf(q, map))[0] || wrongOpt;
+    const r = await api.submitAnswer({ sessionId: start.data.sessionId, questionId: q.id, answer: o ? o.id : 'o1' });
+    eq('答错能正常提交（不再 2001）', r.code, 0);
+  }
+
+  const rows = st.wrongWords.filter((x) => x.wordId === wid);
+  eq('同一词只占一行错题记录', rows.length, before === 0 ? 1 : before);
+  ok('错题主键由 (用户, 词) 派生（同词恒定、不超过表约束 20 字符）',
+    rows[0].id.indexOf('WW') === 0 && rows[0].id.length <= 20, rows[0].id + ' / ' + rows[0].id.length + ' 字符');
+  ok('错次数累加而不是新建', rows[0].wrongCount >= 2, String(rows[0].wrongCount));
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -403,6 +526,8 @@ async function testFinishStats() {
   await testQuizFlow();
   await testQuizFallback();
   await testFinishStats();
+  await testQuizRotation();
+  await testWrongWordKey();
   await testUnmaster();
   await testFallback();
   await testCalendar();

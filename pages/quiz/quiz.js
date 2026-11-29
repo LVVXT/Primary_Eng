@@ -71,7 +71,7 @@ Page({
         });
         return;
       }
-      this.setup(res.data.sessionId, res.data.questions, null, res.data.note);
+      this.setup(res.data.sessionId, res.data.questions, null, res.data.note, res.data.progress);
     });
   },
 
@@ -92,13 +92,33 @@ Page({
     });
   },
 
-  setup(sessionId, questions, summary, note) {
+  setup(sessionId, questions, summary, note, progress) {
     this.sessionId = sessionId;
     this.flow = flowUtil.createFlow(questions);
     if (summary) this.flow.restore(summary);
     this.setData({ loading: false, sessionId });
-    // note 只在「本级词量不足、按就近级别补足」时出现，进页面先用横幅说明一次
-    this.render(note || '');
+    // 开考横幅：先说明补足原因，其次说明这是本级别的第几组
+    this.render(this.startTip(note, progress));
+  },
+
+  /**
+   * 开考时的一句提示（1.8s 后自动消失）
+   *
+   * 每轮都从「没作答过的下一组」出题，学生需要知道自己现在在第几组，
+   * 否则容易以为「又出了同一套题」。第一组不提示，避免打扰。
+   */
+  startTip(note, p) {
+    if (note) return note;
+    if (!p || !p.total || !p.count || p.total < p.count) return '';
+    if (p.exhausted) return '本级 ' + p.total + ' 个词都练过一遍，本次按最久没练的优先复习';
+    // 尾部一组：本级只剩几个没练过，本轮就只出这几个（题量会少一些）
+    if (p.picked && p.picked < p.count) {
+      return '本级还剩 ' + p.fresh + ' 个没练过的词，本次先测这 ' + p.fresh + ' 个';
+    }
+    if (p.group > 1) {
+      return '第 ' + p.group + ' 组（共 ' + p.groups + ' 组）· 本级已完成 ' + p.answered + ' 个词';
+    }
+    return '';
   },
 
   render(banner) {
