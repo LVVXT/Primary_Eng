@@ -47,6 +47,24 @@
   top: 0.26em;
 }
 
+/* 暂停（对话录音播放中） */
+.ic--pause .a,
+.ic--pause .b {
+  width: 0.16em;
+  height: 0.52em;
+  background: currentColor;
+  border-radius: 0.05em;
+  top: 0.24em;
+}
+
+.ic--pause .a {
+  left: 0.28em;
+}
+
+.ic--pause .b {
+  left: 0.56em;
+}
+
 /* 首页 */
 .ic--home .a {
   width: 0.5em;

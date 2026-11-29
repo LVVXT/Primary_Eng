@@ -81,10 +81,18 @@ Page({
 
   playDetail() {
     if (!this.data.detail) return;
-    audio.speak({ audio: this.data.detail.audio, word: this.data.detail.word }, {});
-    if (!api.FEATURE_FLAGS.audioAvailable) {
-      wx.showToast({ title: '演示环境：模拟发音', icon: 'none', duration: 1200 });
-    }
+    audio.speak({ audio: this.data.detail.audio, word: this.data.detail.word }, {
+      onError: (msg, code) => {
+        wx.showToast({
+          title: code === 'empty' ? '暂未接入发音，已模拟播放' : msg + '，请检查网络后重试',
+          icon: 'none'
+        });
+      }
+    });
+  },
+
+  onHide() {
+    audio.stop();
   },
 
   startRetry() {

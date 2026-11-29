@@ -58,7 +58,8 @@ Page({
   },
 
   loadWords(level, focusId) {
-    this.setData({ loading: true });
+    // 已有列表时保留内容刷新，避免每次进入学词页都闪一下骨架屏
+    this.setData({ loading: !this.data.list.length });
     api.listWords({ level, page: 1, size: 50 }).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false, empty: true, list: [] });
@@ -157,11 +158,19 @@ Page({
     const idx = this.data.index;
     audio.speak({ audio: word.audio, word: word.word }, {
       onStart: () => this.setData({ ['list[' + idx + '].playing']: true }),
-      onEnd: () => this.setData({ ['list[' + idx + '].playing']: false })
+      onEnd: () => this.setData({ ['list[' + idx + '].playing']: false }),
+      onError: (msg, code) => {
+        this.setData({ ['list[' + idx + '].playing']: false });
+        wx.showToast({
+          title: code === 'empty' ? '暂未接入发音，已模拟播放' : msg + '，请检查网络后重试',
+          icon: 'none'
+        });
+      }
     });
-    if (!api.FEATURE_FLAGS.audioAvailable) {
-      wx.showToast({ title: '演示环境：模拟发音', icon: 'none', duration: 1200 });
-    }
+  },
+
+  onHide() {
+    audio.stop();
   },
 
   playPhonetic(e) {
@@ -176,9 +185,26 @@ Page({
     this.setData({ ['list[' + idx + '].fav']: !item.fav });
   },
 
+  /**
+   * 同一时刻只允许一个弹层打开。
+   * 两个 sheet 叠在一起时（面板都是 bottom-sheet），上面那层会把下面那层的内容
+   * 从边缘「漏」出来挤成一团，因此这里做强互斥。
+   */
+  closeSheets() {
+    if (this.data.searchVisible || this.data.masteredVisible) {
+      this.setData({ searchVisible: false, masteredVisible: false });
+    }
+  },
+
   /* —— 查词（design.md 6.1）—— */
   openSearch() {
-    this.setData({ searchVisible: true });
+    this.setData({ masteredVisible: false, searchVisible: true });
+  },
+
+  /** 听力专练入口：与学词同一批词的听辨练习，不改掌握进度 */
+  goListen() {
+    this.closeSheets();
+    wx.navigateTo({ url: '/pages/train/train?mode=listen' });
   },
 
   closeSearch() {
@@ -226,7 +252,7 @@ Page({
 
   /* —— 已掌握列表（design.md 5.5：掌握只能由复习节奏产生，可手动取消）—— */
   openMastered() {
-    this.setData({ masteredVisible: true, masteredLoading: true });
+    this.setData({ searchVisible: false, masteredVisible: true, masteredLoading: true });
     this.loadMastered();
   },
 

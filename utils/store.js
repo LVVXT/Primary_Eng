@@ -8,14 +8,14 @@
 
 const { createSeed } = require('../mock/seed');
 
-const KEY = 'pe_state_v4';
+const KEY = 'pe_state_v5';
 let state = null;
 
 function init() {
   if (state) return state;
   try {
     const cached = wx.getStorageSync(KEY);
-    if (cached && cached.schema === 4) {
+    if (cached && cached.schema === 5) {
       state = cached;
       return state;
     }

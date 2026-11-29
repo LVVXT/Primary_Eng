@@ -22,6 +22,12 @@
   justify-content: center;
 }
 
+.profile__avatar--img {
+  display: block;
+  background: #E8F1FF;
+  box-sizing: border-box;
+}
+
 .profile__name {
   font-size: 40rpx;
   font-weight: 800;
@@ -184,4 +190,141 @@
   font-size: 22rpx;
   color: var(--c-ink-3);
   margin-top: 2rpx;
+}
+
+/* —— 账号信息（线上形态）—— */
+.account {
+  margin-top: 24rpx;
+  padding: 8rpx 28rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: var(--sh-card);
+}
+
+.account__row {
+  display: flex;
+  align-items: center;
+  height: 84rpx;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.account__row:last-child {
+  border-bottom: none;
+}
+
+.account__label {
+  font-size: 26rpx;
+  color: var(--c-ink-2);
+}
+
+.account__value {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+  letter-spacing: 1rpx;
+}
+
+.account__ok {
+  font-size: 24rpx;
+  color: var(--c-ok, #18A96B);
+}
+
+.account__bind {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+}
+
+/* 「同步微信头像」按钮：抹掉小程序 button 的默认外观，做成行内小胶囊 */
+.avatar-pick {
+  margin: 0;
+  padding: 0 20rpx;
+  height: 56rpx;
+  min-height: 56rpx;
+  line-height: 56rpx;
+  border-radius: var(--r-pill);
+  background: var(--c-primary-ghost);
+  color: var(--c-primary);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.avatar-pick::after {
+  border: none;
+}
+
+/* —— 站内通知（说明书 6.5 Push / 7.5 Notify）—— */
+.notif {
+  margin-top: 24rpx;
+  padding: 24rpx 28rpx 8rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: var(--sh-card);
+}
+
+.notif__head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding-bottom: 12rpx;
+}
+
+.notif__title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.notif__unread {
+  font-size: 20rpx;
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+  border-radius: var(--r-pill);
+  padding: 2rpx 12rpx;
+}
+
+.notif__action {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+}
+
+.notif__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  padding: 16rpx 0;
+  border-top: 1rpx solid var(--c-line);
+}
+
+.notif__dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  margin-top: 12rpx;
+  background: rgba(31, 97, 254, 0.15);
+  flex-shrink: 0;
+}
+
+.notif__dot.is-new {
+  background: var(--c-primary);
+}
+
+.notif__name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.notif__desc {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  line-height: 1.45;
+  color: var(--c-ink-3);
+}
+
+.notif__time {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  flex-shrink: 0;
 }

@@ -7,10 +7,52 @@
   </view>
 
   <view wx:if="{{question.type === 3}}" class="listen">
-    <view class="listen__btn" hover-class="press" bindtap="playAudio">
-      <w-icon name="audio" size="52" color="#FFFFFF" />
+    <view class="listen__tags">
+      <text class="listen__tag">{{question.subtypeLabel || '听音辨词'}}</text>
+      <text class="listen__tag listen__tag--mute">L{{question.level}} · {{question.difficultyLabel}}</text>
     </view>
-    <text class="listen__ph">{{question.phonetic}}</text>
+    <!-- 对话录音：双人分段、逐句定位、答后原文对照（状态全部由页面驱动） -->
+    <dialog-audio
+      wx:if="{{question.subtype === 'dialog' && question.lines.length}}"
+      lines="{{question.lines}}"
+      script="{{result && result.isCorrect ? result.lines : []}}"
+      state="{{audioState}}"
+      line-index="{{lineIndex}}"
+      play-count="{{playCount}}"
+      rate="{{audioRate}}"
+      error="{{audioError}}"
+      bind:play="onDialogPlay"
+      bind:pause="onDialogPause"
+      bind:resume="onDialogResume"
+      bind:restart="onDialogRestart"
+      bind:seek="onDialogSeek"
+      bind:rate="onDialogRate"
+    />
+
+    <block wx:else>
+      <view
+        class="listen__btn {{audioState === 'playing' ? 'is-playing' : ''}} {{audioState === 'loading' ? 'is-loading' : ''}}"
+        hover-class="press"
+        bindtap="playAudio"
+      >
+        <view wx:if="{{audioState === 'loading'}}" class="listen__spin"></view>
+        <block wx:else>
+          <w-icon name="audio" size="52" color="#FFFFFF" />
+          <view wx:if="{{audioState === 'playing'}}" class="listen__ripple"></view>
+          <view wx:if="{{audioState === 'playing'}}" class="listen__ripple listen__ripple--late"></view>
+        </block>
+      </view>
+      <text class="listen__hint">{{audioState === 'loading' ? '正在加载录音…' : (audioState === 'playing' ? '正在播放' : (playCount > 0 ? '第 ' + playCount + ' 次收听 · 可重复播放' : '点击播放录音'))}}</text>
+      <text wx:if="{{audioError}}" class="listen__err" bindtap="playAudio">{{audioError}}，点此重试</text>
+
+      <view wx:if="{{result && result.isCorrect && result.script}}" class="listen__script">
+        <view class="listen__script-head">
+          <text class="listen__script-label">听力原文</text>
+        </view>
+        <text class="listen__script-text">{{result.script}}</text>
+        <text wx:if="{{result.cnScript}}" class="listen__script-cn">{{result.cnScript}}</text>
+      </view>
+    </block>
   </view>
 
   <block wx:if="{{question.type === 2}}">
@@ -59,5 +101,10 @@
         <w-icon name="close" size="26" color="#F5544B" />
       </view>
     </view>
+  </view>
+
+  <view wx:if="{{result && result.isCorrect && result.explain}}" class="explain">
+    <text class="explain__title">解析</text>
+    <text class="explain__text">{{result.explain}}</text>
   </view>
 </view>

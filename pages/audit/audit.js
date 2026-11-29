@@ -18,7 +18,7 @@ Page({
   },
 
   load() {
-    this.setData({ loading: true });
+    this.setData({ loading: !this.data.list.length });
     api.listAudit().then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false });

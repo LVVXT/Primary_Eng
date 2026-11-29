@@ -9,6 +9,8 @@
 const { request, bizError } = require('./request');
 const store = require('../utils/store');
 const judgeUtil = require('../utils/judge');
+const tts = require('../utils/tts');
+const hashUtil = require('../utils/hash');
 const levelUtil = require('../utils/level');
 const trainUtil = require('../utils/train');
 const review = require('../utils/review');
@@ -16,6 +18,8 @@ const fmt = require('../utils/format');
 const question = require('./question');
 const users = require('../mock/users');
 const { LEVELS, FREQ_LABEL } = require('../mock/words');
+const bank = require('../mock/bank');
+const listen = require('../mock/listen');
 const { ABILITY_TEXT, FEATURE_FLAGS } = require('../mock/config');
 
 const ROLE_LABEL = { 1: '学生', 2: '教师', 3: '家长' };
@@ -35,6 +39,98 @@ function clone(obj) {
 
 function findWord(state, id) {
   return state.words.find((w) => w.id === id) || null;
+}
+
+/* ---------------- 数据归属（数据隔离的唯一口径） ---------------- */
+
+/**
+ * 当前账号能读写哪些学习数据：
+ *   学生 → 本人 UserID；家长 → 绑定的孩子；教师 → 无个人学习数据（空串）。
+ * 云函数侧 server/repo.js#dataOwnerId 与本函数必须保持一致。
+ */
+function ownerId(state) {
+  const u = state && state.user;
+  if (!u) return '';
+  if (u.role === 1) return u.id || '';
+  if (u.role === 3) return u.childId || '';
+  return '';
+}
+
+/* ---------------- 站内通知（说明书 6.5 Push / 7.5 Notify） ---------------- */
+
+const NOTIFY_MAX = 30;
+
+/**
+ * 写一条站内通知
+ * @param {object} state 状态快照
+ * @param {{type:string,title:string,desc:string,to?:number,key?:string}} payload
+ */
+function pushNotification(state, payload) {
+  const list = state.notifications || (state.notifications = []);
+  const id = payload.key || ('N' + Date.now() + Math.floor(Math.random() * 100));
+  const item = {
+    id,
+    type: payload.type || 'system',
+    title: payload.title || '',
+    desc: payload.desc || '',
+    to: payload.to || 0,
+    // user：只给某个学生/家长看的通知；空串表示该角色下所有人可见
+    user: payload.user === undefined ? '' : payload.user,
+    time: Date.now(),
+    read: false
+  };
+  const hit = list.findIndex((n) => n.id === id);
+  if (hit >= 0) list[hit] = Object.assign(list[hit], item, { read: list[hit].read });
+  else list.unshift(item);
+  if (list.length > NOTIFY_MAX) list.length = NOTIFY_MAX;
+  return item;
+}
+
+/** 按「角色 + 归属人」过滤通知：to=0 表示所有角色可见，user 为空表示该角色下所有人可见 */
+function notificationsOf(state, role) {
+  const me = ownerId(state) || (state.user && state.user.id) || '';
+  return (state.notifications || [])
+    .filter((n) => !n.to || n.to === role)
+    .filter((n) => !n.user || n.user === me)
+    .slice()
+    .sort((a, b) => (b.time || 0) - (a.time || 0));
+}
+
+/* ---------------- 审计日志（说明书 3.6(4) AuditLog.Write） ---------------- */
+
+const AUDIT_MAX = 300;
+
+function pushAudit(state, payload) {
+  const list = state.auditLogs || (state.auditLogs = []);
+  list.push({
+    id: 'L' + Date.now() + Math.floor(Math.random() * 1000),
+    userId: payload.userId || (state.user && state.user.id) || '',
+    action: payload.action || '',
+    detail: String(payload.detail || '').slice(0, 500),
+    resultCode: payload.resultCode === undefined ? 0 : payload.resultCode,
+    time: Date.now()
+  });
+  if (list.length > AUDIT_MAX) list.splice(0, list.length - AUDIT_MAX);
+  return list[list.length - 1];
+}
+
+/* ---------------- 分页与参数校验（说明书 8.1 K4） ---------------- */
+
+const PAGE_MAX_SIZE = 50;
+
+/**
+ * 统一分页参数：page ≥ 1，size ∈ [1, 50]
+ * @throws {1001} 参数非法
+ */
+function pageParams(payload, defaultSize) {
+  const p = payload || {};
+  const page = p.page === undefined || p.page === null || p.page === '' ? 1 : Number(p.page);
+  const size = p.size === undefined || p.size === null || p.size === '' ? (defaultSize || 20) : Number(p.size);
+  if (!Number.isInteger(page) || page < 1) throw bizError(1001, 'page 必须是不小于 1 的整数');
+  if (!Number.isInteger(size) || size < 1 || size > PAGE_MAX_SIZE) {
+    throw bizError(1001, 'size 必须是 1～' + PAGE_MAX_SIZE + ' 的整数');
+  }
+  return { page, size };
 }
 
 function published(state) {
@@ -69,11 +165,19 @@ function rateOf(list) {
   return ok / list.length;
 }
 
+/**
+ * 能力等级：A 优秀 / B 良好 / C 合格 / D 待提升
+ * 阈值来自 state.rules，但历史数据里的 CONFIG.Rules 可能是空的或缺字段
+ * （早期版本 CONFIG 行缺失时被写成了 {}），这里必须带默认值兜底，
+ * 否则 `rules.ability.A` 会抛 "Cannot read properties of undefined" 把整个首页打挂。
+ */
 function abilityOf(rate, progress, rules) {
-  const cfg = rules.ability;
-  if (rate >= cfg.A && progress >= rules.abilityProgress) return 'A';
-  if (rate >= cfg.B) return 'B';
-  if (rate >= cfg.C) return 'C';
+  const r = rules || {};
+  const cfg = r.ability || { A: 0.9, B: 0.75, C: 0.6 };
+  const line = r.abilityProgress === undefined ? 0.8 : r.abilityProgress;
+  if (rate >= (cfg.A === undefined ? 0.9 : cfg.A) && progress >= line) return 'A';
+  if (rate >= (cfg.B === undefined ? 0.75 : cfg.B)) return 'B';
+  if (rate >= (cfg.C === undefined ? 0.6 : cfg.C)) return 'C';
   return 'D';
 }
 
@@ -100,8 +204,13 @@ function streakOf(state) {
 /** 学生级别（家长视角取孩子级别） */
 function studentLevel(state) {
   if (!state.user) return 1;
+  if (state.user.role === 2) {
+    // 本地演示：教师视角看班级时，级别取演示学生档案（云端由真实名册计算，不走这里）
+    return (state.savedStudent && state.savedStudent.level) || 1;
+  }
   if (state.user.role === 3) {
-    return (state.savedStudent && state.savedStudent.level) || 3;
+    // 家长视角：级别取绑定孩子的真实级别（云函数视图里由 USER 表带入）
+    return state.user.childLevel || (state.savedStudent && state.savedStudent.level) || 1;
   }
   return state.user.level || 1;
 }
@@ -116,7 +225,8 @@ function buildStats(state) {
   const rate = rateOf(list7);
   const wrongTotal = wrongUnmastered(state).length;
   const ability = abilityOf(rate, progress, state.rules);
-  const warning = rate > 0 && rate < state.rules.warningRate ? 1 : 0;
+  // 有作答且正确率低于阈值即预警（全错时 rate=0 同样要预警，说明书 7.5）
+  const warning = list7.length > 0 && rate < state.rules.warningRate ? 1 : 0;
 
   const now = Date.now();
   let reviewDue = 0;
@@ -142,9 +252,9 @@ function buildStats(state) {
     rate,
     sampleCount: list7.length,
     ability,
-    abilityName: ABILITY_TEXT[ability].name,
+    abilityName: (ABILITY_TEXT[ability] || ABILITY_TEXT.D).name,
     warning,
-    suggestion: ABILITY_TEXT[ability].tip,
+    suggestion: (ABILITY_TEXT[ability] || ABILITY_TEXT.D).tip,
     reviewDue,
     reviewPending,
     newCount,
@@ -161,7 +271,21 @@ function buildTrend(state, days) {
   });
 }
 
-/** 下发给前端的题目必须剔除正确答案（PRD 9.2：题目集不含答案） */
+/** 听音题的整段音源（对话里某一句失败时兜底重播用） */
+function listenSrc(q) {
+  const text = q.audioText || '';
+  if (!text) return '';
+  return q.listenKind === 'sentence' ? tts.sentenceUrl(text, 0) : tts.wordUrl(text);
+}
+
+/**
+ * 下发给前端的题目必须剔除正确答案（PRD 9.2：题目集不含答案）
+ *
+ * v1.9.1 起额外下发 `fp`（答案指纹）：客户端据此**本地即时判题**，点击即出对错，
+ * 不必等一次云函数往返。指纹是单向哈希，题目里仍然没有答案原文；
+ * 但选项只有 4 个、理论上可逐个试算，因此它只用于 UI 预判，
+ * 写库 / 掌握 / 升级 / 错题本一律以服务端 submitAnswer 的结果为准。
+ */
 function stripQuestions(list) {
   return list.map((q) => ({
     id: q.id,
@@ -178,11 +302,45 @@ function stripQuestions(list) {
     posLabel: q.posLabel,
     cn: q.cn,
     audio: q.audio || '',
+    // 听力题（type 3）：只下发播放所需的朗读文本与题型信息，原文/解析答完再给
+    subtype: q.subtype || '',
+    subtypeLabel: q.subtypeLabel || '',
+    listenKind: q.listenKind || '',
+    level: q.level || 0,
+    difficulty: q.difficulty || 0,
+    difficultyLabel: q.difficultyLabel || '',
+    // 对话录音：只下发每句的音源地址与说话人，不下发明文台词（原文在作答后回传）
+    lines: (q.lines || []).map((l) => ({
+      who: l.who || '',
+      per: l.per || 0,
+      src: tts.sentenceUrl(l.text || '', l.per || 0)
+    })),
+    // 整段录音地址：某一句加载失败时兜底重播
+    audioSrc: q.type === 3 ? listenSrc(q) : '',
+    // 对话题不再下发明文；其它听音题仍带朗读文本（单词题需要它拼单词音源）
+    audioText: q.subtype === 'dialog' ? '' : (q.audioText || ''),
+    fp: hashUtil.fingerprintOf(q, judgeUtil.normalize),
     options: (q.options || []).map((o) => ({ id: o.id, text: o.text, letter: o.letter }))
   }));
 }
 
-function logAnswer(state, session, q, isCorrect, duration) {
+/** 答完后才回传的讲解信息（原文 / 译文 / 解析），避免答案随题目下发 */
+function answerDetail(q) {
+  return {
+    script: q.script || '',
+    cnScript: q.cnScript || '',
+    explain: q.explain || '',
+    // 对话录音的逐句对照（英文 + 中文）；其它题型为空数组
+    lines: (q.scriptLines || []).map((l) => ({
+      who: l.who || '',
+      text: l.text || '',
+      cn: l.cn || '',
+      per: l.per || 0
+    }))
+  };
+}
+
+function logAnswer(state, session, q, isCorrect, duration, submitted) {
   state.answers.push({
     id: 'A' + Date.now() + Math.floor(Math.random() * 1000),
     userId: state.user.id,
@@ -193,6 +351,7 @@ function logAnswer(state, session, q, isCorrect, duration) {
     isCorrect: isCorrect ? 1 : 0,
     time: Date.now(),
     duration: duration || 0,
+    submitted: submitted === undefined || submitted === null ? '' : String(submitted).slice(0, 200),
     source: session.mode
   });
 }
@@ -280,9 +439,15 @@ function startSession(state, mode, level, questions, extra) {
     startTime: Date.now(),
     finishTime: null
   }, extra || {});
+  // 同模式只保留一个进行中的会话（新会话替换旧的）；其他模式的历史会话保留
   state.sessions = state.sessions.filter((s) => s.mode !== mode || s.status !== 1);
   state.sessions.push(session);
-  if (state.sessions.length > 12) state.sessions.shift();
+  if (state.sessions.length > 12) {
+    // 淘汰顺序：先清已结束的最旧会话，保证进行中的会话不会被挤出缓存
+    state.sessions.sort((a, b) => ((a.status === 1 ? 1 : 0) - (b.status === 1 ? 1 : 0))
+      || ((a.startTime || 0) - (b.startTime || 0)));
+    while (state.sessions.length > 12) state.sessions.shift();
+  }
   return session;
 }
 
@@ -348,6 +513,10 @@ function login(payload) {
       const base = role === 1 ? (state.savedStudent || users.STUDENT) : role === 2 ? users.TEACHER : users.PARENT;
       state.user = Object.assign({}, base);
     }
+    // 本地演示只有一份班级档案；班级名以 CLASS 为准，避免用户对象里写死
+    const klass = (state.classes && state.classes[0]) || state.classInfo || null;
+    state.classInfo = klass;
+    state.user.className = klass ? klass.name : (Number(role) === 1 ? '未加入班级' : '尚未接管班级');
     store.save();
     return {
       token: 'mock-token-' + Date.now(),
@@ -380,6 +549,106 @@ function getRoleOptions() {
   }), { latency: false });
 }
 
+/* ---------------- 账号登录（线上形态，PRD F1.1） ----------------
+ * 三个方法在云端模式下统一转发给云函数 pe-api：
+ *   loginByPassword → 账号 + 口令校验，签发 7 天令牌
+ *   loginByWx       → 用云函数上下文里的 openid 找已绑定账号
+ *   bindWx          → 登录后把当前微信绑定到当前账号
+ * 本地演示模式没有账号库，直接给出提示，避免出现「看似登录成功」的假象。
+ */
+
+function loginByPassword() {
+  return request(() => {
+    throw bizError(2001, '本地演示模式不支持账号登录，请使用绑定码登录');
+  }, { latency: false });
+}
+
+function loginByWx() {
+  return request(() => {
+    throw bizError(2001, '本地演示模式不支持微信登录，请使用绑定码登录');
+  }, { latency: false });
+}
+
+function bindWx() {
+  return request(() => ({ wxBound: false }), { latency: false });
+}
+
+/**
+ * 保存微信头像地址（PRD F1.1 头像显示）
+ *
+ * @param {{url:string}} payload
+ *   url 支持 cloud://（云存储 fileID）、https://（外链）与 wxfile://（本地临时文件，仅演示可用）；
+ *   传空串表示清除，回到「姓名首字」头像。
+ * @returns {{avatarUrl:string, user:object}}
+ *
+ * 约定：只有**绑定过微信**的账号才允许设置微信头像；未绑定时服务端同样拒绝（1002），
+ * 页面据此保持首字母头像不变。
+ */
+function saveAvatar(payload) {
+  const raw = payload && payload.url;
+  return request((state) => {
+    if (!state.user) throw bizError(3001, '请先登录');
+    const url = String(raw === undefined || raw === null ? '' : raw).trim();
+    // 先校验格式（与绑定状态无关），再判断是否绑定微信，错误码才不会被「未绑定」掩盖
+    const schemeOk = !url
+      || url.indexOf('https://') === 0
+      || url.indexOf('cloud://') === 0
+      || url.indexOf('wxfile://') === 0;
+    if (!schemeOk) throw bizError(1001, '头像地址格式不正确');
+    if (url.length > 512) throw bizError(1001, '头像地址过长');
+    // 未绑定微信只能用首字母头像：避免出现「头像来自微信、账号却没绑微信」的错位
+    if (!state.user.wxBound) throw bizError(1002, '请先绑定微信，再使用微信头像');
+    state.user.avatarUrl = url;
+    store.save();
+    return { avatarUrl: url, user: state.user };
+  });
+}
+
+/** 注册（线上形态）：校验 → 建号 → 直接签发令牌，返回结构与登录一致 */
+function register() {
+  return request(() => {
+    throw bizError(2001, '本地演示模式不支持注册，请使用云端模式');
+  }, { latency: false });
+}
+
+/** 刷新访问令牌（线上由云函数分发；本地演示无令牌体系） */
+function refreshToken() {
+  return request(() => {
+    throw bizError(2001, '本地演示模式无需刷新令牌');
+  }, { latency: false });
+}
+
+/** 标记站内通知已读；不传 ids 表示全部已读 */
+function markNotificationsRead(payload) {
+  const ids = (payload && payload.ids) || null;
+  return request((state) => {
+    const me = ownerId(state) || state.user.id;
+    let updated = 0;
+    (state.notifications || []).forEach((n) => {
+      if (ids && ids.indexOf(n.id) < 0) return;
+      // 只标记「发给当前角色 + 当前归属人」的通知，不能把别人的消息置为已读
+      if (n.to && n.to !== state.user.role) return;
+      if (n.user && n.user !== me) return;
+      if (!n.read) {
+        n.read = true;
+        updated += 1;
+      }
+    });
+    store.save();
+    return {
+      updated,
+      unread: notificationsOf(state, state.user.role).filter((n) => !n.read).length
+    };
+  });
+}
+
+/** 注册页查询用户名 / 邮箱是否可用 */
+function checkAvailability() {
+  return request(() => {
+    throw bizError(2001, '本地演示模式不支持账号检查');
+  }, { latency: false });
+}
+
 function logout() {
   return request((state) => {
     if (state.user && state.user.role === 1) state.savedStudent = state.user;
@@ -397,6 +666,9 @@ function switchRole(role) {
     const base = role === 1 ? (state.savedStudent || users.STUDENT) : role === 2 ? users.TEACHER : users.PARENT;
     if (state.user && state.user.role === 1) state.savedStudent = state.user;
     state.user = Object.assign({}, base);
+    const klass = (state.classes && state.classes[0]) || state.classInfo || null;
+    state.classInfo = klass;
+    state.user.className = klass ? klass.name : (Number(role) === 1 ? '未加入班级' : '尚未接管班级');
     store.save();
     return { role: Number(role), route: ROUTE[role], user: state.user };
   });
@@ -406,15 +678,18 @@ function getProfile() {
   return request((state) => {
     const stats = buildStats(state);
     return {
-      user: state.user,
+      user: Object.assign({}, state.user, { streak: stats.streak }),
       roleLabel: ROLE_LABEL[state.user.role],
       stats,
       wrongTotal: stats.wrongTotal,
       wordTotal: published(state).length,
       pendingWords: state.words.filter((w) => w.status === 0).length,
-      classCount: state.classInfo.studentCount,
+      classCount: state.classInfo ? state.classInfo.studentCount || 0 : 0,
+      className: state.classInfo ? state.classInfo.name : '未加入班级',
       configVersion: state.config.version,
-      levelCount: LEVELS.length
+      levelCount: LEVELS.length,
+      notifications: notificationsOf(state, state.user.role).slice(0, 10),
+      unread: notificationsOf(state, state.user.role).filter((n) => !n.read).length
     };
   });
 }
@@ -459,12 +734,11 @@ function wordView(state, w, now) {
 }
 
 function listWords(payload) {
-  const { level, page, size, scope } = payload || {};
+  const { level, scope } = payload || {};
   return request((state) => {
     const now = Date.now();
     const lv = Number(level) || state.user.level;
-    const p = Number(page) || 1;
-    const s = Number(size) || 20;
+    const { page: p, size: s } = pageParams(payload, 20);
     let all = published(state).filter((w) => w.level === lv);
     if (scope === 'todo') all = all.filter((w) => stateOf(state, w.id, now).state !== 3);
     if (scope === 'mastered') all = all.filter((w) => stateOf(state, w.id, now).state === 3);
@@ -671,7 +945,7 @@ function submitAnswer(payload) {
     const inRemedial = phase === 'remedial';
     // 正式轮已答对，或重练轮已完成过，重复提交直接返回首次结果
     if (rec.resolved && (!inRemedial || rec.remedialDone)) {
-      return {
+      return Object.assign({
         isCorrect: true,
         duplicated: true,
         firstAttempt: false,
@@ -682,7 +956,7 @@ function submitAnswer(payload) {
         wordId: q.wordId,
         review: null,
         card: null
-      };
+      }, answerDetail(q));
     }
 
     rec.attempts += 1;
@@ -696,14 +970,19 @@ function submitAnswer(payload) {
         session.firstCorrectCount = (session.firstCorrectCount || 0) + 1;
         session.correctCount = (session.correctCount || 0) + 1;
       }
-      // 本次练习里这个词已经错过（哪怕这一题是第一次答对），只记录练习、不推进复习
-      reviewResult = applyCorrect(state, q.wordId, !session.wordWronged[q.wordId]);
+      // 听力题没有 wordId：只统计作答，不改动单词的复习/掌握状态（PRD F3.6）
+      if (q.wordId) {
+        // 本次练习里这个词已经错过（哪怕这一题是第一次答对），只记录练习、不推进复习
+        reviewResult = applyCorrect(state, q.wordId, !session.wordWronged[q.wordId]);
+      }
       if (inRemedial) rec.remedialDone = true;
       else rec.resolved = true;
     } else {
       rec.everWrong = true;
-      session.wordWronged[q.wordId] = true;
-      if (firstAttempt) applyWrong(state, q.wordId, q.type);
+      if (q.wordId) {
+        session.wordWronged[q.wordId] = true;
+        if (firstAttempt) applyWrong(state, q.wordId, q.type);
+      }
     }
 
     session.answers.push({
@@ -715,7 +994,7 @@ function submitAnswer(payload) {
       time: Date.now()
     });
     // 学习报告只统计「首次作答」，补答不重复计入
-    if (firstAttempt) logAnswer(state, session, q, isCorrect, duration);
+    if (firstAttempt) logAnswer(state, session, q, isCorrect, duration, answer);
 
     if (session.mode === 'train' && session.planId) {
       const plan = state.plans.find((p) => p.id === session.planId);
@@ -723,7 +1002,7 @@ function submitAnswer(payload) {
     }
     store.save();
 
-    return {
+    return Object.assign({
       isCorrect,
       duplicated: false,
       firstAttempt,
@@ -733,8 +1012,8 @@ function submitAnswer(payload) {
       correctOptionId: q.answer,
       wordId: q.wordId,
       review: reviewResult,
-      card: isCorrect ? wordCardOf(state, q.wordId) : null
-    };
+      card: isCorrect && q.wordId ? wordCardOf(state, q.wordId) : null
+    }, isCorrect || rec.attempts >= 2 ? answerDetail(q) : { script: '', cnScript: '', explain: '', lines: [] });
   });
 }
 
@@ -947,6 +1226,16 @@ function generatePlan() {
       estimatedMin: Math.max(5, Math.round(questions.length * 0.55))
     };
     state.plans.push(plan);
+    // 说明书 6.5 第 5 步：方案生成后推送站内通知
+    pushNotification(state, {
+      key: 'NP' + plan.id,
+      type: 'train',
+      title: '今日训练已生成',
+      desc: '为你准备了 ' + questions.length + ' 道针对性练习',
+      to: 1,
+      user: ownerId(state)
+    });
+    pushAudit(state, { action: 'PLAN', detail: plan.type + ' / ' + words.length + ' 词 / ' + questions.length + ' 题' });
     store.save();
     return { plan: Object.assign({}, plan, { questionCount: questions.length }), regenerated: true };
   });
@@ -976,9 +1265,74 @@ function getReport(payload) {
     if (!list7.length) throw bizError(1002, '本周还没有练习记录');
     const trend = buildTrend(state, state.rules.reportRange);
     const role = (payload && payload.role) || state.user.role;
+    // 报告归属：家长看的是孩子的数据，不能落在家长自己的 UserID 上
+    const dataOwner = ownerId(state) || state.user.id;
+    const studentName = state.user.role === 3 ? state.user.childName : state.user.name;
+
+    // 按天落一份报告快照（REPORT 表，说明书 8-8；统计字段为只读快照）
+    const endKey = fmt.dateKey(Date.now());
+    const startKey = fmt.dateKey(Date.now() - (state.rules.reportRange - 1) * DAY);
+    const reportId = 'R' + endKey.replace(/-/g, '') + String(dataOwner).slice(-4);
+    const reports = state.reports || (state.reports = []);
+
+    // 说明书 7.5 第 5 步：与上一份报告比较进度，下降也算预警（不只看绝对正确率）
+    const prev = reports
+      .filter((r) => r.userId === dataOwner && r.endDate < startKey)
+      .sort((a, b) => (a.endDate < b.endDate ? 1 : -1))[0];
+    const declining = !!(prev && stats.progress < prev.progress);
+    const warned = (stats.sampleCount > 0 && stats.rate < state.rules.warningRate) || declining;
+    const warning = warned ? 1 : 0;
+
+    const snapshot = {
+      id: reportId,
+      userId: dataOwner,
+      createTime: Date.now(),
+      startDate: startKey,
+      endDate: endKey,
+      progress: stats.progress,
+      masteredCount: stats.mastered,
+      wrongTotal: stats.wrongTotal,
+      abilityLevel: stats.ability,
+      warning,
+      level: stats.level,
+      rate: Math.round(stats.rate * 10000) / 10000,
+      sampleCount: stats.sampleCount
+    };
+    const hit = reports.findIndex((r) => r.id === reportId);
+    if (hit >= 0) reports[hit] = snapshot;
+    else reports.push(snapshot);
+
+    // 预警时通知任课教师与家长（同一学生同一天只推一条，重复生成报告不叠加）
+    if (warning) {
+      const reason = declining
+        ? '学习进度较上一周期下降'
+        : '近 7 天正确率 ' + fmt.percent(stats.rate, 0);
+      pushNotification(state, {
+        key: 'NW' + endKey + dataOwner,
+        type: 'warning',
+        title: '学习预警：' + (studentName || ''),
+        desc: reason + '，建议重点关注',
+        to: 2
+      });
+      pushNotification(state, {
+        key: 'NWP' + endKey + dataOwner,
+        type: 'warning',
+        title: '孩子学习预警',
+        desc: reason + '，建议陪伴复习',
+        to: 3,
+        user: ownerId(state) || state.user.id
+      });
+    }
+
+    pushAudit(state, {
+      action: 'REPORT',
+      detail: '进度 ' + stats.progress + '% / 正确率 ' + fmt.percent(stats.rate, 0) + (warning ? ' / 预警' : '')
+    });
+    store.save();
+
     return {
-      userId: state.user.id,
-      name: state.user.role === 3 ? state.user.childName : state.user.name,
+      userId: dataOwner,
+      name: studentName,
       role,
       range: { start: fmt.dateKey(Date.now() - 6 * DAY), end: fmt.dateKey(Date.now()) },
       progress: stats.progress,
@@ -987,7 +1341,9 @@ function getReport(payload) {
       wrongTotal: stats.wrongTotal,
       abilityLevel: stats.ability,
       abilityName: stats.abilityName,
-      warning: stats.warning,
+      warning,
+      declining,
+      prevProgress: prev ? prev.progress : null,
       rate: stats.rate,
       rateText: fmt.percent(stats.rate, 0),
       suggestion: stats.suggestion,
@@ -1001,32 +1357,61 @@ function getReport(payload) {
   });
 }
 
+/**
+ * 班级名册：云端由 store 按真实 USER/答题数据算好（state.classRoster），
+ * 本地演示模式没有多用户，用当前学生档案的真实统计兜底。
+ */
+function rosterOf(state) {
+  if (Array.isArray(state.classRoster)) return state.classRoster;
+  if (!state.classInfo) return [];
+  const stats = buildStats(state);
+  const student = state.user && state.user.role === 1 ? state.user : (state.savedStudent || users.STUDENT);
+  return [{
+    id: ownerId(state) || student.id,
+    name: student.name,
+    level: stats.level,
+    progress: Math.round(stats.progress),
+    mastered: stats.mastered,
+    wrong: stats.wrongTotal,
+    ability: stats.ability,
+    warning: stats.warning,
+    rate: Math.round(stats.rate * 100) / 100,
+    sampleCount: stats.sampleCount
+  }];
+}
+
+/** 班级近 7 天趋势：云端取真实答题记录，本地用当前学生的答题记录兜底 */
+function trendOf(state) {
+  if (Array.isArray(state.classTrend)) return state.classTrend;
+  return buildTrend(state, state.rules.reportRange).map((d) => ({ date: d.date, rate: d.rate }));
+}
+
 function classReport() {
   return request((state) => {
-    const stats = buildStats(state);
-    const me = Object.assign({}, users.CLASS_STUDENTS.find((s) => s.name === state.user.name) || {}, {
-      name: state.user.name,
-      level: stats.level,
-      progress: Math.round(stats.progress),
-      mastered: stats.mastered,
-      wrong: stats.wrongTotal,
-      ability: stats.ability,
-      warning: stats.warning,
-      rate: Math.round(stats.rate * 100) / 100
-    });
-    const students = users.CLASS_STUDENTS.map((s) => (s.name === state.user.name ? me : Object.assign({}, s)));
-    const avgRate = students.reduce((sum, s) => sum + (s.rate || 0), 0) / students.length;
-    const avgProgress = students.reduce((sum, s) => sum + s.progress, 0) / students.length;
+    const students = rosterOf(state);
+    const info = state.classInfo;
+    const n = students.length;
+    const avgRate = n ? students.reduce((sum, s) => sum + (s.rate || 0), 0) / n : 0;
+    const avgProgress = n ? students.reduce((sum, s) => sum + s.progress, 0) / n : 0;
     const warnings = students.filter((s) => s.warning).length;
     const levelDist = [1, 2, 3, 4, 5, 6].map((lv) => ({
       level: lv,
       count: students.filter((s) => s.level === lv).length
     }));
     return {
-      classInfo: state.classInfo,
+      // 教师尚未接管班级时也返回占位对象，页面据此展示引导文案
+      classInfo: {
+        id: info ? info.id : '',
+        name: info ? info.name : '尚未接管班级',
+        grade: info ? info.grade : '',
+        teacherId: info ? info.teacherId : '',
+        teacher: info ? info.teacher || '' : (state.user.name || ''),
+        inviteCode: info ? info.inviteCode : '',
+        studentCount: n
+      },
       overview: {
-        studentCount: state.classInfo.studentCount,
-        sampleCount: students.length,
+        studentCount: n,
+        sampleCount: n,
         avgRate,
         avgRateText: fmt.percent(avgRate, 0),
         avgProgress: Math.round(avgProgress),
@@ -1034,7 +1419,7 @@ function classReport() {
         masteredTotal: students.reduce((sum, s) => sum + s.mastered, 0)
       },
       levelDist,
-      trend: users.CLASS_TREND,
+      trend: trendOf(state),
       students
     };
   });
@@ -1042,17 +1427,14 @@ function classReport() {
 
 function exportClass() {
   return request((state) => {
-    const stats = buildStats(state);
+    const students = rosterOf(state);
+    if (!students.length) throw bizError(1002, '班级里还没有学生，无法导出');
     const header = '姓名,级别,本级进度,掌握词数,未掌握错题,能力等级,预警';
-    const rows = users.CLASS_STUDENTS.map((s) => {
-      const row = s.name === state.user.name
-        ? [s.name, stats.level, Math.round(stats.progress) + '%', stats.mastered, stats.wrongTotal, stats.ability, stats.warning ? '是' : '否']
-        : [s.name, s.level, s.progress + '%', s.mastered, s.wrong, s.ability, s.warning ? '是' : '否'];
-      return row.join(',');
-    });
+    const rows = students.map((s) => [s.name, s.level, s.progress + '%', s.mastered, s.wrong, s.ability, s.warning ? '是' : '否'].join(','));
     const csv = [header].concat(rows).join('\n');
+    const className = (state.classInfo && state.classInfo.name) || '未分班';
     return {
-      fileName: '三2班学情_' + fmt.dateKey(Date.now()) + '.csv',
+      fileName: className + '学情_' + fmt.dateKey(Date.now()) + '.csv',
       count: rows.length,
       csv,
       url: 'https://example.com/export/' + Date.now() + '?sign=mock24h',
@@ -1063,6 +1445,371 @@ function exportClass() {
 }
 
 /* ============================ F2 词库管理 ============================ */
+
+/* ============================ F2.1 内置题库 ============================ */
+
+/**
+ * 内置题库列表（教师端「内置题库」标签页）
+ * 分组：一级按主题，二级按级别；每个词带 imported 标记，避免重复加入。
+ * @param {{theme?:string, level?:number, keyword?:string, page?:number, size?:number}} payload
+ */
+function listBank(payload) {
+  const p = payload || {};
+  return request((state) => {
+    const keyword = String(p.keyword || '').trim().toLowerCase();
+    const theme = String(p.theme || '').trim();
+    const level = p.level === undefined || p.level === '' || p.level === null ? 0 : Number(p.level);
+    if (level && (level < 1 || level > 6)) throw bizError(1001, 'level 必须是 1～6');
+
+    const own = {};
+    state.words.forEach((w) => {
+      own[String(w.word).toLowerCase()] = true;
+    });
+
+    let flat = bank.WORDS.map((w) => Object.assign({}, w, {
+      imported: !!own[String(w.word).toLowerCase()],
+      themeLabel: bank.themeLabel[w.theme] || '',
+      freqLabel: FREQ_LABEL[w.freq] || '中频'
+    }));
+
+    // 主题 / 级别的计数互相排除「自身」筛选：
+    //   选了 L2 时，主题胶囊显示「该主题下 L2 有几个词」，点进去不会得到空列表；
+    //   同理选了主题后，级别胶囊显示的是该主题内的级别分布。
+    const themeCount = {};
+    const levelCount = {};
+    flat.forEach((w) => {
+      if (keyword && w.word.toLowerCase().indexOf(keyword) < 0 && w.cn.indexOf(keyword) < 0) return;
+      if (!level || w.level === level) themeCount[w.theme] = (themeCount[w.theme] || 0) + 1;
+      if (!theme || w.theme === theme) levelCount[w.level] = (levelCount[w.level] || 0) + 1;
+    });
+    const themeTotal = Object.keys(themeCount).reduce((sum, k) => sum + themeCount[k], 0);
+    const levelTotal = Object.keys(levelCount).reduce((sum, k) => sum + levelCount[k], 0);
+
+    if (theme) flat = flat.filter((w) => w.theme === theme);
+    if (level) flat = flat.filter((w) => w.level === level);
+    if (keyword) {
+      flat = flat.filter((w) => w.word.toLowerCase().indexOf(keyword) >= 0 || w.cn.indexOf(keyword) >= 0);
+    }
+
+    // 固定 64 条的精选集，默认一次返回；显式传分页参数时按 K4 校验后切片
+    const paged = p.page !== undefined || p.size !== undefined;
+    const pg = paged ? pageParams(p, 50) : { page: 1, size: flat.length || 1 };
+    const slice = paged ? flat.slice((pg.page - 1) * pg.size, pg.page * pg.size) : flat;
+
+    const groups = bank.groupByTheme(slice).map((g) => ({
+      key: g.key,
+      label: g.label,
+      desc: g.desc,
+      icon: g.icon,
+      count: g.count,
+      importedCount: g.words.filter((w) => w.imported).length,
+      words: g.words
+    }));
+
+    return {
+      total: flat.length,
+      importedTotal: flat.filter((w) => w.imported).length,
+      freshTotal: flat.filter((w) => !w.imported).length,
+      themes: bank.THEMES.map((t) => ({
+        key: t.key,
+        label: t.label,
+        icon: t.icon,
+        desc: t.desc,
+        count: themeCount[t.key] || 0
+      })),
+      groups,
+      levels: [1, 2, 3, 4, 5, 6].map((lv) => ({ level: lv, count: levelCount[lv] || 0 })),
+      // 「全部」胶囊的计数：当前级别 / 关键词下的主题合计，以及当前主题 / 关键词下的级别合计
+      themeTotal,
+      levelTotal,
+      page: pg.page,
+      size: pg.size,
+      hasMore: paged ? pg.page * pg.size < flat.length : false
+    };
+  });
+}
+
+/**
+ * 批量加入班级词库（教师勾选后一键导入）
+ * 规则：按单词小写去重；已存在的词跳过，不覆盖教师已维护的词条；导入即为已发布。
+ * @param {{ids:string[]}} payload 题库词 id 列表
+ * @throws {1001} 参数非法 / 未选词 / 超过 100 条
+ */
+function importBankWords(payload) {
+  const ids = (payload && payload.ids) || [];
+  return request((state) => {
+    if (!Array.isArray(ids) || !ids.length) throw bizError(1001, '请先勾选要加入的单词');
+    if (ids.length > 100) throw bizError(1001, '单次最多加入 100 个单词');
+
+    const index = {};
+    bank.WORDS.forEach((w) => {
+      index[w.id] = w;
+    });
+
+    const own = {};
+    state.words.forEach((w) => {
+      own[String(w.word).toLowerCase()] = true;
+    });
+
+    const skipped = [];
+    const failed = [];
+    const added = [];
+    const stamp = String(Date.now()).slice(-6);
+
+    ids.forEach((id, i) => {
+      const src = index[id];
+      if (!src) {
+        failed.push({ id, reason: '题库中不存在该词' });
+        return;
+      }
+      const key = String(src.word).toLowerCase();
+      if (own[key]) {
+        skipped.push({ id, word: src.word, reason: '词库中已存在' });
+        return;
+      }
+
+      const word = {
+        id: 'W' + stamp + i,
+        word: src.word,
+        cn: src.cn,
+        pos: src.pos,
+        posLabel: src.posLabel,
+        us: src.us,
+        uk: src.uk,
+        en: src.en,
+        cnS: src.cnS,
+        freq: src.freq,
+        unit: src.unit,
+        level: src.level,
+        status: 1,
+        roots: null,
+        audio: '',
+        createdAt: fmt.dateTime(Date.now()),
+        submitter: state.user.name,
+        source: 'bank',
+        theme: src.theme
+      };
+      state.words.push(word);
+      own[key] = true;
+      added.push({ id: word.id, word: word.word, cn: word.cn, level: word.level });
+    });
+
+    if (added.length) {
+      pushAudit(state, {
+        action: 'BANK_IMPORT',
+        detail: '内置题库导入 ' + added.length + ' 词（跳过 ' + skipped.length + '）'
+      });
+      store.save();
+    }
+
+    return {
+      added: added.length,
+      skipped: skipped.length,
+      failed: failed.length,
+      addedWords: added,
+      skippedWords: skipped,
+      failedItems: failed
+    };
+  });
+}
+
+/* ============================ F2.2 听力题库 ============================ */
+
+/** 听力题库过滤参数归一化（题型 / 级别 / 难度 / 关键词），非法值抛 1001 */
+function listenFilters(payload) {
+  const p = payload || {};
+  const subtype = String(p.subtype || '').trim();
+  if (subtype && !listen.SUBTYPES.some((s) => s.key === subtype)) {
+    throw bizError(1001, '题型不存在：' + subtype);
+  }
+  const rawLevel = p.level === undefined || p.level === null || p.level === '' ? 0 : Number(p.level);
+  if (rawLevel && (!Number.isInteger(rawLevel) || rawLevel < 1 || rawLevel > 6)) {
+    throw bizError(1001, 'level 必须是 1～6 的整数');
+  }
+  const rawDiff = p.difficulty === undefined || p.difficulty === null || p.difficulty === ''
+    ? 0
+    : Number(p.difficulty);
+  if (rawDiff && [1, 2, 3].indexOf(rawDiff) < 0) {
+    throw bizError(1001, 'difficulty 必须是 1～3 的整数');
+  }
+  return {
+    subtype,
+    level: rawLevel,
+    difficulty: rawDiff,
+    keyword: String(p.keyword || '').trim()
+  };
+}
+
+/** 题库条目的展示形态：学生侧不含答案与解析，教师侧全量（PRD F2.2） */
+function listenItemView(item, withAnswer) {
+  const view = {
+    id: item.id,
+    subtype: item.subtype,
+    subtypeLabel: item.subtypeLabel,
+    kind: item.kind,
+    level: item.level,
+    difficulty: item.difficulty,
+    difficultyLabel: item.difficultyLabel,
+    theme: item.theme,
+    themeLabel: item.themeLabel,
+    audioText: item.audioText,
+    stem: item.stem,
+    word: item.word,
+    phonetic: item.phonetic,
+    options: item.options.map((o) => ({ letter: o.letter, text: o.text }))
+  };
+  if (withAnswer) {
+    Object.assign(view, {
+      answerText: item.answerText,
+      answerLetter: item.answerLetter,
+      script: item.script,
+      cnScript: item.cnScript,
+      explain: item.explain
+    });
+  }
+  return view;
+}
+
+/**
+ * 听力题库列表（教师端「听力题库」标签页；学生端只取 meta 用作练习入口）
+ * 分组：一级按题型（6 类），二级直接列题；另返回题型/难度/级别的题量用于筛选条。
+ * @param {{subtype?:string, level?:number, difficulty?:number, keyword?:string, metaOnly?:boolean}} payload
+ */
+function listListenBank(payload) {
+  const p = payload || {};
+  return request((state) => {
+    const f = listenFilters(p);
+    const withAnswer = state.user.role === 2;
+
+    const byLevel = listen.ITEMS
+      .filter((x) => !f.level || x.level === f.level)
+      .filter((x) => listen.match(x, f.keyword));
+
+    const flat = byLevel
+      .filter((x) => !f.subtype || x.subtype === f.subtype)
+      .filter((x) => !f.difficulty || x.difficulty === f.difficulty);
+
+    const groups = p.metaOnly ? [] : listen.SUBTYPES
+      .map((s) => {
+        const items = flat.filter((x) => x.subtype === s.key).map((x) => listenItemView(x, withAnswer));
+        return {
+          key: s.key,
+          label: s.label,
+          desc: s.desc,
+          count: items.length,
+          items
+        };
+      })
+      .filter((g) => g.count > 0);
+
+    return {
+      level: f.level || studentLevel(state),
+      total: listen.ITEMS.length,
+      filtered: flat.length,
+      subtypes: listen.SUBTYPES.map((s) => ({
+        key: s.key,
+        label: s.label,
+        desc: s.desc,
+        count: byLevel.filter((x) => x.subtype === s.key).length
+      })),
+      difficulties: [1, 2, 3].map((d) => ({
+        value: d,
+        label: listen.DIFFICULTY[d],
+        count: byLevel.filter((x) => x.difficulty === d).length
+      })),
+      levels: [1, 2, 3, 4, 5, 6].map((lv) => ({
+        level: lv,
+        count: listen.ITEMS.filter((x) => x.level === lv).length
+      })),
+      groups,
+      stats: listen.stats()
+    };
+  });
+}
+
+/**
+ * 开始一次听力专练（PRD F3.6）
+ * 抽题：本级 ±1 级优先 → 同题型 → 同难度；题量不足时逐级放宽，并在 note 里说明。
+ * 已练过的题排到后面，避免连续两次练同一套。
+ * @param {{count?:number, subtype?:string, difficulty?:number}} payload
+ */
+function listenStart(payload) {
+  const p = payload || {};
+  return request((state) => {
+    const f = listenFilters(p);
+    const count = p.count === undefined || p.count === null || p.count === ''
+      ? 10
+      : Number(p.count);
+    if (!Number.isInteger(count) || count < 5 || count > 20) {
+      throw bizError(1001, '一次听力专练 5～20 题');
+    }
+
+    const level = state.user.role === 2 ? 3 : studentLevel(state);
+    const inLevel = (x) => x.level >= Math.max(1, level - 1) && x.level <= Math.min(6, level + 1);
+    const bySub = (x) => !f.subtype || x.subtype === f.subtype;
+    const byDiff = (x) => !f.difficulty || x.difficulty === f.difficulty;
+
+    let note = '';
+    let pool = listen.ITEMS.filter((x) => inLevel(x) && bySub(x) && byDiff(x));
+    if (pool.length < count && f.subtype) {
+      note = '本级同题型题量不足，已放宽难度与级别';
+      pool = listen.ITEMS.filter((x) => bySub(x) && byDiff(x));
+    }
+    if (pool.length < count && f.difficulty) {
+      note = '本级题量不足，已放宽难度条件';
+      pool = listen.ITEMS.filter((x) => bySub(x));
+    }
+    if (pool.length < count) {
+      note = note || '题库题量不足，已按级别就近抽取';
+      pool = listen.ITEMS.slice();
+    }
+    if (!pool.length) throw bizError(1002, '听力题库暂无可用题目');
+
+    const since = Date.now() - 7 * DAY;
+    const seen = {};
+    state.answers.forEach((a) => {
+      if (a.time >= since && a.questionId) seen[a.questionId] = true;
+    });
+    const seed = Math.floor(Date.now() / DAY) + String(state.user.id || '').length;
+    const weight = (x) => {
+      let h = 0;
+      const key = x.id + ':' + seed;
+      for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) % 100000;
+      return h;
+    };
+    const ordered = pool.slice().sort((a, b) => {
+      const sa = seen[a.id] ? 1 : 0;
+      const sb = seen[b.id] ? 1 : 0;
+      if (sa !== sb) return sa - sb;
+      const da = Math.abs(a.level - level);
+      const db = Math.abs(b.level - level);
+      if (da !== db) return da - db;
+      if (a.difficulty !== b.difficulty) return a.difficulty - b.difficulty;
+      return weight(a) - weight(b);
+    });
+
+    const take = Math.min(count, ordered.length);
+    const picked = ordered.slice(0, take);
+    const questions = question.buildListenSet(picked);
+    const session = startSession(state, 'listen', level, questions, {
+      level,
+      subtype: f.subtype,
+      difficulty: f.difficulty
+    });
+    store.save();
+    return {
+      sessionId: session.id,
+      total: questions.length,
+      level,
+      subtype: f.subtype,
+      difficulty: f.difficulty,
+      subtypeLabel: f.subtype ? (listen.SUBTYPES.filter((s) => s.key === f.subtype)[0] || {}).label : '全部题型',
+      difficultyLabel: f.difficulty ? listen.DIFFICULTY[f.difficulty] : '全部难度',
+      note,
+      questions: stripQuestions(questions)
+    };
+  });
+}
 
 function listAllWords(payload) {
   const { keyword, level, status } = payload || {};
@@ -1094,7 +1841,11 @@ function saveWord(payload) {
   return request((state) => {
     const p = payload || {};
     if (!p.word || !p.cn) throw bizError(1001, '单词与释义为必填项');
-    if (!/^[a-zA-Z\s\-']{1,30}$/.test(p.word)) throw bizError(1001, '单词仅允许字母、空格、连字符与撇号，且不超过 30 个字符');
+    // 说明书 4.5：^[A-Za-z][A-Za-z \-']{0,29}$ —— 必须以字母开头，不允许前导空格
+    if (!/^[A-Za-z][A-Za-z \-']{0,29}$/.test(String(p.word).trim())) {
+      throw bizError(1001, '单词须以字母开头，可含字母、空格、连字符与撇号，最长 30 个字符');
+    }
+    p.word = String(p.word).trim();
     const dup = state.words.find((w) => w.word.toLowerCase() === p.word.toLowerCase());
     if (dup) throw bizError(1002, '该词汇已存在，请转入修改');
 
@@ -1139,7 +1890,19 @@ function auditWord(payload) {
       if (action === 'reject') {
         w.auditNote = String(note).trim();
         w.auditor = state.user.name;
+        // 说明书 4.5 第 5 步：驳回时通知提交人
+        pushNotification(state, {
+          key: 'NA' + w.id + '_' + Date.now(),
+          type: 'audit',
+          title: '词汇被驳回：' + w.word,
+          desc: String(note).trim(),
+          to: 2
+        });
       }
+      pushAudit(state, {
+        action: action === 'pass' ? 'PUBLISH' : 'REJECT',
+        detail: w.word + (action === 'reject' ? ' / ' + String(note).trim() : '')
+      });
       count += 1;
     });
     store.save();
@@ -1287,8 +2050,8 @@ function getHome() {
         done: Object.keys(quiz.attempts || {}).filter((k) => quiz.attempts[k].resolved).length,
         total: quiz.questions.length
       } : null,
-      notifications: state.notifications || [],
-      unread: (state.notifications || []).filter((n) => !n.read).length,
+      notifications: notificationsOf(state, state.user.role),
+      unread: notificationsOf(state, state.user.role).filter((n) => !n.read).length,
       config: { normalize: state.config.normalize }
     };
   });
@@ -1377,8 +2140,7 @@ function getCalendar(payload) {
 }
 
 function resetDemo() {
-  store.reset();
-  return Promise.resolve({ code: 0, message: 'ok', data: { ok: true } });
+  return Promise.resolve(store.reset()).then(() => ({ code: 0, message: 'ok', data: { ok: true } }));
 }
 
 const api = {
@@ -1386,6 +2148,14 @@ const api = {
   ROUTE,
   FEATURE_FLAGS,
   login,
+  loginByPassword,
+  loginByWx,
+  bindWx,
+  saveAvatar,
+  register,
+  checkAvailability,
+  refreshToken,
+  markNotificationsRead,
   getSessionInfo,
   getRoleOptions,
   logout,
@@ -1414,6 +2184,10 @@ const api = {
   classReport,
   exportClass,
   listAllWords,
+  listBank,
+  importBankWords,
+  listListenBank,
+  listenStart,
   saveWord,
   auditWord,
   listAudit,
@@ -1429,16 +2203,28 @@ const api = {
  *   - 云函数内（无 wx 全局）或 useCloud=false → 保留本地实现。
  * 两条路径共用同一份业务代码，云端通过 scripts/sync-cloud.js 同步。
  */
-const isMiniProgram = typeof wx !== 'undefined' && typeof wx.getSystemInfoSync === 'function';
+// 云函数运行时即使存在全局 wx，也不能把业务代码再包一层云端调用（会自我递归）
+const isCloudRuntime = typeof process !== 'undefined' && !!process.env
+  && !!(process.env.SCF_NAMESPACE || process.env.TCB_ENV || process.env.SCF_FUNCTIONNAME);
+const isMiniProgram = !isCloudRuntime
+  && typeof wx !== 'undefined'
+  && typeof wx.getSystemInfoSync === 'function';
 if (isMiniProgram) {
   const config = require('./config');
   if (config.useCloud) {
     const cloudClient = require('./cloud');
+    const session = require('./session');
     Object.keys(api).forEach((name) => {
       if (typeof api[name] !== 'function') return;
       const action = name === 'quizFinish' ? 'finishSession' : name;
-      api[name] = (payload) => cloudClient.call(action, payload);
+      api[name] = (payload) => cloudClient.call(action, payload).then((res) => {
+        // 退出登录成功即清掉本地令牌；失败保留，避免「服务端没注销、本地却已退出」
+        if (action === 'logout' && res.code === 0) session.clear();
+        return res;
+      });
     });
+    // 云端模式下只有账号登录可用，「切换角色」是演示能力，已在服务端拒绝
+    api.SWITCH_ROLE_ENABLED = false;
   }
 }
 

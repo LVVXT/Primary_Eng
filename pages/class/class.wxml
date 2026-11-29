@@ -10,7 +10,7 @@
               <text class="top-card__name">{{report.classInfo.name}}</text>
               <text class="top-card__meta">{{report.classInfo.teacher}} · 共 {{report.overview.studentCount}} 人</text>
             </view>
-            <view class="invite" hover-class="press" bindtap="copyCode">
+            <view wx:if="{{report.classInfo.inviteCode}}" class="invite" hover-class="press" bindtap="copyCode">
               <text class="invite__label">邀请码</text>
               <text class="invite__code">{{report.classInfo.inviteCode}}</text>
             </view>
@@ -57,7 +57,15 @@
           </view>
         </view>
 
-        <view class="students">
+        <view wx:if="{{!students.length}}" class="empty">
+          <view class="empty__icon">
+            <w-icon name="user" size="56" color="#9FB4CB" />
+          </view>
+          <view class="empty__title">还没有学生加入本班</view>
+          <view class="empty__desc">学生用邀请码注册后会出现在这里，无需手工同步</view>
+        </view>
+
+        <view wx:else class="students">
           <view wx:for="{{students}}" wx:key="id" class="student">
             <view class="student__avatar {{item.warning ? 'is-warn' : ''}}">{{item.name[0]}}</view>
             <view class="grow">

@@ -1,0 +1,223 @@
+.reg {
+  position: relative;
+}
+
+.reg__inner {
+  padding: 16rpx 32rpx 60rpx;
+}
+
+.reg__head {
+  padding: 8rpx 4rpx 28rpx;
+}
+
+.reg__title {
+  font-size: 44rpx;
+  font-weight: 800;
+  color: var(--c-ink);
+  letter-spacing: 1rpx;
+}
+
+.reg__sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: var(--c-ink-3);
+}
+
+.form {
+  padding: 8rpx 28rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sh-card);
+}
+
+.field {
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--c-line);
+}
+
+.field:last-child {
+  border-bottom: none;
+}
+
+.field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field__label {
+  font-size: 24rpx;
+  color: var(--c-ink-3);
+}
+
+.field__hint {
+  font-size: 22rpx;
+  color: var(--c-primary);
+  padding: 4rpx 0 4rpx 16rpx;
+}
+
+.field__input {
+  margin-top: 8rpx;
+  height: 64rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.field__ph {
+  font-size: 26rpx;
+  font-weight: 400;
+  color: #B4C6D8;
+}
+
+.field.is-bad {
+  border-bottom-color: rgba(245, 84, 75, 0.35);
+}
+
+.field__err {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: var(--c-danger);
+}
+
+/* 密码强度 */
+.strength {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 12rpx;
+}
+
+.strength__bars {
+  display: flex;
+  gap: 6rpx;
+  flex: 1;
+}
+
+.strength__bar {
+  height: 8rpx;
+  flex: 1;
+  border-radius: 4rpx;
+  background: rgba(31, 97, 254, 0.12);
+}
+
+.strength--1 .strength__bar.is-on {
+  background: var(--c-danger);
+}
+
+.strength--2 .strength__bar.is-on {
+  background: var(--c-warn);
+}
+
+.strength--3 .strength__bar.is-on {
+  background: #18A96B;
+}
+
+.strength__label {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+/* 错误条 */
+.err {
+  display: flex;
+  align-items: flex-start;
+  gap: 8rpx;
+  margin-top: 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: var(--r-sm);
+  background: var(--c-danger-soft);
+}
+
+.err__text {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 1.45;
+  color: var(--c-danger);
+}
+
+.reg .btn--primary {
+  margin-top: 32rpx;
+}
+
+/* 协议 */
+.agree {
+  margin-top: 24rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  padding: 8rpx 0;
+}
+
+.agree__box {
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 10rpx;
+  border: 2rpx solid rgba(31, 97, 254, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2rpx;
+  flex-shrink: 0;
+}
+
+.agree__box.is-on {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+
+.agree__text {
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: var(--c-ink-3);
+}
+
+.reg__foot {
+  margin-top: 36rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--c-ink-3);
+}
+
+.reg__link {
+  color: var(--c-primary);
+  font-weight: 600;
+}
+
+/* —— 角色选择（说明书 3.7 注册需带角色）—— */
+.role-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.role {
+  flex: 1;
+  height: 84rpx;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--c-ink-2);
+  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.06);
+}
+
+.role.is-on {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  box-shadow: 0 10rpx 24rpx rgba(31, 97, 254, 0.28);
+}
+
+.field__note {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 20rpx;
+  line-height: 1.45;
+  color: var(--c-ink-3);
+}

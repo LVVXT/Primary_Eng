@@ -146,6 +146,41 @@ listJs(ROOT).forEach((f) => {
   }
 });
 
+// 7. 布局与弹层规范（回归防护）
+//   · .page 不能有 transform（会成为 position:fixed 的包含块，导致弹层/底栏错位）
+//   · 弹层面板必须裁切溢出，主体不能用 flex:1(basis 0)
+//   · 同一页的弹层必须互斥
+const stripComment = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '');
+
+const appStyle = stripComment(fs.readFileSync(path.join(ROOT, 'app.wxss'), 'utf8'));
+const enterRule = (appStyle.match(/@keyframes\s+page-enter\s*\{[\s\S]*?\n\}/) || [''])[0];
+if (!enterRule) problems.push('app.wxss 缺少 page-enter 入场动画');
+else if (/transform/.test(enterRule)) {
+  problems.push('.page 入场动画里出现 transform：带 transform 的祖先会让 position:fixed 后代（弹层 / 底栏 / 悬浮按钮）相对它定位，键盘弹起或滚动时整体错位');
+}
+
+const sheetStyle = stripComment(fs.readFileSync(path.join(ROOT, 'components', 'sheet', 'sheet.wxss'), 'utf8'));
+if (!/\.sheet\s*\{[^}]*visibility:[ \t]*hidden/.test(sheetStyle)) {
+  problems.push('sheet 关闭态缺少 visibility:hidden：退出动画期间内容可能漏到页面上');
+}
+if (!/\.sheet__panel\s*\{[^}]*overflow:[ \t]*hidden/.test(sheetStyle)) {
+  problems.push('sheet 面板缺少 overflow:hidden：内容超出会盖住整个页面（「挤成一团」）');
+}
+const sheetBody = (sheetStyle.match(/\.sheet__body\s*\{[^}]*\}/) || [''])[0];
+if (!sheetBody) problems.push('sheet 缺少 .sheet__body 规则');
+else if (/flex:[ \t]*1[ \t]*[;}]/.test(sheetBody)) {
+  problems.push('.sheet__body 用了 flex:1（flex-basis:0）：面板高度为 auto 时 scroll-view 算不出高度，内容会溢出面板');
+}
+
+const sheetJs = fs.readFileSync(path.join(ROOT, 'components', 'sheet', 'sheet.js'), 'utf8');
+if (!/claimExclusive/.test(sheetJs)) problems.push('sheet 组件缺少「同时只开一个」的互斥逻辑');
+
+const wordJs = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.js'), 'utf8');
+const openSearch = (wordJs.match(/openSearch\(\)\s*\{[\s\S]*?\n  \}/) || [''])[0];
+const openMastered = (wordJs.match(/openMastered\(\)\s*\{[\s\S]*?\n  \}/) || [''])[0];
+if (!/masteredVisible:[ \t]*false/.test(openSearch)) problems.push('学词页 openSearch 未关闭「已掌握」弹层（会出现两层弹层叠加）');
+if (!/searchVisible:[ \t]*false/.test(openMastered)) problems.push('学词页 openMastered 未关闭「查词」弹层（会出现两层弹层叠加）');
+
 console.log('检查范围: 页面 ' + stats.pages + ' / 组件 ' + stats.components + ' / wxml ' + stats.wxml + ' / wxss ' + stats.wxss + ' / js ' + stats.jsFiles);
 if (problems.length) {
   console.log('发现 ' + problems.length + ' 个问题:');

@@ -4,7 +4,15 @@
   <scroll-view scroll-y class="page-body">
     <view class="body-inner">
       <view class="profile">
-        <view class="profile__avatar">{{user.avatar}}</view>
+        <!-- 已绑定微信且同步过头像 → 微信头像；否则保持首字母头像 -->
+        <image
+          wx:if="{{user.avatarUrl && !avatarBroken}}"
+          class="profile__avatar profile__avatar--img"
+          src="{{user.avatarUrl}}"
+          mode="aspectFill"
+          binderror="onAvatarError"
+        />
+        <view wx:else class="profile__avatar">{{user.avatar}}</view>
         <view class="grow">
           <view class="profile__name">{{user.name}}</view>
           <view class="profile__meta">{{roleLabel}} · {{user.className || '阳光小学'}}</view>
@@ -16,6 +24,48 @@
         <view wx:for="{{statItems}}" wx:key="label" class="stat">
           <text class="stat__num">{{item.num}}</text>
           <text class="stat__label">{{item.label}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{cloud && account}}" class="account">
+        <view class="account__row">
+          <text class="account__label">登录账号</text>
+          <view class="grow"></view>
+          <text class="account__value">{{account.accountId}}</text>
+        </view>
+        <view class="account__row">
+          <text class="account__label">微信绑定</text>
+          <view class="grow"></view>
+          <text wx:if="{{account.wxBound}}" class="account__ok">已绑定</text>
+          <text wx:else class="account__bind" bindtap="onBindWx">立即绑定</text>
+        </view>
+        <view wx:if="{{account.wxBound}}" class="account__row">
+          <text class="account__label">微信头像</text>
+          <view class="grow"></view>
+          <text wx:if="{{avatarSaving}}" class="account__value">同步中…</text>
+          <button
+            wx:else
+            class="avatar-pick"
+            open-type="chooseAvatar"
+            bindchooseavatar="onChooseAvatar"
+          >{{user.avatarUrl ? '重新选择' : '同步微信头像'}}</button>
+        </view>
+      </view>
+
+      <view wx:if="{{notifications.length}}" class="notif">
+        <view class="notif__head">
+          <text class="notif__title">消息</text>
+          <text wx:if="{{unread}}" class="notif__unread">{{unread}} 条未读</text>
+          <view class="grow"></view>
+          <text wx:if="{{unread}}" class="notif__action" bindtap="markAllRead">全部已读</text>
+        </view>
+        <view wx:for="{{notifications}}" wx:key="id" class="notif__row">
+          <view class="notif__dot {{item.read ? '' : 'is-new'}}"></view>
+          <view class="grow">
+            <view class="notif__name">{{item.title}}</view>
+            <view class="notif__desc">{{item.desc}}</view>
+          </view>
+          <text class="notif__time">{{item.timeText}}</text>
         </view>
       </view>
 

@@ -6,7 +6,14 @@ Component({
   properties: {
     question: { type: Object, value: null },
     result: { type: Object, value: null },
-    locked: { type: Boolean, value: false }
+    locked: { type: Boolean, value: false },
+    // 听音题播放状态：idle 待播 / loading 正在加载 / playing 正在播放 / paused 已暂停
+    audioState: { type: String, value: 'idle' },
+    playCount: { type: Number, value: 0 },
+    audioError: { type: String, value: '' },
+    // 对话录音：当前播到第几句（0 起，-1 表示未开始）与语速（1 / 0.8）
+    lineIndex: { type: Number, value: -1 },
+    audioRate: { type: Number, value: 1 }
   },
 
   data: {
@@ -47,7 +54,33 @@ Component({
     },
 
     playAudio() {
+      // 播放状态由页面驱动（audioState / playCount），组件只负责抛出点击
       this.triggerEvent('playaudio');
+    },
+
+    /* —— 对话录音：原样转发给页面，播放状态与队列都由页面持有 —— */
+    onDialogPlay() {
+      this.triggerEvent('dialogplay');
+    },
+
+    onDialogPause() {
+      this.triggerEvent('dialogpause');
+    },
+
+    onDialogResume() {
+      this.triggerEvent('dialogresume');
+    },
+
+    onDialogRestart() {
+      this.triggerEvent('dialogrestart');
+    },
+
+    onDialogSeek(e) {
+      this.triggerEvent('dialogseek', { index: (e.detail && e.detail.index) || 0 });
+    },
+
+    onDialogRate(e) {
+      this.triggerEvent('dialograte', { rate: (e.detail && e.detail.rate) || 1 });
     }
   }
 });

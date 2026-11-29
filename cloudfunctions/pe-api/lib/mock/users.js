@@ -43,41 +43,22 @@ const PARENT = {
   phone: '138****5678'
 };
 
-const CLASS_INFO = {
-  id: 'C302',
-  name: '三（2）班',
-  grade: '三年级',
-  teacher: '王雅静',
-  inviteCode: 'A7K2P9QX',
-  studentCount: 45
-};
-
-/** 班级学生明细（P12）：level 当前级别 / progress 本级进度 / mastered 掌握词数 / wrong 未掌握错题 */
-const CLASS_STUDENTS = [
-  { id: 'U001', name: '陈知远', level: 5, progress: 92, mastered: 166, wrong: 3, ability: 'A', warning: 0, rate: 0.94 },
-  { id: 'U002', name: '周雨桐', level: 4, progress: 88, mastered: 142, wrong: 5, ability: 'A', warning: 0, rate: 0.91 },
-  { id: 'U003', name: '林小满', level: 3, progress: 81, mastered: 128, wrong: 7, ability: 'B', warning: 0, rate: 0.78 },
-  { id: 'U004', name: '赵一诺', level: 4, progress: 76, mastered: 131, wrong: 9, ability: 'B', warning: 0, rate: 0.80 },
-  { id: 'U005', name: '孙铭泽', level: 3, progress: 74, mastered: 118, wrong: 11, ability: 'B', warning: 0, rate: 0.77 },
-  { id: 'U006', name: '吴思远', level: 3, progress: 69, mastered: 110, wrong: 13, ability: 'C', warning: 0, rate: 0.68 },
-  { id: 'U007', name: '郑可欣', level: 2, progress: 85, mastered: 96, wrong: 6, ability: 'C', warning: 0, rate: 0.66 },
-  { id: 'U008', name: '黄子谦', level: 2, progress: 63, mastered: 78, wrong: 18, ability: 'C', warning: 1, rate: 0.58 },
-  { id: 'U009', name: '刘梓萱', level: 3, progress: 58, mastered: 92, wrong: 21, ability: 'D', warning: 1, rate: 0.52 },
-  { id: 'U010', name: '何俊熙', level: 2, progress: 47, mastered: 61, wrong: 26, ability: 'D', warning: 1, rate: 0.48 },
-  { id: 'U011', name: '马嘉言', level: 1, progress: 72, mastered: 42, wrong: 9, ability: 'C', warning: 0, rate: 0.63 },
-  { id: 'U012', name: '徐安琪', level: 1, progress: 40, mastered: 24, wrong: 15, ability: 'D', warning: 1, rate: 0.45 }
+/**
+ * 班级档案（种子数据）：学生人数不再写死，运行时由 USER 表实时统计。
+ * 多班级时在此追加即可，班级页会按当前账号所在班展示。
+ */
+const CLASSES = [
+  {
+    id: 'C302',
+    teacherId: TEACHER.id,
+    name: '三（2）班',
+    grade: '三年级',
+    teacher: '王雅静',
+    inviteCode: 'A7K2P9QX'
+  }
 ];
 
-/** 近 7 天班级平均正确率（P12 概览） */
-const CLASS_TREND = [
-  { date: '10-27', rate: 0.71 },
-  { date: '10-28', rate: 0.74 },
-  { date: '10-29', rate: 0.69 },
-  { date: '10-30', rate: 0.76 },
-  { date: '10-31', rate: 0.73 },
-  { date: '11-01', rate: 0.79 },
-  { date: '11-02', rate: 0.77 }
-];
+const CLASS_INFO = CLASSES[0];
 
 /** 登录页角色卡（P01） */
 const ROLE_OPTIONS = [
@@ -118,9 +99,8 @@ module.exports = {
   TEACHER,
   PARENT,
   USERS,
+  CLASSES,
   CLASS_INFO,
-  CLASS_STUDENTS,
-  CLASS_TREND,
   ROLE_OPTIONS,
   BIND_CODES
 };

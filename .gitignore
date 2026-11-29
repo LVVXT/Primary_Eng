@@ -15,3 +15,14 @@ npm-debug.log*
 # 构建产物
 miniprogram_npm/
 dist/
+
+# 本地协作记忆与临时产物
+.workbuddy/
+scripts/lib/.cache/
+
+# 密钥与本地配置
+.env
+.env.local
+*.key
+*.pem
+config.local.json

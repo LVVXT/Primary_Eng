@@ -36,7 +36,29 @@
   padding: 24rpx 0 32rpx;
 }
 
+.listen__tags {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+
+.listen__tag {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--c-primary-ghost);
+  color: var(--c-primary);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.listen__tag--mute {
+  background: rgba(31, 97, 254, 0.06);
+  color: var(--c-ink-3);
+}
+
 .listen__btn {
+  position: relative;
   width: 168rpx;
   height: 168rpx;
   border-radius: 50%;
@@ -47,10 +69,119 @@
   justify-content: center;
 }
 
-.listen__ph {
-  font-size: 32rpx;
+/* 播放中：按钮轻微呼吸 + 两圈向外扩散的波纹，让人确认「真的在放」 */
+.listen__btn.is-playing {
+  animation: listenBreath 1.6s ease-in-out infinite;
+}
+
+@keyframes listenBreath {
+  0%, 100% { box-shadow: var(--sh-btn); }
+  50% { box-shadow: 0 12rpx 32rpx rgba(31, 97, 254, 0.42); }
+}
+
+.listen__ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 168rpx;
+  height: 168rpx;
+  margin: -84rpx 0 0 -84rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(255, 255, 255, 0.55);
+  animation: listenRipple 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.listen__ripple--late {
+  animation-delay: 0.9s;
+}
+
+@keyframes listenRipple {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* 加载中：白色圆环旋转，替代「点了没反应」 */
+.listen__spin {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  border: 5rpx solid rgba(255, 255, 255, 0.28);
+  border-top-color: #FFFFFF;
+  animation: listenSpin 720ms linear infinite;
+}
+
+@keyframes listenSpin {
+  to { transform: rotate(360deg); }
+}
+
+.listen__hint {
+  font-size: 24rpx;
+  color: var(--c-ink-3);
+}
+
+.listen__err {
+  font-size: 22rpx;
+  color: var(--c-danger);
+}
+
+.listen__script {
+  width: 100%;
+  margin-top: 12rpx;
+  padding: 24rpx;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: var(--sh-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.listen__script-head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.listen__script-label {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.listen__script-text {
+  font-size: 30rpx;
+  line-height: 1.55;
+  color: var(--c-ink);
+  white-space: pre-wrap;
+}
+
+.listen__script-cn {
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: var(--c-ink-3);
+}
+
+.explain {
+  margin-top: 28rpx;
+  padding: 24rpx;
+  border-radius: var(--r-md);
+  background: rgba(31, 97, 254, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.explain__title {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.explain__text {
+  font-size: 26rpx;
+  line-height: 1.6;
   color: var(--c-ink-2);
-  font-weight: 600;
 }
 
 .spell__cn {

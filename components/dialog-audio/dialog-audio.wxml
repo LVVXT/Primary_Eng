@@ -1,0 +1,72 @@
+<view class="dlg">
+  <view class="dlg__head">
+    <text class="dlg__badge">对话录音</text>
+    <text class="dlg__meta">{{lines.length}} 句<text wx:if="{{seq}}"> · {{seq}}</text></text>
+    <view class="grow"></view>
+    <view
+      class="dlg__rate {{rate < 1 ? 'is-on' : ''}}"
+      hover-class="press"
+      catchtap="onRate"
+    >{{rate}}x</view>
+  </view>
+
+  <view class="dlg__player">
+    <view
+      class="dlg__btn {{state === 'playing' ? 'is-playing' : ''}}"
+      hover-class="press"
+      bindtap="onMain"
+    >
+      <view wx:if="{{state === 'loading'}}" class="dlg__spin"></view>
+      <w-icon wx:else name="{{state === 'playing' ? 'pause' : 'play'}}" size="42" color="#FFFFFF" />
+    </view>
+
+    <view class="dlg__info">
+      <view class="dlg__status">
+        <text class="dlg__label">{{state === 'playing' ? '正在播放' : (state === 'paused' ? '已暂停' : (state === 'loading' ? '正在加载录音…' : (playCount ? '已听 ' + playCount + ' 遍' : '点击播放录音')))}}</text>
+        <text wx:if="{{lineIndex >= 0}}" class="dlg__pos">· 第 {{lineIndex + 1}}/{{lines.length}} 句</text>
+      </view>
+      <view class="dlg__rail">
+        <view
+          wx:for="{{lines}}"
+          wx:key="index"
+          class="dlg__seg dlg__seg--{{item.who || 'A'}} {{index === lineIndex ? 'is-on' : ''}} {{index < lineIndex ? 'is-past' : ''}}"
+          data-index="{{index}}"
+          bindtap="onPick"
+        >{{item.who || 'A'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="dlg__foot">
+    <text class="dlg__act" hover-class="press" bindtap="onRestart">从头重播</text>
+    <view class="grow"></view>
+    <text wx:if="{{error}}" class="dlg__err" bindtap="onMain">{{error}}，点此重试</text>
+  </view>
+
+  <view wx:if="{{script.length}}" class="dlg__script">
+    <view class="dlg__script-head">
+      <text class="dlg__script-title">原文对照</text>
+      <text class="dlg__script-tip">点任意一句可重听</text>
+      <view class="grow"></view>
+      <text class="dlg__toggle" hover-class="press" bindtap="onToggleCn">{{showCn ? '隐藏中文' : '显示中文'}}</text>
+    </view>
+
+    <view
+      wx:for="{{script}}"
+      wx:key="index"
+      class="dlg__line {{index === lineIndex ? 'is-on' : ''}}"
+      data-index="{{index}}"
+      hover-class="press"
+      bindtap="onPick"
+    >
+      <view class="dlg__ava dlg__ava--{{item.who || 'A'}}">{{item.who || 'A'}}</view>
+      <view class="dlg__body">
+        <text class="dlg__en">{{item.text}}</text>
+        <text wx:if="{{showCn && item.cn}}" class="dlg__cn">{{item.cn}}</text>
+      </view>
+      <view class="dlg__mini">
+        <w-icon name="play" size="18" color="#1F61FE" />
+      </view>
+    </view>
+  </view>
+</view>

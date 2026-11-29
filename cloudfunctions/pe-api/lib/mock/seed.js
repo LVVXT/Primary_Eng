@@ -207,13 +207,21 @@ function createSeed() {
     }
   ];
 
+  const classes = users.CLASSES.map((c) => Object.assign({}, c, {
+    createTime: daysAgo(60, 9),
+    studentCount: 0
+  }));
+
   return {
-    schema: 4,
+    // schema 5：班级改为多班级数组（classes），班级人数由 USER 表实时统计
+    schema: 5,
     createdAt: Date.now(),
+    reports: [],
     role: 0,
     user: null,
     savedStudent: null,
-    classInfo: Object.assign({}, users.CLASS_INFO),
+    classes,
+    classInfo: classes[0],
     words,
     wordStates,
     wrongWords,
@@ -223,9 +231,11 @@ function createSeed() {
     config: JSON.parse(JSON.stringify(GRADE_CONFIG)),
     rules: JSON.parse(JSON.stringify(RULE_CONFIG)),
     versions: JSON.parse(JSON.stringify(CONFIG_VERSIONS)),
+    auditLogs: [],
+    // 种子通知只属于演示学生，避免新注册学生看到别人的消息（数据隔离）
     notifications: [
-      { id: 'N1', type: 'train', title: '今日训练已生成', desc: '为你准备了 ' + planWords.length + ' 道针对性练习', time: daysAgo(0, 8), read: false },
-      { id: 'N2', type: 'report', title: '本周学情已更新', desc: '近 7 天正确率 79%，能力等级 B', time: daysAgo(1, 21), read: false }
+      { id: 'N1', type: 'train', title: '今日训练已生成', desc: '为你准备了 ' + planWords.length + ' 道针对性练习', to: 1, user: users.STUDENT.id, time: daysAgo(0, 8), read: false },
+      { id: 'N2', type: 'report', title: '本周学情已更新', desc: '近 7 天正确率 79%，能力等级 B', to: 1, user: users.STUDENT.id, time: daysAgo(1, 21), read: false }
     ]
   };
 }

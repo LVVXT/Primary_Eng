@@ -36,6 +36,18 @@
       {
         "type": "folder",
         "value": "cloudfunctions"
+      },
+      {
+        "type": "folder",
+        "value": ".cloudbase"
+      },
+      {
+        "type": "folder",
+        "value": ".git"
+      },
+      {
+        "type": "folder",
+        "value": "docs"
       }
     ],
     "include": []

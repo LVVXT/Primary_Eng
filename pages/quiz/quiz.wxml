@@ -19,8 +19,11 @@
           <w-icon name="book" size="56" color="#9FB4CB" />
         </view>
         <view class="empty__title">{{errorMsg}}</view>
-        <view class="empty__desc">请联系老师补充题库后重试</view>
-        <view class="btn btn--soft btn--sm mt-32" bindtap="onBack">返回首页</view>
+        <view class="empty__desc">{{errorHint}}</view>
+        <view class="row mt-32" style="gap:20rpx">
+          <view class="btn btn--soft btn--sm" bindtap="retryStart">重试</view>
+          <view class="btn btn--ghost btn--sm" bindtap="onBack">返回首页</view>
+        </view>
       </view>
     </view>
   </block>
@@ -60,7 +63,11 @@
           <text class="feedback__title">{{feedback.title}}</text>
           <text class="feedback__desc">{{feedback.desc}}</text>
         </view>
-        <text class="feedback__auto">{{feedback.ok ? '继续' : '停留本题'}}</text>
+        <view wx:if="{{feedback.ok}}" class="feedback__auto feedback__auto--tap" hover-class="press" bindtap="advanceNow">
+          <text>{{feedback.syncing ? '同步中' : (q.type === 3 ? (index + 1 >= total ? '查看结果' : '下一题') : '继续')}}</text>
+          <w-icon name="chevron-right" size="20" color="#18A96B" />
+        </view>
+        <text wx:else class="feedback__auto">停留本题</text>
       </view>
       <view wx:else class="quiz-tip">{{phase === 'remedial' ? '错题重练：答对后进入下一阶段' : '答错会停留在本题，直到答对'}}</view>
     </view>

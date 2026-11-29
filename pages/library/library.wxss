@@ -29,6 +29,18 @@
   font-size: 26rpx;
 }
 
+/* 搜索框内的一键清空：只有输入了内容才出现 */
+.search__clear {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: rgba(31, 97, 254, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .add {
   width: 88rpx;
   height: 88rpx;
@@ -387,4 +399,509 @@
 
 .form__foot {
   padding: 16rpx 0 8rpx;
+}
+
+/* ============================ 分段切换 ============================ */
+.seg {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8rpx;
+  margin: 16rpx 32rpx 0;
+  padding: 6rpx;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: var(--sh-card);
+}
+
+.seg__item {
+  flex: 1;
+  height: 64rpx;
+  border-radius: var(--r-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--c-ink-2);
+}
+
+.seg__item.is-on {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  box-shadow: 0 8rpx 20rpx rgba(31, 97, 254, 0.24);
+}
+
+/* ============================ 筛选区（主题 / 级别） ============================ */
+/*
+ * 旧实现把 7 个级别胶囊放在一个 display:flex + overflow-x:auto 的 view 里：
+ * flex 子项默认 flex-shrink:1，会先被压窄而不是横向滚动，于是「全部级别」被挤成
+ * 两行、高度撑破 64rpx 的胶囊，压到下面的统计行上（截图里的「挤成一团」）。
+ * 现在统一为 scroll-view + 定宽不换行的胶囊，文本永远单行。
+ */
+.frow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0 0;
+}
+
+.frow__k {
+  flex-shrink: 0;
+  width: 76rpx;
+  padding-left: 32rpx;
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  letter-spacing: 1rpx;
+}
+
+.frow__scroll {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  height: 56rpx;
+  padding: 0 20rpx;
+  margin-right: 12rpx;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--c-ink-2);
+  font-size: 24rpx;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 120ms ease-out;
+}
+
+.fchip.is-on {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.24);
+}
+
+.fchip__num {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.fchip.is-on .fchip__num {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* ============================ 加入进度 ============================ */
+
+.bank-sum {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 16rpx 32rpx 2rpx;
+}
+
+.bank-sum__text {
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+  flex-shrink: 0;
+}
+
+.bank-sum__bar {
+  flex: 1;
+  min-width: 80rpx;
+  height: 8rpx;
+  border-radius: var(--r-pill);
+  background: rgba(31, 97, 254, 0.14);
+  overflow: hidden;
+  margin: 0 2rpx;
+}
+
+.bank-sum__fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background-image: linear-gradient(90deg, #6BA6FF, #1F61FE);
+  transition: width 240ms ease-out;
+}
+
+.bank-sum__fresh {
+  font-size: 20rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+}
+
+.bank-body {
+  padding-top: 4rpx;
+}
+
+/* ============================ 分组 ============================ */
+
+.bgroup {
+  margin-bottom: 20rpx;
+}
+
+/* 分组标题吸顶：长列表往下滚时始终知道当前在哪个主题 */
+.bgroup__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 12rpx 0 10rpx;
+  background: rgba(237, 247, 255, 0.94);
+  backdrop-filter: blur(16rpx);
+  box-shadow: 0 1rpx 0 rgba(31, 97, 254, 0.06);
+}
+
+.bgroup__title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+  flex-shrink: 0;
+}
+
+.bgroup__desc {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  max-width: 240rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bgroup__count {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  flex-shrink: 0;
+}
+
+.bgroup__sel {
+  color: var(--c-primary);
+  font-weight: 600;
+}
+
+/* 全选本组：整组 8 个词一键勾选，省得逐个点 */
+.bgroup__pick {
+  margin-left: 4rpx;
+  padding: 6rpx 16rpx;
+  border-radius: var(--r-pill);
+  background: rgba(31, 97, 254, 0.08);
+  color: var(--c-primary);
+  font-size: 20rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.bgroup__pick.is-on {
+  background: var(--c-primary);
+  color: #FFFFFF;
+}
+
+/* ============================ 词条行 ============================ */
+
+.bword {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 13rpx 20rpx;
+  margin-bottom: 8rpx;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.86);
+  border: 2rpx solid transparent;
+  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.05);
+}
+
+.bword.is-on {
+  background: #FFFFFF;
+  border-color: rgba(31, 97, 254, 0.5);
+  box-shadow: 0 10rpx 24rpx rgba(31, 97, 254, 0.14);
+}
+
+.bword.is-imported {
+  opacity: 0.72;
+}
+
+.bword__box {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 10rpx;
+  border: 2rpx solid rgba(31, 97, 254, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bword__box.is-on {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+
+/* 已加入：勾选框变成实心灰勾，表示「这个已经用过了」 */
+.bword__box.is-done {
+  background: #BFD0E2;
+  border-color: #BFD0E2;
+}
+
+.bword__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.bword__top {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+}
+
+.bword__word {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+  line-height: 1.3;
+}
+
+.bword__ph {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.bword__cn {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  margin-top: 2rpx;
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+  line-height: 1.4;
+}
+
+.bword__pos {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  flex-shrink: 0;
+}
+
+.bword__freq {
+  font-size: 18rpx;
+  color: var(--c-ink-3);
+  margin-left: 6rpx;
+}
+
+.bword__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4rpx;
+  flex-shrink: 0;
+}
+
+.bword__lv {
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  background: var(--c-primary-ghost);
+  color: var(--c-primary);
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.bword__tag {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+/* ============================ 底部操作条 ============================ */
+
+.bank-bar {
+  flex-shrink: 0;
+  padding: 12rpx 32rpx calc(12rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(20rpx);
+  box-shadow: 0 -8rpx 24rpx rgba(31, 97, 254, 0.06);
+}
+
+.bank-bar__result {
+  font-size: 20rpx;
+  color: var(--c-primary);
+  padding-bottom: 8rpx;
+}
+
+.bank-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.bank-bar__act {
+  padding: 8rpx 2rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+  flex-shrink: 0;
+}
+
+.bank-bar__act.is-off {
+  color: var(--c-ink-3);
+}
+
+.bank-bar__count {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 4rpx;
+  min-width: 0;
+}
+
+.bank-bar__num {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: var(--c-primary);
+  line-height: 1;
+}
+
+.bank-bar__max {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.bank-bar__btn {
+  min-width: 250rpx;
+}
+
+/* ============================ 听力题库 ============================ */
+
+.lq {
+  display: flex;
+  align-items: flex-start;
+  gap: 18rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 12rpx;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.05);
+}
+
+.lq__no {
+  min-width: 68rpx;
+  padding: 6rpx 0;
+  border-radius: 10rpx;
+  background: var(--c-primary-ghost);
+  color: var(--c-primary);
+  font-size: 20rpx;
+  font-weight: 700;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.lq__stem {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--c-ink);
+  line-height: 1.4;
+}
+
+.lq__audio {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--c-ink-2);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lq__meta {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.lq__play {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: var(--c-primary-ghost);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lq-options {
+  margin-top: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.lq-option {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 14rpx;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.lq-option.is-answer {
+  background: var(--c-success-soft);
+}
+
+.lq-option__letter {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 10rpx;
+  background: var(--c-primary-ghost);
+  color: var(--c-ink-2);
+  font-size: 22rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lq-option.is-answer .lq-option__letter {
+  background: var(--c-success);
+  color: #FFFFFF;
+}
+
+.lq-option__text {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--c-ink);
+}
+
+.lq-option__tag {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: var(--c-success);
+}
+
+.lq-explain {
+  margin-top: 20rpx;
+  padding: 20rpx;
+  border-radius: var(--r-md);
+  background: rgba(31, 97, 254, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.lq-explain__label {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.lq-explain__text {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--c-ink-2);
 }

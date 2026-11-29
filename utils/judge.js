@@ -3,6 +3,8 @@
  * 顺序：去首尾空白 → 全角转半角 → 统一小写 → 去所有空格 → 去音标斜杠 → 弯引号转直引号
  */
 
+const hash = require('./hash');
+
 function toHalfWidth(str) {
   let out = '';
   for (let i = 0; i < str.length; i += 1) {
@@ -44,6 +46,41 @@ function judge(question, submitted) {
   return normalize(submitted) === normalize(question.answerText || question.answer);
 }
 
+/**
+ * 本地即时判题（点击即出结果，不等云函数往返）
+ *
+ * 依据服务端随题目下发的答案指纹（`question.fp`）：选择题对 4 个选项 id 逐个取指纹，
+ * 命中者即正确项；拼写题对归一化后的输入取指纹比对。
+ *
+ * @param {{id:string, type:number, fp:string, options?:Array}} question 题目
+ * @param {string} submitted 选项 id 或拼写文本
+ * @returns {{isCorrect:boolean, correctOptionId:string, correctAnswer:string}|null}
+ *   返回 null 表示该题没有指纹（旧数据 / 本地模式），调用方应回退到服务端判题
+ */
+function localJudge(question, submitted) {
+  if (!question || !question.fp) return null;
+  if (question.type === 2) {
+    // 拼写题：答案文本不下发，只比指纹；答错时正确拼写由服务端回包补全
+    const mine = hash.fingerprintText(question.id, normalize(submitted));
+    return { isCorrect: mine === question.fp, correctOptionId: '', correctAnswer: '' };
+  }
+  const list = question.options || [];
+  let correctId = '';
+  for (let i = 0; i < list.length; i += 1) {
+    if (hash.fingerprintOption(question.id, list[i].id) === question.fp) {
+      correctId = list[i].id;
+      break;
+    }
+  }
+  if (!correctId) return null;
+  const hit = list.filter((o) => o.id === correctId)[0];
+  return {
+    isCorrect: String(submitted) === String(correctId),
+    correctOptionId: correctId,
+    correctAnswer: hit ? hit.text : ''
+  };
+}
+
 /** 逐字符差异标注，用于「高亮差异字符」（PRD 7.4） */
 function diffMarks(input, answer) {
   const a = normalize(input);
@@ -60,4 +97,4 @@ function diffMarks(input, answer) {
   return marks;
 }
 
-module.exports = { normalize, judge, diffMarks };
+module.exports = { normalize, judge, localJudge, diffMarks };

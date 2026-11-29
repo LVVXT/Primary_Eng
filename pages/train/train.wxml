@@ -1,6 +1,6 @@
 <view class="page">
   <nav-bar
-    title="{{mode === 'retry' ? '错题重练' : '针对性训练'}}"
+    title="{{mode === 'retry' ? '错题重练' : mode === 'listen' ? '听力专练' : '针对性训练'}}"
     showBack="{{true}}"
     preventBack="{{true}}"
     bind:back="onBack"
@@ -10,6 +10,58 @@
   <block wx:if="{{stage === 'intro'}}">
     <scroll-view scroll-y class="page-body">
       <view class="body-inner">
+
+        <!-- 听力专练：按题型 / 难度抽题，不改级别、不动单词掌握状态 -->
+        <block wx:if="{{mode === 'listen'}}">
+          <view class="plan-card">
+            <view class="plan-card__head">
+              <view class="tag tag--primary">听力专练</view>
+              <text class="plan-card__time">题库 {{listenMeta.total || 0}} 题</text>
+            </view>
+            <view class="plan-card__title">{{listenCount}} 道听力题 · 约 {{listenCount}} 分钟</view>
+            <view class="plan-card__desc">按你当前级别就近抽题，覆盖听音选词、听音选义、听句选词、听对话、听数字与辨音六类题型；对话题是 A/B 双人对话录音，可暂停、逐句回听、0.8 倍速，作答后显示中英对照。答错停留在本题，本组错题最后重练一轮。</view>
+          </view>
+
+          <view class="section-head">
+            <text class="t-h2">选择题型</text>
+            <text class="link">共 {{listenMeta.filtered || 0}} 题</text>
+          </view>
+          <view class="listen-chips">
+            <view
+              class="chip {{listenSubtype === '' ? 'chip--active' : ''}}"
+              data-key=""
+              bindtap="pickListenSubtype"
+            >全部题型</view>
+            <view
+              wx:for="{{listenMeta.subtypes}}"
+              wx:key="key"
+              class="chip {{listenSubtype === item.key ? 'chip--active' : ''}}"
+              data-key="{{item.key}}"
+              bindtap="pickListenSubtype"
+            >{{item.label}} {{item.count}}</view>
+          </view>
+
+          <view class="section-head">
+            <text class="t-h2">选择难度</text>
+          </view>
+          <view class="listen-chips">
+            <view
+              class="chip {{listenDifficulty === 0 ? 'chip--active' : ''}}"
+              data-value="0"
+              bindtap="pickListenDifficulty"
+            >全部难度</view>
+            <view
+              wx:for="{{listenMeta.difficulties}}"
+              wx:key="value"
+              class="chip {{listenDifficulty === item.value ? 'chip--active' : ''}}"
+              data-value="{{item.value}}"
+              bindtap="pickListenDifficulty"
+            >{{item.label}} {{item.count}}</view>
+          </view>
+
+        </block>
+
+        <block wx:if="{{mode !== 'listen'}}">
         <view wx:if="{{plan}}" class="plan-card">
           <view class="plan-card__head">
             <view class="tag tag--primary">{{plan.typeLabel}}</view>
@@ -70,11 +122,15 @@
             </view>
           </view>
         </block>
+        </block>
       </view>
     </scroll-view>
 
     <view class="foot">
-      <view class="btn btn--primary btn--block" hover-class="press" bindtap="start">
+      <view wx:if="{{mode === 'listen'}}" class="btn btn--primary btn--block" hover-class="press" bindtap="onStart">
+        {{listenLoading ? '正在抽题…' : '开始听力专练'}}
+      </view>
+      <view wx:else class="btn btn--primary btn--block" hover-class="press" bindtap="onStart">
         {{plan && plan.status === 1 ? '继续训练' : '开始训练'}}
       </view>
     </view>
@@ -101,8 +157,19 @@
           question="{{q}}"
           result="{{result}}"
           locked="{{locked}}"
+          audio-state="{{audioState}}"
+          play-count="{{playCount}}"
+          audio-error="{{audioError}}"
+          line-index="{{lineIndex}}"
+          audio-rate="{{audioRate}}"
           bind:answer="onAnswer"
           bind:playaudio="onAudio"
+          bind:dialogplay="onDialogPlay"
+          bind:dialogpause="onDialogPause"
+          bind:dialogresume="onDialogResume"
+          bind:dialogrestart="onDialogRestart"
+          bind:dialogseek="onDialogSeek"
+          bind:dialograte="onDialogRate"
         />
       </view>
     </scroll-view>
@@ -116,7 +183,11 @@
           <text class="feedback__title">{{feedback.title}}</text>
           <text class="feedback__desc">{{feedback.desc}}</text>
         </view>
-        <text class="feedback__auto">{{feedback.ok ? '继续' : '停留本题'}}</text>
+        <text wx:if="{{!feedback.ok}}" class="feedback__auto">停留本题</text>
+        <view wx:else class="feedback__auto feedback__auto--tap" hover-class="press" bindtap="advanceNow">
+          <text>{{feedback.syncing ? '同步中' : (q.type === 3 ? (index + 1 >= total ? '查看结果' : '下一题') : '继续')}}</text>
+          <w-icon name="chevron-right" size="20" color="#18A96B" />
+        </view>
       </view>
       <view wx:else class="quiz-tip">{{phase === 'remedial' ? '错题重练：答对后进入下一阶段' : '训练不改变级别，答题会计入复习进度'}}</view>
     </view>
@@ -131,8 +202,9 @@
             <text class="done__num">{{done.ratePercent}}<text class="done__unit">%</text></text>
             <text class="done__label">本次正确率</text>
           </ring>
-          <view class="done__title">{{done.rate >= 0.8 ? '练得不错' : '还有几个词要多见几次'}}</view>
-          <view class="done__desc">答对 {{done.correctCount}} 题，新增/保持待复习 {{done.wrongCount}} 个词</view>
+          <view class="done__title">{{done.rate >= 0.8 ? (mode === 'listen' ? '听得不错' : '练得不错') : (mode === 'listen' ? '再听几遍会更熟' : '还有几个词要多见几次')}}</view>
+          <view wx:if="{{mode === 'listen'}}" class="done__desc">一次答对 {{done.correctCount}} 题，共 {{done.total}} 题；听力练习不改变单词掌握进度</view>
+          <view wx:else class="done__desc">答对 {{done.correctCount}} 题，新增/保持待复习 {{done.wrongCount}} 个词</view>
         </view>
 
         <view class="metric-row">
@@ -146,9 +218,13 @@
           </view>
           <view class="metric">
             <text class="metric__num t-danger">{{done.wrongCount}}</text>
-            <text class="metric__label">待复习</text>
+            <text class="metric__label">{{mode === 'listen' ? '答错' : '待复习'}}</text>
           </view>
-          <view class="metric">
+          <view wx:if="{{mode === 'listen'}}" class="metric">
+            <text class="metric__num">{{done.durationSec}}s</text>
+            <text class="metric__label">用时</text>
+          </view>
+          <view wx:else class="metric">
             <text class="metric__num">{{done.stats.mastered}}</text>
             <text class="metric__label">已掌握</text>
           </view>

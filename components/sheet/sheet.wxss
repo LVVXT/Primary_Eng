@@ -6,10 +6,16 @@
   bottom: 0;
   z-index: 120;
   pointer-events: none;
+  /* 关闭态彻底隐藏：即使面板还在做退出动画，也绝不会把内容漏到页面上 */
+  visibility: hidden;
+  overflow: hidden;
+  transition: visibility 0s linear 240ms;
 }
 
 .sheet.is-open {
   pointer-events: auto;
+  visibility: visible;
+  transition: visibility 0s linear 0s;
 }
 
 .sheet__mask {
@@ -38,6 +44,8 @@
   background: #FFFFFF;
   border-radius: 44rpx 44rpx 0 0;
   padding: 16rpx 32rpx 0;
+  /* 内容再多也不能溢出面板（否则会盖到页面上，看起来「挤成一团」） */
+  overflow: hidden;
   transform: translateY(100%);
   transition: transform 240ms ease-out;
 }
@@ -84,6 +92,13 @@
 }
 
 .sheet__body {
-  flex: 1;
+  /* 关键：面板高度是 auto（由内容撑、上限 78vh）。
+     不能写 flex:1（= flex-basis:0）——那样 scroll-view 在 auto 高度容器里算不出高度，
+     内容会溢出面板盖住整个页面。这里 basis 用 auto：内容高就撑开、超出可收缩并滚动；
+     若外层显式给了 height，flex-grow 又能把剩余空间填满。 */
+  flex: 1 1 auto;
   min-height: 0;
+  /* 兜底：即便某些基础库没按 flex 收缩，scroll-view 也有明确上限（能正常滚动，不会顶穿面板） */
+  max-height: 60vh;
+  overflow: hidden;
 }

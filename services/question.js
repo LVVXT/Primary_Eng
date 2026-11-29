@@ -5,10 +5,13 @@
  *   1 根据中文选英文（choice）
  *   4 根据英文选中文（en2cn）
  *   2 单词拼写（spell）
- *   3 听音辨词（listen，历史数据保留，当前组卷不再产出）
+ *   3 听音辨词（listen）—— 由 mock/listen.js 内置听力题库生成，见 buildListenSet
  *
- * 组卷顺序固定为「中→英 → 英→中 → 拼写」三段，训练与重练复用同一规则。
+ * 分级测试/训练/重练固定为「中→英 → 英→中 → 拼写」三段；
+ * 听音题不参与这三段，单独组「听力专练」（一次只跑一个阶段，阶段内错题重练一轮）。
  */
+
+const listenBank = require('../mock/listen');
 
 const TYPE = { CHOICE: 1, SPELL: 2, LISTEN: 3, EN2CN: 4 };
 const TYPE_LABEL = { 1: '选择', 2: '拼写', 3: '听音', 4: '英译中' };
@@ -176,6 +179,134 @@ function buildForWords(words) {
   return buildStageSet(words || []);
 }
 
+/* ============================ 听力题（type 3） ============================ */
+
+/**
+ * 由内置听力题库的一条数据构造练习题
+ *
+ * 与 1/2/4 题型的差别：
+ *   · 没有 wordId —— 听力题按「听力专练」独立成组，不改动单词掌握状态；
+ *   · 带 audioText（朗读文本）与 listenKind（word/sentence），前端据此选 TTS 音源；
+ *   · 带 subtype/difficulty/level，用于分组浏览与难度筛选题；
+ *   · 原文（script）与解析（explain）不下发到题目集，答完后由 submitAnswer 回传。
+ */
+/**
+ * 对话题按说话人拆句：脚本形如
+ *   A: What would you like?
+ *   B: I would like some orange juice.
+ * 拆成 [{who:'A', text:'...'}, {who:'B', text:'...'}]，播放时 A/B 用不同音色，
+ * 听起来才像两个人在对话（整段同音色读下来，孩子分不出是问还是答）。
+ * 没有 A:/B: 标记（单句题）返回空数组，调用方走整段播放。
+ */
+function splitDialog(script) {
+  const raw = String(script || '');
+  if (!raw) return [];
+  const out = [];
+  raw.split('\n').forEach((line) => {
+    const s = line.trim();
+    if (!s) return;
+    const head = s.slice(0, 2).toUpperCase(); // "A:" / "B:" / "A：" / "B："
+    if (head === 'A:' || head === 'A：' || head === 'B:' || head === 'B：') {
+      const text = s.slice(2).trim();
+      if (text) out.push({ who: head.charAt(0), text });
+    }
+  });
+  return out;
+}
+
+/**
+ * 中文译文按说话人拆行：mock 里的 cnScript 是「A：…B：…」一整段，
+ * 这里按 A/B 标记切成与英文一一对应的若干句（数量不符时由调用方降级）。
+ */
+function splitDialogCn(cnScript) {
+  const raw = String(cnScript || '');
+  if (!raw) return [];
+  const out = [];
+  const re = /([AB])\s*[：:]\s*/g;
+  const marks = [];
+  let m = re.exec(raw);
+  while (m) {
+    marks.push({ who: m[1], start: m.index, end: re.lastIndex });
+    m = re.exec(raw);
+  }
+  marks.forEach((mark, i) => {
+    const end = i + 1 < marks.length ? marks[i + 1].start : raw.length;
+    const text = raw.slice(mark.end, end).trim();
+    if (text) out.push({ who: mark.who, text });
+  });
+  return out;
+}
+
+/** 音色分配：A 女声、B 男声（百度 TTS 的 per 参数，0 女 / 1 男） */
+const VOICE_OF = { A: 0, B: 1 };
+
+/**
+ * 对话题的完整脚本（英文 + 中文 + 音色），供「答后原文对照」使用。
+ * 中文按说话人拆不出对应句时，该句 cn 留空，由页面回退显示整段译文。
+ */
+function dialogScript(item) {
+  if (!item || item.subtype !== 'dialog') return [];
+  const en = splitDialog(item.script);
+  const cn = splitDialogCn(item.cnScript);
+  return en.map((l, i) => ({
+    who: l.who,
+    text: l.text,
+    cn: cn[i] && cn[i].who === l.who ? cn[i].text : '',
+    per: VOICE_OF[l.who] === undefined ? 0 : VOICE_OF[l.who]
+  }));
+}
+
+/** 听音题的分段播放脚本（目前只有对话题需要；不含中文，避免题目集泄露台词） */
+function listenLines(item) {
+  return dialogScript(item).map((l) => ({ who: l.who, text: l.text, per: l.per }));
+}
+
+function buildListen(item, index) {
+  const list = item.options || [];
+  const options = list.map((o, i) => ({
+    id: 'o' + (i + 1),
+    text: o.text,
+    correct: !!o.correct,
+    letter: 'ABCD'.charAt(i)
+  }));
+  const correct = options.filter((o) => o.correct)[0];
+  return {
+    id: item.id || 'L' + String((index || 0) + 1).padStart(3, '0'),
+    wordId: '',
+    type: TYPE.LISTEN,
+    stage: 1,
+    stageLabel: '听力专练 · ' + item.subtypeLabel,
+    typeLabel: TYPE_LABEL[TYPE.LISTEN],
+    typeTag: TYPE_TAG[TYPE.LISTEN],
+    subtype: item.subtype,
+    subtypeLabel: item.subtypeLabel,
+    listenKind: item.kind,
+    level: item.level,
+    difficulty: item.difficulty,
+    difficultyLabel: item.difficultyLabel,
+    stem: item.stem,
+    word: item.word || '',
+    phonetic: item.phonetic || '',
+    audio: '',
+    audioText: item.audioText,
+    // 对话题的分段脚本（A/B 各自音色）；空数组表示整段播放
+    lines: listenLines(item),
+    // 答后才回传的完整对照（英文 + 中文），随题目对象走服务端，不进题目集
+    scriptLines: dialogScript(item),
+    script: item.script || item.audioText,
+    cnScript: item.cnScript || '',
+    explain: item.explain,
+    options,
+    answer: correct ? correct.id : 'o1',
+    answerText: item.answerText
+  };
+}
+
+/** 听力专练：一组题只跑一个阶段，组内错题在末尾重练一轮（quiz-flow 天然支持） */
+function buildListenSet(items) {
+  return (items || []).map((item, i) => buildListen(item, i));
+}
+
 module.exports = {
   TYPE,
   TYPE_LABEL,
@@ -184,5 +315,11 @@ module.exports = {
   buildQuestion,
   buildSet,
   buildForWords,
-  buildStageSet
+  buildStageSet,
+  buildListen,
+  buildListenSet,
+  splitDialog,
+  splitDialogCn,
+  dialogScript,
+  listenLines
 };

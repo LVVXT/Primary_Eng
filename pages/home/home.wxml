@@ -1,18 +1,39 @@
 <view class="page">
   <view class="head" style="padding-top:{{topPad}}px;padding-right:{{headRight}}px">
-    <view class="streak" hover-class="press" bindtap="goCalendar">
+    <!-- 头像在左：已绑定微信且同步过头像时显示微信头像，否则保持首字母头像 -->
+    <image
+      wx:if="{{user.avatarUrl && !avatarBroken}}"
+      class="avatar avatar--img"
+      src="{{user.avatarUrl}}"
+      mode="aspectFill"
+      binderror="onAvatarError"
+      bindtap="goMine"
+    />
+    <view wx:else class="avatar" hover-class="press" bindtap="goMine">{{user.avatar || '词'}}</view>
+
+    <!-- 数据没加载出来时不显示「连续 0 天」，避免把默认值当成真实学习记录 -->
+    <view wx:if="{{!error}}" class="streak" hover-class="press" bindtap="goCalendar">
       <w-icon name="calendar" size="28" color="#FFFFFF" />
       <text class="streak__label">连续</text>
       <text class="streak__num">{{streak}}</text>
       <text class="streak__unit">天</text>
       <w-icon name="chevron-right" size="18" color="rgba(255,255,255,0.78)" />
     </view>
-    <view class="avatar" hover-class="press" bindtap="goMine">{{user.avatar}}</view>
     <view class="grow"></view>
   </view>
 
   <view class="page-body">
-    <view class="globe-wrap">
+    <!-- 接口失败时给一张明确的错误卡 + 重试，不再留一个「级 ·」「共 词」的空壳页面 -->
+    <view wx:if="{{error}}" class="load-fail">
+      <view class="load-fail__icon">
+        <w-icon name="close" size="44" color="#F5544B" />
+      </view>
+      <view class="load-fail__title">首页没加载出来</view>
+      <view class="load-fail__desc">{{error}}</view>
+      <view class="btn btn--primary btn--sm load-fail__btn" hover-class="press" bindtap="retryLoad">重新加载</view>
+    </view>
+
+    <view wx:else class="globe-wrap">
       <canvas
         id="globe"
         type="2d"
@@ -25,7 +46,7 @@
       <view class="globe-hint">{{cloudTip}} · 拖动可旋转</view>
     </view>
 
-    <view class="book-card">
+    <view wx:if="{{!error}}" class="book-card">
       <view class="levels">
         <view
           wx:for="{{books}}"
@@ -60,7 +81,7 @@
       </view>
     </view>
 
-    <view wx:if="{{plan}}" class="task" hover-class="press" bindtap="goTask">
+    <view wx:if="{{plan && !error}}" class="task" hover-class="press" bindtap="goTask">
       <view class="grow">
         <view class="task__top">
           <view class="task__badge">{{plan.typeLabel}}</view>

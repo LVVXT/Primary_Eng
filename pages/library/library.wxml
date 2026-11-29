@@ -1,6 +1,13 @@
 <view class="page">
   <nav-bar title="词库维护" />
 
+  <view class="seg">
+    <view class="seg__item {{tab === 'mine' ? 'is-on' : ''}}" data-tab="mine" bindtap="switchTab">我的词库</view>
+    <view class="seg__item {{tab === 'bank' ? 'is-on' : ''}}" data-tab="bank" bindtap="switchTab">内置题库</view>
+    <view class="seg__item {{tab === 'listen' ? 'is-on' : ''}}" data-tab="listen" bindtap="switchTab">听力题库</view>
+  </view>
+
+  <block wx:if="{{tab === 'mine'}}">
   <view class="head">
     <view class="search">
       <w-icon name="search" size="30" color="#7C97B4" />
@@ -80,6 +87,259 @@
       </view>
     </view>
   </scroll-view>
+
+  </block>
+
+  <block wx:elif="{{tab === 'bank'}}">
+    <view class="head">
+      <view class="search">
+        <w-icon name="search" size="30" color="#7C97B4" />
+        <input
+          class="search__input"
+          value="{{bankKeyword}}"
+          placeholder="搜索题库里的单词或释义"
+          placeholder-class="search__ph"
+          confirm-type="search"
+          bindinput="onBankKeyword"
+        />
+        <view wx:if="{{bankKeyword}}" class="search__clear" catchtap="clearBankKeyword">
+          <w-icon name="close" size="20" color="#7C97B4" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 两组筛选各自一行、横向滚动：胶囊 fixed 宽度，绝不换行挤压 -->
+    <view class="frow">
+      <text class="frow__k">主题</text>
+      <scroll-view scroll-x class="frow__scroll" enable-flex>
+        <view class="fchip {{bankTheme === '' ? 'is-on' : ''}}" data-theme="" bindtap="pickTheme">
+          <text>全部</text>
+          <text class="fchip__num">{{bankThemeTotal}}</text>
+        </view>
+        <block wx:for="{{bankThemes}}" wx:key="key">
+          <view
+            wx:if="{{item.count || bankTheme === item.key}}"
+            class="fchip {{bankTheme === item.key ? 'is-on' : ''}}"
+            data-theme="{{item.key}}"
+            bindtap="pickTheme"
+          >
+            <text>{{item.label}}</text>
+            <text class="fchip__num">{{item.count}}</text>
+          </view>
+        </block>
+      </scroll-view>
+    </view>
+
+    <view class="frow">
+      <text class="frow__k">级别</text>
+      <scroll-view scroll-x class="frow__scroll" enable-flex>
+        <view class="fchip {{bankLevel === 0 ? 'is-on' : ''}}" data-level="0" bindtap="pickLevel">
+          <text>全部</text>
+          <text class="fchip__num">{{bankLevelTotal}}</text>
+        </view>
+        <block wx:for="{{bankLevels}}" wx:key="level">
+          <view
+            wx:if="{{item.count || bankLevel === item.level}}"
+            class="fchip {{bankLevel === item.level ? 'is-on' : ''}}"
+            data-level="{{item.level}}"
+            bindtap="pickLevel"
+          >
+            <text>L{{item.level}}</text>
+            <text class="fchip__num">{{item.count}}</text>
+          </view>
+        </block>
+      </scroll-view>
+    </view>
+
+    <!-- 加入进度：一眼看清这批题库已经用了多少 -->
+    <view class="bank-sum">
+      <text class="bank-sum__text">已加入 {{bankImported}}/{{bankTotal}}</text>
+      <view class="bank-sum__bar">
+        <view class="bank-sum__fill" style="width:{{bankPercent}}%"></view>
+      </view>
+      <text class="bank-sum__fresh">待加入 {{bankFresh}}</text>
+    </view>
+
+    <scroll-view scroll-y class="page-body">
+      <view class="body-inner bank-body">
+        <block wx:if="{{bankGroups.length}}">
+          <view wx:for="{{bankGroups}}" wx:for-item="g" wx:for-index="gi" wx:key="key" class="bgroup">
+            <view class="bgroup__head">
+              <text class="bgroup__title">{{g.label}}</text>
+              <text class="bgroup__desc">{{g.desc}}</text>
+              <view class="grow"></view>
+              <text class="bgroup__count">{{g.count}} 词<text wx:if="{{g.selCount}}" class="bgroup__sel"> · 已选 {{g.selCount}}</text></text>
+              <view
+                wx:if="{{g.pickable}}"
+                class="bgroup__pick {{g.allSelected ? 'is-on' : ''}}"
+                hover-class="press"
+                catchtap="selectGroup"
+                data-gi="{{gi}}"
+              >{{g.allSelected ? '取消' : '全选'}}</view>
+            </view>
+
+            <view
+              wx:for="{{g.words}}"
+              wx:for-item="w"
+              wx:for-index="wi"
+              wx:key="id"
+              class="bword {{w.selected ? 'is-on' : ''}} {{w.imported ? 'is-imported' : ''}}"
+              data-id="{{w.id}}"
+              data-imported="{{w.imported}}"
+              bindtap="toggleWord"
+            >
+              <view class="bword__box {{w.selected ? 'is-on' : ''}} {{w.imported ? 'is-done' : ''}}">
+                <w-icon wx:if="{{w.selected || w.imported}}" name="check" size="18" color="#FFFFFF" />
+              </view>
+              <view class="bword__main">
+                <view class="bword__top">
+                  <text class="bword__word">{{w.word}}</text>
+                  <text class="bword__ph">{{w.us}}</text>
+                </view>
+                <view class="bword__cn">
+                  <text class="bword__pos">{{w.pos}}</text>
+                  <text>{{w.cn}}</text>
+                  <text class="bword__freq">{{w.freqLabel}}</text>
+                </view>
+              </view>
+              <view class="bword__side">
+                <text class="bword__lv">L{{w.level}}</text>
+                <text wx:if="{{w.imported}}" class="bword__tag">已加入</text>
+              </view>
+            </view>
+          </view>
+        </block>
+
+        <view wx:elif="{{bankLoading}}" class="loading">
+          <view class="skeleton" style="height:132rpx"></view>
+          <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+        </view>
+
+        <view wx:else class="empty">
+          <view class="empty__icon">
+            <w-icon name="book" size="56" color="#9FB4CB" />
+          </view>
+          <view class="empty__title">没有匹配的题库词汇</view>
+          <view class="empty__desc">换个主题或关键词再试</view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="bank-bar">
+      <view wx:if="{{addResult}}" class="bank-bar__result">
+        已加入 {{addResult.added}} 个<text wx:if="{{addResult.levelText}}">（{{addResult.levelText}}）</text>
+        <text wx:if="{{addResult.skipped}}">，跳过 {{addResult.skipped}} 个已存在</text>
+      </view>
+      <view class="bank-bar__row">
+        <view class="bank-bar__act" hover-class="press" bindtap="selectAll">全选</view>
+        <view class="bank-bar__act {{selectedCount ? '' : 'is-off'}}" hover-class="press" bindtap="clearSelection">清空</view>
+        <view class="bank-bar__count">
+          <text class="bank-bar__num">{{selectedCount}}</text>
+          <text class="bank-bar__max">/ {{maxSelect}}</text>
+        </view>
+        <view
+          class="btn btn--primary btn--sm bank-bar__btn {{(!selectedCount || adding) ? 'btn--disabled' : ''}}"
+          hover-class="press"
+          bindtap="addSelected"
+        >{{adding ? '加入中…' : (selectedCount ? '加入 ' + selectedCount + ' 个词' : '加入学生词库')}}</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ============================ 听力题库 ============================ -->
+  <block wx:elif="{{tab === 'listen'}}">
+    <view class="frow">
+      <text class="frow__k">题型</text>
+      <scroll-view scroll-x class="frow__scroll" enable-flex>
+        <view class="fchip {{listenSubtype === '' ? 'is-on' : ''}}" data-key="" bindtap="pickListenSubtype">
+          <text>全部</text>
+          <text class="fchip__num">{{listenTotal}}</text>
+        </view>
+        <view
+          wx:for="{{listenSubtypes}}"
+          wx:key="key"
+          class="fchip {{listenSubtype === item.key ? 'is-on' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="pickListenSubtype"
+        >
+          <text>{{item.label}}</text>
+          <text class="fchip__num">{{item.count}}</text>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="frow">
+      <text class="frow__k">难度</text>
+      <scroll-view scroll-x class="frow__scroll" enable-flex>
+        <view class="fchip {{listenDifficulty === 0 ? 'is-on' : ''}}" data-value="0" bindtap="pickListenDifficulty">
+          <text>全部</text>
+        </view>
+        <view
+          wx:for="{{listenDifficulties}}"
+          wx:key="value"
+          class="fchip {{listenDifficulty === item.value ? 'is-on' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="pickListenDifficulty"
+        >
+          <text>{{item.label}}</text>
+          <text class="fchip__num">{{item.count}}</text>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="bank-sum">
+      <text class="bank-sum__text">共 {{listenTotal}} 题 · 当前筛选 {{listenFiltered}} 题</text>
+    </view>
+
+    <scroll-view scroll-y class="page-body">
+      <view class="body-inner bank-body">
+        <block wx:if="{{listenGroups.length}}">
+          <view wx:for="{{listenGroups}}" wx:for-item="g" wx:key="key" class="bgroup">
+            <view class="bgroup__head">
+              <text class="bgroup__title">{{g.label}}</text>
+              <text class="bgroup__desc">{{g.desc}}</text>
+              <view class="grow"></view>
+              <text class="bgroup__count">{{g.count}} 题</text>
+            </view>
+
+            <view
+              wx:for="{{g.items}}"
+              wx:for-item="it"
+              wx:key="id"
+              class="lq"
+              hover-class="press"
+              data-item="{{it}}"
+              bindtap="openListenDetail"
+            >
+              <view class="lq__no">{{it.id}}</view>
+              <view class="grow">
+                <view class="lq__stem">{{it.stem}}</view>
+                <view class="lq__audio">{{it.audioText}}</view>
+                <view class="lq__meta">L{{it.level}} · {{it.difficultyLabel}} · 答案 {{it.answerLetter}} · {{it.answerText}}</view>
+              </view>
+              <view class="lq__play" hover-class="press" catchtap="playListen" data-item="{{it}}">
+                <w-icon name="audio" size="30" color="#1F61FE" />
+              </view>
+            </view>
+          </view>
+        </block>
+
+        <view wx:elif="{{listenLoading}}" class="loading">
+          <view class="skeleton" style="height:132rpx"></view>
+          <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+        </view>
+
+        <view wx:else class="empty">
+          <view class="empty__icon">
+            <w-icon name="audio" size="56" color="#9FB4CB" />
+          </view>
+          <view class="empty__title">没有匹配的听力题</view>
+          <view class="empty__desc">换个题型或难度再试</view>
+          <view class="btn btn--soft btn--sm mt-32" bindtap="pickListenDifficulty" data-value="0">查看全部</view>
+        </view>
+      </view>
+    </scroll-view>
+  </block>
 
   <tab-bar role="{{role}}" active="library" />
 
@@ -216,6 +476,62 @@
       <view class="btn btn--primary btn--block {{importing ? 'btn--disabled' : ''}}" hover-class="press" bindtap="doImport">
         {{importing ? '导入中…' : '开始导入'}}
       </view>
+    </view>
+  </sheet>
+
+  <sheet
+    visible="{{listenDetailVisible}}"
+    title="{{listenDetail.subtypeLabel}}"
+    desc="{{listenDetail.stem}}"
+    bind:close="closeListenDetail"
+  >
+    <view class="detail">
+      <view class="detail__grid">
+        <view class="detail__cell">
+          <text class="detail__k">题号</text>
+          <text class="detail__v">{{listenDetail.id}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">级别</text>
+          <text class="detail__v">L{{listenDetail.level}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">难度</text>
+          <text class="detail__v">{{listenDetail.difficultyLabel}}</text>
+        </view>
+        <view class="detail__cell">
+          <text class="detail__k">主题</text>
+          <text class="detail__v">{{listenDetail.themeLabel || '—'}}</text>
+        </view>
+      </view>
+
+      <view class="detail__line">
+        <text class="detail__k">录音原文</text>
+        <text class="detail__v2">{{listenDetail.script}}</text>
+      </view>
+      <view wx:if="{{listenDetail.cnScript}}" class="detail__line">
+        <text class="detail__k">中文</text>
+        <text class="detail__v2">{{listenDetail.cnScript}}</text>
+      </view>
+
+      <view class="lq-options">
+        <view
+          wx:for="{{listenDetail.options}}"
+          wx:key="letter"
+          class="lq-option {{item.letter === listenDetail.answerLetter ? 'is-answer' : ''}}"
+        >
+          <text class="lq-option__letter">{{item.letter}}</text>
+          <text class="lq-option__text">{{item.text}}</text>
+          <text wx:if="{{item.letter === listenDetail.answerLetter}}" class="lq-option__tag">正确</text>
+        </view>
+      </view>
+
+      <view class="lq-explain">
+        <text class="lq-explain__label">解析</text>
+        <text class="lq-explain__text">{{listenDetail.explain}}</text>
+      </view>
+
+      <view class="btn btn--soft btn--block mt-24" hover-class="press" bindtap="playListenDetail">播放录音</view>
     </view>
   </sheet>
 </view>

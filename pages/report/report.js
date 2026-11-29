@@ -19,7 +19,8 @@ Page({
   },
 
   load() {
-    this.setData({ loading: true, error: '' });
+    // 已有数据时不再闪骨架屏，直接后台刷新（返回页面更顺滑）
+    this.setData({ loading: !this.data.report, error: '' });
     api.getReport({}).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false, error: res.message });

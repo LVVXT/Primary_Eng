@@ -57,6 +57,19 @@ view, text, scroll-view, input, textarea, button, image {
   height: 100vh;
   background: linear-gradient(180deg, var(--c-bg-top) 0%, var(--c-bg-mid) 46%, var(--c-bg-bottom) 100%);
   background-attachment: local;
+  /* 页面切换的轻量入场：只动 opacity。
+     注意：不能给 .page 加 transform —— 带 transform 的祖先会成为 position:fixed 的包含块，
+     会让弹层 / 底部 tab / 悬浮按钮相对 .page 定位（键盘弹起时更会整体错位）。 */
+  animation: page-enter 160ms ease-out both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .page-body {

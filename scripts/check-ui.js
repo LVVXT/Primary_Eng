@@ -1,0 +1,388 @@
+/**
+ * scripts/check-ui.js —— 布局与弹层行为自检
+ *
+ * 对应线上问题：查词弹层里出现「已掌握」的标题与空态文字，和搜索结果挤在一起。
+ * 根因两条，这里各自用行为断言守住：
+ *   1. 同一页两个底部弹层可以同时打开 → 面板互相叠压；
+ *   2. 弹层主体（scroll-view）在 auto 高度面板里算不出高度 → 内容溢出面板盖住页面。
+ *
+ * 运行：node scripts/check-ui.js
+ */
+
+const path = require('path');
+const fs = require('fs');
+
+const ROOT = path.resolve(__dirname, '..');
+
+let pass = 0;
+let fail = 0;
+const failures = [];
+
+function eq(name, actual, expect, extra) {
+  if (actual === expect) {
+    pass += 1;
+    return;
+  }
+  fail += 1;
+  failures.push(name + ' → 实际 ' + JSON.stringify(actual) + '，期望 ' + JSON.stringify(expect) + (extra ? '（' + extra + '）' : ''));
+}
+function ok(name, cond, extra) {
+  if (cond) {
+    pass += 1;
+    return;
+  }
+  fail += 1;
+  failures.push(name + (extra ? ' → ' + extra : ''));
+}
+function section(t) {
+  console.log('\n【' + t + '】');
+}
+
+/** 加载页面配置（Page 桩），并把业务接口替换成同步桩 */
+function loadPage(rel, apiStub) {
+  const api = require(path.join(ROOT, 'services', 'api.js'));
+  Object.keys(apiStub || {}).forEach((k) => {
+    api[k] = apiStub[k];
+  });
+
+  const noop = () => {};
+  global.wx = new Proxy({
+    showToast: noop,
+    showModal: noop,
+    navigateTo: noop,
+    redirectTo: noop,
+    reLaunch: noop,
+    navigateBack: noop,
+    setStorageSync: noop,
+    enableAlertBeforeUnload: noop,
+    vibrateShort: noop,
+    getSystemInfoSync: () => ({ statusBarHeight: 20, windowWidth: 375, windowHeight: 667 })
+  }, {
+    get: (t, k) => (k in t ? t[k] : noop)
+  });
+
+  let captured = null;
+  global.Page = (cfg) => {
+    captured = cfg;
+  };
+  const file = path.join(ROOT, rel);
+  delete require.cache[require.resolve(file)];
+  require(file);
+
+  const page = Object.assign({}, captured);
+  page.data = JSON.parse(JSON.stringify(captured.data || {}));
+  page.setData = function setData(patch, cb) {
+    Object.keys(patch || {}).forEach((k) => {
+      this.data[k] = patch[k];
+    });
+    if (typeof cb === 'function') cb();
+  };
+  return page;
+}
+
+(async () => {
+  /* -------------------- A 学词页：两个弹层互斥 -------------------- */
+  section('A 学词页弹层互斥');
+
+  const page = loadPage('pages/word/word.js', {
+    listMasteredWords: () => Promise.resolve({ code: 0, message: 'ok', data: { list: [], total: 0 } }),
+    searchWords: () => Promise.resolve({ code: 0, message: 'ok', data: { list: [] } }),
+    getWordBooks: () => Promise.resolve({ code: 0, message: 'ok', data: [] }),
+    listWords: () => Promise.resolve({ code: 0, message: 'ok', data: { list: [], total: 0 } }),
+    touchWord: () => Promise.resolve({ code: 0, message: 'ok', data: null })
+  });
+
+  page.openSearch();
+  eq('打开查词：查词可见', page.data.searchVisible, true);
+  eq('打开查词：已掌握被关掉', page.data.masteredVisible, false);
+
+  page.openSearch();
+  page.setData({ keyword: 'bag', results: [{ id: 'W001' }] });
+  page.openMastered();
+  eq('打开已掌握：已掌握可见', page.data.masteredVisible, true);
+  eq('打开已掌握：查词被关掉（不再出现两层叠加）', page.data.searchVisible, false);
+
+  // 反复切换不应出现「两个都开」
+  let bothOpen = 0;
+  for (let i = 0; i < 6; i += 1) {
+    page.openSearch();
+    if (page.data.searchVisible && page.data.masteredVisible) bothOpen += 1;
+    page.openMastered();
+    if (page.data.searchVisible && page.data.masteredVisible) bothOpen += 1;
+  }
+  eq('连续切换 12 次，两个弹层从未同时打开', bothOpen, 0);
+
+  let navUrl = '';
+  global.wx.navigateTo = (o) => {
+    navUrl = o.url;
+  };
+  page.openSearch();
+  page.goListen();
+  eq('进听力专练前关闭所有弹层（查词）', page.data.searchVisible, false);
+  eq('进听力专练前关闭所有弹层（已掌握）', page.data.masteredVisible, false);
+  ok('跳转到听力专练', navUrl.indexOf('mode=listen') >= 0, navUrl);
+
+  /* -------------------- B sheet 组件：同时只开一个 -------------------- */
+  section('B sheet 组件互斥');
+
+  const sheetFile = path.join(ROOT, 'components', 'sheet', 'sheet.js');
+  let sheetCfg = null;
+  global.Component = (cfg) => {
+    sheetCfg = cfg;
+  };
+  delete require.cache[require.resolve(sheetFile)];
+  require(sheetFile);
+  ok('sheet 组件可加载', !!sheetCfg && typeof sheetCfg.methods.claimExclusive === 'function');
+
+  const made = [];
+  function makeInst(visible) {
+    const inst = {
+      data: { visible: !!visible },
+      events: [],
+      triggerEvent(name) {
+        this.events.push(name);
+        // 页面收到 close 后会把对应 visible 置回 false，这里同样模拟
+        if (name === 'close') this.data.visible = false;
+      }
+    };
+    inst.claimExclusive = sheetCfg.methods.claimExclusive.bind(inst);
+    sheetCfg.lifetimes.attached.call(inst);
+    made.push(inst);
+    return inst;
+  }
+  const resetAll = () => made.forEach((i) => {
+    i.data.visible = false;
+    i.events.length = 0;
+  });
+
+  const s1 = makeInst(true);
+  const s2 = makeInst(true);
+  s2.claimExclusive();
+  eq('后者打开时，前者收到 close', s1.events.join(','), 'close');
+  eq('后者自己不受影响', s2.events.length, 0);
+  eq('前者被置为关闭', s1.data.visible, false);
+
+  resetAll();
+  s1.data.visible = true;
+  s2.data.visible = true;
+  s1.claimExclusive();
+  eq('反向再开一次同样互斥', s2.events.join(','), 'close');
+
+  resetAll();
+  s1.claimExclusive();
+  eq('没有任何弹层打开时，不发多余事件', s1.events.length + s2.events.length, 0);
+
+  resetAll();
+  const s3 = makeInst(true);
+  const s4 = makeInst(false);
+  sheetCfg.lifetimes.detached.call(s3);
+  s4.claimExclusive();
+  eq('detached 后不再参与互斥', s3.events.length, 0);
+  eq('detached 的弹层也不会误伤别人', s1.events.length + s2.events.length, 0);
+
+  resetAll();
+  const s5 = makeInst(false);
+  const s6 = makeInst(true);
+  sheetCfg.properties.visible.observer.call(s5, true);
+  eq('visible 变 true 时自动触发互斥', s6.events.join(','), 'close');
+
+  /* -------------------- C 样式规则：不再溢出 -------------------- */
+  section('C 弹层样式约束');
+
+  const css = fs.readFileSync(path.join(ROOT, 'components', 'sheet', 'sheet.wxss'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  ok('面板裁切溢出（内容不可能盖到页面上）', /\.sheet__panel\s*\{[^}]*overflow:[ \t]*hidden/.test(css));
+  const body = (css.match(/\.sheet__body\s*\{[^}]*\}/) || [''])[0];
+  ok('弹层主体以内容为基准（basis auto，可收缩可填充）', /flex:[ \t]*[01][ \t]+1[ \t]+auto/.test(body), body.replace(/\s+/g, ' '));
+  ok('弹层主体保留了 min-height:0（flex 收缩的前提）', /min-height:[ \t]*0/.test(body));
+  ok('关闭态整体隐藏（visibility）', /\.sheet\s*\{[^}]*visibility:[ \t]*hidden/.test(css));
+  ok('打开态恢复可见', /\.sheet\.is-open\s*\{[^}]*visibility:[ \t]*visible/.test(css));
+
+  const appCss = fs.readFileSync(path.join(ROOT, 'app.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const enter = (appCss.match(/@keyframes\s+page-enter\s*\{[\s\S]*?\n\}/) || [''])[0];
+  ok('页面入场动画不含 transform（否则 fixed 弹层会相对页面定位）', !!enter && !/transform/.test(enter));
+
+  /* -------------------- D 教师端题库：筛选与勾选 -------------------- */
+  section('D 教师端题库筛选与勾选');
+
+  const bankGroups = [
+    {
+      key: 'family',
+      label: '人与家庭',
+      desc: '家人称呼',
+      count: 2,
+      words: [
+        { id: 'B001', word: 'father', cn: '父亲', imported: false },
+        { id: 'B002', word: 'mother', cn: '母亲', imported: true }
+      ]
+    },
+    {
+      key: 'school',
+      label: '校园生活',
+      desc: '教室文具',
+      count: 2,
+      words: [
+        { id: 'B009', word: 'desk', cn: '书桌', imported: false },
+        { id: 'B010', word: 'chair', cn: '椅子', imported: false }
+      ]
+    }
+  ];
+  const bankPayload = () => ({
+    code: 0,
+    message: 'ok',
+    data: {
+      groups: JSON.parse(JSON.stringify(bankGroups)),
+      themes: [{ key: 'family', label: '人与家庭', count: 1 }, { key: 'school', label: '校园生活', count: 2 }],
+      levels: [1, 2, 3, 4, 5, 6].map((lv) => ({ level: lv, count: lv === 1 ? 2 : lv === 2 ? 1 : 0 })),
+      total: 4,
+      importedTotal: 1,
+      freshTotal: 3,
+      themeTotal: 4,
+      levelTotal: 4
+    }
+  });
+
+  const lib = loadPage('pages/library/library.js', {
+    listBank: () => Promise.resolve(bankPayload()),
+    importBankWords: () => Promise.resolve({ code: 0, data: { added: 0, skipped: 0, failed: 0, addedWords: [] } }),
+    listAllWords: () => Promise.resolve({ code: 0, data: { list: [], total: 0, pending: 0, published: 0 } })
+  });
+  const flush = () => new Promise((r) => setTimeout(r, 10));
+
+  lib.onLoad();
+  lib.loadBank();
+  await flush();
+
+  eq('题库装载完成', lib.data.bankGroups.length, 2);
+  eq('已加入的词不计入可勾选数', lib.data.bankGroups[0].pickable, 1);
+  eq('已加入的词不会被勾选', lib.data.bankGroups[0].words[1].selected, false);
+  eq('初始未选', lib.data.selectedCount, 0);
+  eq('分组头默认不是全选态', lib.data.bankGroups[0].allSelected, false);
+
+  lib.toggleWord({ currentTarget: { dataset: { id: 'B001', imported: false } } });
+  eq('勾选一个词', lib.data.selectedCount, 1);
+  eq('本组已选数同步', lib.data.bankGroups[0].selCount, 1);
+  eq('本组可选的全部勾上后标记为全选', lib.data.bankGroups[0].allSelected, true);
+
+  lib.toggleWord({ currentTarget: { dataset: { id: 'B002', imported: true } } });
+  eq('点已加入的词不改变选择', lib.data.selectedCount, 1);
+
+  lib.selectGroup({ currentTarget: { dataset: { gi: 1 } } });
+  eq('全选本组：整组补齐', lib.data.selectedCount, 3);
+  eq('第二组标记为已全选', lib.data.bankGroups[1].allSelected, true);
+
+  lib.selectGroup({ currentTarget: { dataset: { gi: 1 } } });
+  eq('再点一次整组取消', lib.data.selectedCount, 1);
+
+  lib.selectAll();
+  eq('全选当前筛选：只勾未加入的', lib.data.selectedCount, 3);
+  lib.clearSelection();
+  eq('清空选择', lib.data.selectedCount, 0);
+  eq('清空后分组头回到全选态之前', lib.data.bankGroups[0].allSelected, false);
+
+  lib.setData({ bankKeyword: 'fa' });
+  lib.clearBankKeyword();
+  await flush();
+  eq('清空搜索词', lib.data.bankKeyword, '');
+
+  const libCss = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxss'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const fchip = (libCss.match(/\.fchip\s*\{[^}]*\}/) || [''])[0];
+  ok('筛选胶囊不参与收缩（flex-shrink:0）', /flex-shrink:[ \t]*0/.test(fchip), fchip.replace(/\s+/g, ' '));
+  ok('筛选胶囊文本永不换行', /white-space:[ \t]*nowrap/.test(fchip));
+  ok('筛选行是横向滚动容器', /\.frow__scroll\s*\{[^}]*white-space:[ \t]*nowrap/.test(libCss));
+
+  const libWxml = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxml'), 'utf8');
+  ok('筛选区已改用 scroll-view（不再用会压窄子项的 flex 行）',
+    libWxml.indexOf('class="frow__scroll"') > 0 && libWxml.indexOf('class="levels"') < 0);
+  ok('分组头支持整组全选', libWxml.indexOf('catchtap="selectGroup"') > 0);
+  ok('计数为 0 的胶囊隐藏（当前选中项保留）',
+    libWxml.indexOf('item.count || bankTheme === item.key') > 0
+      && libWxml.indexOf('item.count || bankLevel === item.level') > 0);
+  ok('进度条按已加入比例渲染', libWxml.indexOf('style="width:{{bankPercent}}%"') > 0);
+  ok('底部按钮显示已选数量', libWxml.indexOf("加入 ' + selectedCount + ' 个词") > 0);
+
+  /* -------------------- E 对话录音卡 -------------------- */
+  section('E 对话录音卡');
+
+  const dlgFile = path.join(ROOT, 'components', 'dialog-audio', 'dialog-audio.js');
+  let dlgCfg = null;
+  global.Component = (cfg) => {
+    dlgCfg = cfg;
+  };
+  delete require.cache[require.resolve(dlgFile)];
+  require(dlgFile);
+  ok('对话录音组件可加载', !!dlgCfg && typeof dlgCfg.methods.onMain === 'function');
+
+  function makeDlg(state, rate) {
+    const inst = {
+      data: { state: state || 'idle', rate: rate || 1, showCn: true, seq: '' },
+      events: [],
+      triggerEvent(name, detail) {
+        this.events.push({ name, detail });
+      },
+      setData(patch) {
+        Object.assign(this.data, patch);
+      }
+    };
+    ['onMain', 'onRestart', 'onRate', 'onPick', 'onToggleCn'].forEach((m) => {
+      inst[m] = dlgCfg.methods[m].bind(inst);
+    });
+    dlgCfg.observers.lines.call(inst, [{ who: 'A' }, { who: 'B' }, { who: 'A' }]);
+    return inst;
+  }
+
+  const d1 = makeDlg('idle');
+  eq('说话人顺序展示为 A→B→A', d1.data.seq, 'A→B→A');
+  d1.onMain();
+  eq('待播时点主按钮 → play', d1.events[0].name, 'play');
+
+  const d2 = makeDlg('playing');
+  d2.onMain();
+  eq('播放中点主按钮 → pause', d2.events[0].name, 'pause');
+
+  const d3 = makeDlg('paused');
+  d3.onMain();
+  eq('暂停中点主按钮 → resume', d3.events[0].name, 'resume');
+  d3.onRestart();
+  eq('从头重播 → restart', d3.events[1].name, 'restart');
+
+  const d4 = makeDlg('idle', 1);
+  d4.onRate();
+  eq('1.0x 点一次切到 0.8x', d4.events[0].detail.rate, 0.8);
+  const d5 = makeDlg('idle', 0.8);
+  d5.onRate();
+  eq('0.8x 点一次切回 1.0x', d5.events[0].detail.rate, 1);
+
+  const d6 = makeDlg('idle');
+  d6.onPick({ currentTarget: { dataset: { index: 2 } } });
+  eq('点第 3 句 → seek', d6.events[0].name, 'seek');
+  eq('seek 带下标', d6.events[0].detail.index, 2);
+
+  const d7 = makeDlg('idle');
+  d7.onToggleCn();
+  eq('点「隐藏中文」后 showCn=false', d7.data.showCn, false);
+  dlgCfg.observers.script.call(d7, []);
+  eq('原文收起后恢复显示中文', d7.data.showCn, true);
+
+  const panelWxml = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxml'), 'utf8');
+  ok('答题面板只把「答对后」的逐句对照传给录音卡',
+    panelWxml.indexOf('result && result.isCorrect ? result.lines : []') > 0);
+  ok('对话题用录音卡替代单个播放按钮',
+    panelWxml.indexOf('<dialog-audio') > 0 && panelWxml.indexOf("question.subtype === 'dialog'") > 0);
+  ok('非对话听音题仍保留原来的大播放按钮', panelWxml.indexOf('class="listen__btn') > 0);
+  const trainWxml = fs.readFileSync(path.join(ROOT, 'pages', 'train', 'train.wxml'), 'utf8');
+  ok('训练页把播放控制事件接到答题面板',
+    trainWxml.indexOf('bind:dialogseek="onDialogSeek"') > 0
+      && trainWxml.indexOf('bind:dialograte="onDialogRate"') > 0
+      && trainWxml.indexOf('line-index="{{lineIndex}}"') > 0);
+  ok('提供了暂停图标', fs.readFileSync(path.join(ROOT, 'components', 'icon', 'icon.wxss'), 'utf8').indexOf('.ic--pause') > 0);
+
+  console.log('\n================ 结果 ================');
+  if (fail) failures.forEach((f) => console.log('✗ ' + f));
+  console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => {
+  console.error('自检异常：', e);
+  process.exit(1);
+});

@@ -44,6 +44,11 @@ copyDir(path.join(ROOT, 'mock'), path.join(LIB, 'mock'), ['.js']);
 fs.copyFileSync(path.join(FN, 'server', 'store.js'), path.join(LIB, 'utils', 'store.js'));
 fs.copyFileSync(path.join(FN, 'server', 'request.js'), path.join(LIB, 'services', 'request.js'));
 
+// 分表持久化依赖：store.js 与 repo/users 同目录，保证 require('./repo') 可解析
+['repo.js', 'users.js', 'schema.js'].forEach((f) => {
+  fs.copyFileSync(path.join(FN, 'server', f), path.join(LIB, 'utils', f));
+});
+
 // 统计
 function count(dir) {
   let n = 0;

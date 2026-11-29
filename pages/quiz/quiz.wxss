@@ -95,6 +95,22 @@
   color: var(--c-ink-3);
 }
 
+.feedback__auto--tap {
+  display: flex;
+  align-items: center;
+  gap: 2rpx;
+  padding: 8rpx 10rpx;
+  border-radius: 999rpx;
+  background: rgba(24, 169, 107, 0.12);
+  color: var(--c-success);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.feedback__auto--tap:active {
+  opacity: 0.72;
+}
+
 .quiz-tip {
   text-align: center;
   font-size: 22rpx;

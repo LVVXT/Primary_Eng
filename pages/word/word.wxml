@@ -15,6 +15,9 @@
       </view>
     </view>
     <view class="grow"></view>
+    <view class="search-trigger" hover-class="press" bindtap="goListen">
+      <w-icon name="audio" size="30" color="#1F61FE" />
+    </view>
     <view class="search-trigger" hover-class="press" bindtap="openSearch">
       <w-icon name="search" size="30" color="#1F61FE" />
     </view>

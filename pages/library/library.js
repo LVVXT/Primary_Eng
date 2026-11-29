@@ -1,4 +1,5 @@
 const api = require('../../services/api');
+const audio = require('../../utils/audio');
 
 const STATUS_FILTERS = [
   { key: '-1', label: '全部' },
@@ -14,9 +15,12 @@ const FREQ_OPTIONS = [
   { key: 'low', label: '低频' }
 ];
 
+const MAX_SELECT = 100;
+
 Page({
   data: {
     role: 2,
+    tab: 'mine',
     filters: STATUS_FILTERS,
     statusKey: '-1',
     keyword: '',
@@ -48,15 +52,69 @@ Page({
     importVisible: false,
     importText: '',
     importing: false,
-    importResult: null
+    importResult: null,
+
+    // —— 内置题库（mock/bank.js）——
+    bankLoading: false,
+    bankLoaded: false,
+    bankKeyword: '',
+    bankTheme: '',
+    bankLevel: 0,
+    bankGroups: [],
+    bankThemes: [],
+    bankLevels: [],
+    bankTotal: 0,
+    bankImported: 0,
+    bankFresh: 0,
+    bankPercent: 0,
+    // 「全部」胶囊的计数（与另一维筛选联动，见 services/api.js#listBank）
+    bankThemeTotal: 0,
+    bankLevelTotal: 0,
+    maxSelect: MAX_SELECT,
+    selectedCount: 0,
+    adding: false,
+    addResult: null,
+
+    // —— 听力题库（mock/listen.js）——
+    listenLoaded: false,
+    listenLoading: false,
+    listenSubtype: '',
+    listenDifficulty: 0,
+    listenGroups: [],
+    listenSubtypes: [],
+    listenDifficulties: [],
+    listenTotal: 0,
+    listenFiltered: 0,
+    listenDetail: null,
+    listenDetailVisible: false
+  },
+
+  onLoad() {
+    // 勾选态放实例上，避免 setData 维护大量 key
+    this._sel = {};
   },
 
   onShow() {
     this.load();
+    if (this.data.tab === 'bank') this.loadBank();
+    if (this.data.tab === 'listen') this.loadListen();
+  },
+
+  onHide() {
+    audio.stop();
+  },
+
+  switchTab(e) {
+    const tab = e.currentTarget.dataset.tab;
+    if (tab === this.data.tab) return;
+    this.setData({ tab }, () => {
+      if (tab === 'bank' && !this.data.bankLoaded) this.loadBank();
+      if (tab === 'listen' && !this.data.listenLoaded) this.loadListen();
+    });
   },
 
   load() {
-    this.setData({ loading: true });
+    this.setData({ loading: !this.data.list.length });
     api.listAllWords({
       keyword: this.data.keyword,
       status: Number(this.data.statusKey)
@@ -74,6 +132,301 @@ Page({
       });
     });
   },
+
+  /* ============================ 内置题库 ============================ */
+
+  loadBank() {
+    this.setData({ bankLoading: !this.data.bankGroups.length });
+    api.listBank({
+      theme: this.data.bankTheme,
+      level: this.data.bankLevel,
+      keyword: this.data.bankKeyword
+    }).then((res) => {
+      if (res.code !== 0) {
+        this.setData({ bankLoading: false });
+        wx.showToast({ title: res.message || '题库加载失败', icon: 'none' });
+        return;
+      }
+      const d = res.data;
+      this.setData({
+        bankGroups: this.decorate(d.groups),
+        bankThemes: d.themes,
+        bankLevels: d.levels,
+        bankTotal: d.total,
+        bankImported: d.importedTotal,
+        bankFresh: d.freshTotal,
+        bankPercent: d.total ? Math.round((d.importedTotal / d.total) * 100) : 0,
+        bankThemeTotal: d.themeTotal,
+        bankLevelTotal: d.levelTotal,
+        bankLoading: false,
+        bankLoaded: true,
+        selectedCount: this.selectedIds().length
+      });
+    });
+  },
+
+  /**
+   * 把实例上的勾选态回填到分组数据，同时算出每组的「可选数 / 已选数 / 是否全选」，
+   * 供分组头的「全选本组」直接用（不用在 WXML 里做数组计算）。
+   */
+  decorate(groups) {
+    return (groups || []).map((g) => {
+      let selCount = 0;
+      let pickable = 0;
+      const words = g.words.map((w) => {
+        // 已在词库的词不参与勾选，也不计入「全选」的判断
+        if (w.imported) return Object.assign({}, w, { selected: false });
+        pickable += 1;
+        const selected = !!this._sel[w.id];
+        if (selected) selCount += 1;
+        return Object.assign({}, w, { selected });
+      });
+      return Object.assign({}, g, {
+        words,
+        pickable,
+        selCount,
+        allSelected: pickable > 0 && selCount === pickable
+      });
+    });
+  },
+
+  selectedIds() {
+    return Object.keys(this._sel || {}).filter((k) => this._sel[k]);
+  },
+
+  onBankKeyword(e) {
+    this.setData({ bankKeyword: e.detail.value });
+    if (this._bankTimer) clearTimeout(this._bankTimer);
+    this._bankTimer = setTimeout(() => this.loadBank(), 300);
+  },
+
+  /** 清空搜索词并立刻重查（不用等 300ms 防抖） */
+  clearBankKeyword() {
+    if (this._bankTimer) clearTimeout(this._bankTimer);
+    this.setData({ bankKeyword: '' }, () => this.loadBank());
+  },
+
+  pickTheme(e) {
+    const theme = e.currentTarget.dataset.theme || '';
+    this.setData({ bankTheme: theme === this.data.bankTheme ? '' : theme }, () => this.loadBank());
+  },
+
+  pickLevel(e) {
+    const level = Number(e.currentTarget.dataset.level) || 0;
+    this.setData({ bankLevel: level === this.data.bankLevel ? 0 : level }, () => this.loadBank());
+  },
+
+  /** 勾选 / 取消勾选：已加入词库的词不可选 */
+  toggleWord(e) {
+    const { id, imported } = e.currentTarget.dataset;
+    if (imported) {
+      wx.showToast({ title: '该词已在词库中', icon: 'none' });
+      return;
+    }
+    const next = !this._sel[id];
+    if (next && this.selectedIds().length >= MAX_SELECT) {
+      wx.showToast({ title: '单次最多选择 ' + MAX_SELECT + ' 个', icon: 'none' });
+      return;
+    }
+    if (next) this._sel[id] = true;
+    else delete this._sel[id];
+    this.setData({
+      bankGroups: this.decorate(this.data.bankGroups),
+      selectedCount: this.selectedIds().length,
+      addResult: null
+    });
+  },
+
+  /**
+   * 分组头的「全选 / 取消」：未全选时补齐本组，已全选时整组取消。
+   * 受单次 100 条上限约束，超出部分不勾选并提示。
+   */
+  selectGroup(e) {
+    const gi = Number(e.currentTarget.dataset.gi) || 0;
+    const g = this.data.bankGroups[gi];
+    if (!g || !g.pickable) return;
+
+    if (g.allSelected) {
+      g.words.forEach((w) => {
+        if (!w.imported) delete this._sel[w.id];
+      });
+      this.setData({
+        bankGroups: this.decorate(this.data.bankGroups),
+        selectedCount: this.selectedIds().length,
+        addResult: null
+      });
+      return;
+    }
+
+    const limit = MAX_SELECT - this.selectedIds().length;
+    let added = 0;
+    let clipped = false;
+    g.words.forEach((w) => {
+      if (w.imported || this._sel[w.id]) return;
+      if (added >= limit) {
+        clipped = true;
+        return;
+      }
+      this._sel[w.id] = true;
+      added += 1;
+    });
+    this.setData({
+      bankGroups: this.decorate(this.data.bankGroups),
+      selectedCount: this.selectedIds().length,
+      addResult: null
+    });
+    if (clipped) wx.showToast({ title: '单次最多选择 ' + MAX_SELECT + ' 个', icon: 'none' });
+  },
+
+  /** 全选当前筛选下「尚未加入」的词，受 100 条上限约束 */
+  selectAll() {
+    const limit = MAX_SELECT - this.selectedIds().length;
+    if (limit <= 0) {
+      wx.showToast({ title: '已选满 ' + MAX_SELECT + ' 个', icon: 'none' });
+      return;
+    }
+    let added = 0;
+    let clipped = false;
+    this.data.bankGroups.forEach((g) => {
+      g.words.forEach((w) => {
+        if (w.imported || this._sel[w.id]) return;
+        if (added >= limit) {
+          clipped = true;
+          return;
+        }
+        this._sel[w.id] = true;
+        added += 1;
+      });
+    });
+    this.setData({
+      bankGroups: this.decorate(this.data.bankGroups),
+      selectedCount: this.selectedIds().length,
+      addResult: null
+    });
+    if (clipped) wx.showToast({ title: '单次最多选择 ' + MAX_SELECT + ' 个', icon: 'none' });
+  },
+
+  clearSelection() {
+    if (!this.selectedIds().length) return;
+    this._sel = {};
+    this.setData({
+      bankGroups: this.decorate(this.data.bankGroups),
+      selectedCount: 0,
+      addResult: null
+    });
+  },
+
+  /** 一键加入学生练习词库 */
+  addSelected() {
+    if (this.data.adding) return;
+    const ids = this.selectedIds();
+    if (!ids.length) {
+      wx.showToast({ title: '请先勾选单词', icon: 'none' });
+      return;
+    }
+    this.setData({ adding: true });
+    api.importBankWords({ ids }).then((res) => {
+      this.setData({ adding: false });
+      if (res.code !== 0) {
+        wx.showToast({ title: res.message || '加入失败', icon: 'none' });
+        return;
+      }
+      const d = res.data;
+      const levels = {};
+      d.addedWords.forEach((w) => {
+        levels[w.level] = (levels[w.level] || 0) + 1;
+      });
+      const levelText = Object.keys(levels)
+        .sort()
+        .map((lv) => lv + ' 级 ' + levels[lv] + ' 个')
+        .join('、');
+      this._sel = {};
+      this.setData({
+        addResult: {
+          added: d.added,
+          skipped: d.skipped,
+          failed: d.failed,
+          levelText
+        }
+      });
+      this.loadBank();
+      this.load();
+      wx.showToast({ title: '已加入 ' + d.added + ' 个单词', icon: 'none' });
+    });
+  },
+
+  /* ============================ 听力题库 ============================ */
+
+  loadListen() {
+    this.setData({ listenLoading: true });
+    api.listListenBank({
+      subtype: this.data.listenSubtype,
+      difficulty: this.data.listenDifficulty
+    }).then((res) => {
+      if (res.code !== 0) {
+        this.setData({ listenLoading: false });
+        wx.showToast({ title: res.message || '听力题库加载失败', icon: 'none' });
+        return;
+      }
+      const d = res.data;
+      this.setData({
+        listenGroups: d.groups,
+        listenSubtypes: d.subtypes,
+        listenDifficulties: d.difficulties,
+        listenTotal: d.total,
+        listenFiltered: d.filtered,
+        listenLoading: false,
+        listenLoaded: true
+      });
+    });
+  },
+
+  pickListenSubtype(e) {
+    const key = e.currentTarget.dataset.key || '';
+    this.setData({ listenSubtype: key === this.data.listenSubtype ? '' : key }, () => this.loadListen());
+  },
+
+  pickListenDifficulty(e) {
+    const v = Number(e.currentTarget.dataset.value) || 0;
+    this.setData({ listenDifficulty: v === this.data.listenDifficulty ? 0 : v }, () => this.loadListen());
+  },
+
+  openListenDetail(e) {
+    this.setData({ listenDetail: e.currentTarget.dataset.item, listenDetailVisible: true });
+  },
+
+  closeListenDetail() {
+    this.setData({ listenDetailVisible: false });
+  },
+
+  /** 试听某题录音（单词走单词音源，句子/对话走整句音源） */
+  playListen(e) {
+    const item = e.currentTarget.dataset.item;
+    if (!item) return;
+    this.speakListen(item);
+  },
+
+  playListenDetail() {
+    const item = this.data.listenDetail;
+    if (!item) return;
+    this.speakListen(item);
+  },
+
+  speakListen(item) {
+    audio.speak({
+      text: item.audioText,
+      kind: item.kind === 'sentence' ? 'sentence' : 'word'
+    }, {
+      onError: (msg, code) => {
+        wx.showToast({
+          title: code === 'empty' ? '暂未接入发音，已模拟播放' : msg + '，请检查网络后重试',
+          icon: 'none'
+        });
+      }
+    });
+  },
+
+  /* ============================ 我的词库 ============================ */
 
   onKeyword(e) {
     this.setData({ keyword: e.detail.value });

@@ -18,6 +18,10 @@ Page({
     plan: null,
     quiz: null,
     streak: 0,
+    // 微信头像加载失败时回退为首字母头像（避免出现空白的圆圈）
+    avatarBroken: false,
+    // 首页数据加载失败：显示错误卡 + 重试，而不是留一个空壳页面
+    error: '',
     globeHeight: 420
   },
 
@@ -131,15 +135,18 @@ Page({
   load() {
     api.getHome().then((res) => {
       if (res.code !== 0) {
-        wx.showToast({ title: res.message, icon: 'none' });
-        this.setData({ loading: false });
+        this.setData({ loading: false, error: res.message || '数据加载失败，请稍后重试' });
         return;
       }
       const d = res.data;
+      const changedAvatar = (this.data.user && this.data.user.avatarUrl) !== d.user.avatarUrl;
       this.setData({
         loading: false,
+        error: '',
         role: d.user.role,
         user: d.user,
+        // 头像地址变了（例如刚同步微信头像）就重新尝试加载
+        avatarBroken: changedAvatar ? false : this.data.avatarBroken,
         stats: d.stats,
         books: d.books.map((b) => Object.assign({}, b, {
           label: b.level < 10 ? '0' + b.level : String(b.level)
@@ -156,12 +163,27 @@ Page({
       app.setRole(d.user.role, d.user);
       const after = () => {
         this.measureGlobe();
+        // 星云词没变就不重新布点，避免每次回首页都重排一次
+        const key = d.cloudWords.map((w) => w.id).join(',');
+        if (this.globe && key === this._globeKey) return;
+        this._globeKey = key;
         if (this.globe) this.globe.mount(d.cloudWords);
         else this.initGlobe(0);
       };
       if (wx.nextTick) wx.nextTick(after);
       else setTimeout(after, 50);
     });
+  },
+
+  /** 加载失败后重试（不整页重进，直接重新拉数据） */
+  retryLoad() {
+    this.setData({ loading: true, error: '' });
+    this.load();
+  },
+
+  /** 微信头像加载失败（链接过期 / 网络问题）：本页直接回退首字母头像，不显示破图 */
+  onAvatarError() {
+    this.setData({ avatarBroken: true });
   },
 
   onTapLevel(e) {

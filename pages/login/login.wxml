@@ -11,42 +11,117 @@
         <view class="brand__sub">小学英语 1～6 级词汇 · 学 · 测 · 练 · 报告</view>
       </view>
 
-      <view class="role-row">
-        <view
-          wx:for="{{roles}}"
-          wx:key="role"
-          class="role {{role === item.role ? 'is-active' : ''}}"
-          data-role="{{item.role}}"
-          hover-class="press"
-          bindtap="onPickRole"
-        >
-          <view class="role__icon">
-            <w-icon name="{{item.icon}}" size="40" color="{{role === item.role ? '#FFFFFF' : '#1F61FE'}}" />
+      <!-- 线上形态：账号 + 口令 -->
+      <block wx:if="{{cloud}}">
+        <view class="field">
+          <view class="field__head">
+            <text class="field__label">账号</text>
           </view>
-          <text class="role__name">{{item.name}}</text>
+          <input
+            class="field__input"
+            value="{{accountId}}"
+            placeholder="学生 stu001 / 教师 tea001 / 家长 par001"
+            placeholder-class="field__placeholder"
+            maxlength="24"
+            bindinput="onAccountInput"
+          />
         </view>
-      </view>
 
-      <view class="role-hint">{{currentRole.desc}} · {{currentRole.hint}}</view>
-
-      <view class="field">
-        <view class="field__head">
-          <text class="field__label">{{codeLabel}}</text>
-          <text class="field__fill" bindtap="fillDemo">填入演示码</text>
+        <view class="field field--tight">
+          <view class="field__head">
+            <text class="field__label">密码</text>
+            <text class="field__fill" bindtap="togglePwd">{{pwdVisible ? '隐藏' : '显示'}}</text>
+          </view>
+          <input
+            class="field__input"
+            password="{{!pwdVisible}}"
+            value="{{password}}"
+            placeholder="请输入密码"
+            placeholder-class="field__placeholder"
+            maxlength="32"
+            bindinput="onPwdInput"
+          />
         </view>
-        <input
-          class="field__input"
-          value="{{bindCode}}"
-          placeholder="{{codePlaceholder}}"
-          placeholder-class="field__placeholder"
-          maxlength="20"
-          bindinput="onInput"
-        />
-      </view>
 
-      <view class="btn btn--primary btn--block {{loading ? 'btn--disabled' : ''}}" hover-class="press" bindtap="onLogin">
-        <text>{{loading ? '登录中…' : '微信一键登录'}}</text>
-      </view>
+        <view wx:if="{{errMsg}}" class="err">
+          <w-icon name="close" size="24" color="#F5544B" />
+          <text class="err__text">{{errMsg}}</text>
+        </view>
+
+        <view class="btn btn--primary btn--block {{loading ? 'btn--disabled' : ''}}" hover-class="press" bindtap="onLogin">
+          <text>{{loading ? '登录中…' : '登录'}}</text>
+        </view>
+
+        <view class="alt" hover-class="press" bindtap="onWxLogin">
+          <w-icon name="check" size="26" color="#1F61FE" />
+          <text class="alt__text">微信一键登录</text>
+        </view>
+
+        <view class="test-toggle" bindtap="toggleTest">
+          <text class="test-toggle__text">测试账号{{testVisible ? '（点击收起）' : '（点击查看）'}}</text>
+        </view>
+
+        <view wx:if="{{testVisible}}" class="test-panel">
+          <view
+            wx:for="{{testAccounts}}"
+            wx:key="accountId"
+            class="test-row {{item.status === 0 ? 'is-off' : ''}}"
+            data-index="{{index}}"
+            hover-class="press"
+            bindtap="fillAccount"
+          >
+            <view class="grow">
+              <view class="test-row__top">
+                <text class="test-row__id">{{item.accountId}}</text>
+                <text class="test-row__tag">{{item.tag}}</text>
+              </view>
+              <text class="test-row__pwd">密码 {{item.password}}</text>
+            </view>
+            <text class="test-row__use">填入</text>
+          </view>
+          <view class="test-panel__note">停用账号用于验证「3003 账号已停用」，填入后会提示停用</view>
+        </view>
+      </block>
+
+      <!-- 本地演示形态：绑定码 -->
+      <block wx:else>
+        <view class="role-row">
+          <view
+            wx:for="{{roles}}"
+            wx:key="role"
+            class="role {{role === item.role ? 'is-active' : ''}}"
+            data-role="{{item.role}}"
+            hover-class="press"
+            bindtap="onPickRole"
+          >
+            <view class="role__icon">
+              <w-icon name="{{item.icon}}" size="40" color="{{role === item.role ? '#FFFFFF' : '#1F61FE'}}" />
+            </view>
+            <text class="role__name">{{item.name}}</text>
+          </view>
+        </view>
+
+        <view class="role-hint">{{currentRole.desc}} · {{currentRole.hint}}</view>
+
+        <view class="field">
+          <view class="field__head">
+            <text class="field__label">{{codeLabel}}</text>
+            <text class="field__fill" bindtap="fillDemo">填入演示码</text>
+          </view>
+          <input
+            class="field__input"
+            value="{{bindCode}}"
+            placeholder="{{codePlaceholder}}"
+            placeholder-class="field__placeholder"
+            maxlength="20"
+            bindinput="onCodeInput"
+          />
+        </view>
+
+        <view class="btn btn--primary btn--block {{loading ? 'btn--disabled' : ''}}" hover-class="press" bindtap="onLocalLogin">
+          <text>{{loading ? '登录中…' : '进入演示'}}</text>
+        </view>
+      </block>
 
       <view class="agree" bindtap="toggleAgree">
         <view class="agree__box {{agreed ? 'is-on' : ''}}">
@@ -55,8 +130,13 @@
         <text class="agree__text">我已阅读并同意《儿童个人信息保护告知》与《用户协议》</text>
       </view>
 
+      <view wx:if="{{cloud}}" class="reg-entry" hover-class="press" bindtap="goRegister">
+        <text>还没有账号？</text>
+        <text class="reg-entry__link">立即注册</text>
+      </view>
+
       <view class="login__foot">
-        <text>演示环境：三种角色可自由切换体验</text>
+        <text>{{cloud ? '登录状态 7 天有效，可在「我的」随时退出' : '本地演示：三张角色卡共用同一份数据'}}</text>
       </view>
     </view>
   </scroll-view>

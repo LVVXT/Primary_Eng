@@ -46,6 +46,13 @@ Component({
       const key = e.currentTarget.dataset.key;
       const url = e.currentTarget.dataset.url;
       if (key === this.data.active) return;
+      // 根页面之间直接 redirectTo：不销毁整个页面栈，比 reLaunch 少一次全量重建；
+      // 若当前不在栈底（例如从首页 navigateTo 到「我的」），仍用 reLaunch 保证栈干净。
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+      if (pages.length <= 1 && typeof wx.redirectTo === 'function') {
+        wx.redirectTo({ url, fail: () => wx.reLaunch({ url }) });
+        return;
+      }
       wx.reLaunch({ url });
     }
   }

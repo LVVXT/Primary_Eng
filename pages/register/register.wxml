@@ -1,0 +1,149 @@
+<view class="page reg">
+  <nav-bar title="注册" showBack="{{true}}" />
+
+  <scroll-view scroll-y class="page-body">
+    <view class="reg__inner">
+      <view class="reg__head">
+        <view class="reg__title">创建账号</view>
+        <view class="reg__sub">注册成功后自动登录；可在「我的」绑定微信，下次一键进入</view>
+      </view>
+
+      <view class="role-row">
+        <view
+          wx:for="{{roles}}"
+          wx:key="value"
+          class="role {{role === item.value ? 'is-on' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="pickRole"
+        >{{item.label}}</view>
+      </view>
+
+      <view class="form">
+        <view class="field {{errors.bindCode ? 'is-bad' : ''}}">
+          <view class="field__head">
+            <text class="field__label">{{role === 3 ? '孩子绑定码' : '班级邀请码'}}</text>
+            <text class="field__hint" bindtap="fillDemoCode">填入演示码</text>
+          </view>
+          <input
+            class="field__input"
+            value="{{form.bindCode}}"
+            maxlength="20"
+            placeholder="{{role === 3 ? '如 STU-8821' : '如 A7K2P9QX'}}"
+            placeholder-class="field__ph"
+            data-field="bindCode"
+            bindinput="onInput"
+            bindblur="onBlur"
+          />
+          <text class="field__note">{{bindHint}}</text>
+          <text wx:if="{{errors.bindCode}}" class="field__err">{{errors.bindCode}}</text>
+        </view>
+
+        <view class="field {{errors.username ? 'is-bad' : ''}}">
+          <view class="field__head">
+            <text class="field__label">用户名</text>
+            <text wx:if="{{checking.username}}" class="field__hint">检查中…</text>
+          </view>
+          <input
+            class="field__input"
+            value="{{form.username}}"
+            maxlength="20"
+            placeholder="字母开头，3～20 位字母 / 数字 / 下划线"
+            placeholder-class="field__ph"
+            data-field="username"
+            bindinput="onInput"
+            bindblur="onBlur"
+          />
+          <text wx:if="{{errors.username}}" class="field__err">{{errors.username}}</text>
+        </view>
+
+        <view class="field {{errors.email ? 'is-bad' : ''}}">
+          <view class="field__head">
+            <text class="field__label">邮箱</text>
+            <text wx:if="{{checking.email}}" class="field__hint">检查中…</text>
+          </view>
+          <input
+            class="field__input"
+            value="{{form.email}}"
+            maxlength="64"
+            placeholder="用于找回账号，例如 xiaoman@example.com"
+            placeholder-class="field__ph"
+            data-field="email"
+            bindinput="onInput"
+            bindblur="onBlur"
+          />
+          <text wx:if="{{errors.email}}" class="field__err">{{errors.email}}</text>
+        </view>
+
+        <view class="field {{errors.password ? 'is-bad' : ''}}">
+          <view class="field__head">
+            <text class="field__label">密码</text>
+            <text class="field__hint" bindtap="togglePwd">{{pwdVisible ? '隐藏' : '显示'}}</text>
+          </view>
+          <input
+            class="field__input"
+            password="{{!pwdVisible}}"
+            value="{{form.password}}"
+            maxlength="32"
+            placeholder="8～32 位，需同时包含字母和数字"
+            placeholder-class="field__ph"
+            data-field="password"
+            bindinput="onInput"
+            bindblur="onBlur"
+          />
+          <view wx:if="{{form.password}}" class="strength strength--{{strength.level}}">
+            <view class="strength__bars">
+              <view class="strength__bar {{strength.level >= 1 ? 'is-on' : ''}}"></view>
+              <view class="strength__bar {{strength.level >= 2 ? 'is-on' : ''}}"></view>
+              <view class="strength__bar {{strength.level >= 3 ? 'is-on' : ''}}"></view>
+            </view>
+            <text class="strength__label">强度 {{strength.label}}</text>
+          </view>
+          <text wx:if="{{errors.password}}" class="field__err">{{errors.password}}</text>
+        </view>
+
+        <view class="field {{errors.confirm ? 'is-bad' : ''}}">
+          <view class="field__head">
+            <text class="field__label">确认密码</text>
+          </view>
+          <input
+            class="field__input"
+            password="{{!pwdVisible}}"
+            value="{{form.confirm}}"
+            maxlength="32"
+            placeholder="再次输入上面的密码"
+            placeholder-class="field__ph"
+            data-field="confirm"
+            bindinput="onInput"
+            bindblur="onBlur"
+          />
+          <text wx:if="{{errors.confirm}}" class="field__err">{{errors.confirm}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{serverError}}" class="err">
+        <w-icon name="close" size="24" color="#F5544B" />
+        <text class="err__text">{{serverError}}</text>
+      </view>
+
+      <view
+        class="btn btn--primary btn--block {{(!canSubmit || loading) ? 'btn--disabled' : ''}}"
+        hover-class="press"
+        bindtap="onSubmit"
+      >
+        <text>{{loading ? '注册中…' : '注册并登录'}}</text>
+      </view>
+
+      <view class="agree" bindtap="toggleAgree">
+        <view class="agree__box {{agreed ? 'is-on' : ''}}">
+          <w-icon wx:if="{{agreed}}" name="check" size="20" color="#FFFFFF" />
+        </view>
+        <text class="agree__text">我已阅读并同意《儿童个人信息保护告知》与《用户协议》</text>
+      </view>
+
+      <view class="reg__foot" hover-class="press" bindtap="goLogin">
+        <text>已有账号？</text>
+        <text class="reg__link">返回登录</text>
+      </view>
+    </view>
+  </scroll-view>
+</view>

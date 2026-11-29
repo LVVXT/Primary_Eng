@@ -24,12 +24,15 @@ Page({
       }
       const d = res.data;
       const maxCount = d.levelDist.reduce((m, x) => Math.max(m, x.count), 1);
-      d.levelDist = d.levelDist.map((x) => Object.assign({}, x, {
-        pct: Math.round((x.count / maxCount) * 100)
-      }));
+      // 不改接口返回对象（只读缓存会复用同一份数据），生成新的视图对象
+      const report = Object.assign({}, d, {
+        levelDist: d.levelDist.map((x) => Object.assign({}, x, {
+          pct: Math.round((x.count / maxCount) * 100)
+        }))
+      });
       this.setData({
         loading: false,
-        report: d,
+        report,
         students: this.sortList(d.students, this.data.sortKey)
       });
     });
@@ -58,6 +61,10 @@ Page({
 
   copyCode() {
     const code = this.data.report ? this.data.report.classInfo.inviteCode : '';
+    if (!code) {
+      wx.showToast({ title: '尚未接管班级，没有邀请码', icon: 'none' });
+      return;
+    }
     wx.setClipboardData({
       data: code,
       success: () => wx.showToast({ title: '邀请码已复制', icon: 'none' })

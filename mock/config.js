@@ -58,7 +58,7 @@ const ABILITY_TEXT = {
 
 /** 音频能力开关：当前演示环境未接入真人发音，听音题降级为「音标 + 播放按钮」 */
 const FEATURE_FLAGS = {
-  audioAvailable: false,
+  audioAvailable: true,
   subscribeMessage: false,
   exportFile: false
 };

@@ -7,6 +7,7 @@
   flex-shrink: 0;
 }
 
+/* 头像排在左边第一位，与「连续 N 天」互换（间距由 .head 的 gap 统一控制） */
 .avatar {
   width: 72rpx;
   height: 72rpx;
@@ -19,8 +20,14 @@
   align-items: center;
   justify-content: center;
   border: 3rpx solid rgba(255, 255, 255, 0.8);
-  margin-right: 4rpx;
   flex-shrink: 0;
+}
+
+/* 微信头像：与字母头像同尺寸同描边，加载失败时页面会切回字母头像 */
+.avatar--img {
+  display: block;
+  background: #E8F1FF;
+  box-sizing: border-box;
 }
 
 /* 连续学习天数：首页左上角，点击进入学习日历（design.md 5.1 / P13） */
@@ -256,4 +263,46 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+/* —— 首页加载失败：给明确结论与重试，不留空壳 —— */
+.load-fail {
+  flex: 1;
+  min-height: 320rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  padding: 40rpx 32rpx;
+}
+
+.load-fail__icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--c-danger-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.load-fail__title {
+  margin-top: 8rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.load-fail__desc {
+  font-size: 24rpx;
+  color: var(--c-ink-3);
+  text-align: center;
+  line-height: 1.5;
+  max-width: 520rpx;
+}
+
+.load-fail__btn {
+  margin-top: 16rpx;
+  min-width: 240rpx;
 }
