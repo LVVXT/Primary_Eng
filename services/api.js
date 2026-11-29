@@ -20,6 +20,8 @@ const users = require('../mock/users');
 const { LEVELS, FREQ_LABEL } = require('../mock/words');
 const bank = require('../mock/bank');
 const listen = require('../mock/listen');
+const audioMap = require('../mock/audio-map');
+const appConfig = require('./config');
 const { ABILITY_TEXT, FEATURE_FLAGS } = require('../mock/config');
 
 const ROLE_LABEL = { 1: '学生', 2: '教师', 3: '家长' };
@@ -272,7 +274,21 @@ function buildTrend(state, days) {
 }
 
 /** 听音题的整段音源（对话里某一句失败时兜底重播用） */
+/**
+ * 固定录音的 fileID（见 mock/audio-map.js）
+ *
+ * 听力题的音源有两代：早期是「现场拼 TTS 地址」，v1.9.8 起优先用录好并上传到云存储的
+ * 固定录音 —— 发音稳定、不依赖第三方 TTS 可用性。映射里没有这段（新题还没录）或
+ * config.audioFixed=false 时返回空串，调用方自动回退 TTS。
+ */
+function fixedAudio(name) {
+  if (appConfig.audioFixed === false) return '';
+  return audioMap.fileId(name);
+}
+
 function listenSrc(q) {
+  const fixed = fixedAudio(q.subtype === 'dialog' ? q.id + '-all.mp3' : q.id + '.mp3');
+  if (fixed) return fixed;
   const text = q.audioText || '';
   if (!text) return '';
   return q.listenKind === 'sentence' ? tts.sentenceUrl(text, 0) : tts.wordUrl(text);
@@ -310,10 +326,11 @@ function stripQuestions(list) {
     difficulty: q.difficulty || 0,
     difficultyLabel: q.difficultyLabel || '',
     // 对话录音：只下发每句的音源地址与说话人，不下发明文台词（原文在作答后回传）
-    lines: (q.lines || []).map((l) => ({
+    lines: (q.lines || []).map((l, i) => ({
       who: l.who || '',
       per: l.per || 0,
-      src: tts.sentenceUrl(l.text || '', l.per || 0)
+      // 优先固定录音（L052-1.mp3 …），没有才现场拼 TTS；两者元素形态一致，客户端无需区分
+      src: fixedAudio(q.id + '-' + (i + 1) + '.mp3') || tts.sentenceUrl(l.text || '', l.per || 0)
     })),
     // 整段录音地址：某一句加载失败时兜底重播
     audioSrc: q.type === 3 ? listenSrc(q) : '',

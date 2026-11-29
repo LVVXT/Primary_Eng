@@ -291,7 +291,7 @@ function resetState() {
   const whoSeq = (dq.lines || []).map((l) => l.who);
   ok('对话题带分段脚本 lines', Array.isArray(dq.lines) && dq.lines.length >= 2, dq.lines.length + ' 段');
   ok('分段只下发说话人与音源地址，不含明文台词',
-    (dq.lines || []).every((l) => !l.text && !!l.src && l.src.indexOf('https://') === 0),
+    (dq.lines || []).every((l) => !l.text && !!l.src && /^(https:|cloud:)/.test(l.src)),
     JSON.stringify((dq.lines || [])[0] || {}).slice(0, 80));
   ok('对话题不下发整段朗读文本', dq.audioText === '' && !!dq.audioSrc);
   ok('分段按 A/B 交替（多轮对话允许 A→B→A）',

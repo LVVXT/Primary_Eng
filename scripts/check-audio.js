@@ -367,6 +367,65 @@ async function main() {
   eq('startAt 越界收敛到末句', seen3.join(','), '2');
   mod5.audio.stop();
 
+  console.log('\n【O】固定录音（cloud:// → downloadFile → 本地文件）');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const downloads = [];
+  let cloudOk = true;
+  global.wx.cloud = {
+    downloadFile(opt) {
+      downloads.push(opt.fileID);
+      setTimeout(() => {
+        if (cloudOk) opt.success({ tempFilePath: 'wxfile://tmp/' + downloads.length + '.mp3' });
+        else opt.fail({ errMsg: 'downloadFile:fail' });
+      }, 5);
+    }
+  };
+
+  // 云文件可直接播：先下载再播本地文件，不再依赖 TTS
+  fake.src = '';
+  fake.playCount = 0;
+  const cloudUrl = 'cloud://pri-test.bucket/audio/listen/L001.mp3';
+  const r9 = mod5.audio.speak({ audio: cloudUrl, text: 'apple', kind: 'word' }, {});
+  eq('cloud:// 走固定录音模式', r9.mode, 'cloud');
+  await wait(30);
+  eq('先按 fileID 下载', downloads[0], cloudUrl);
+  ok('播放的是下载后的本地文件', /^(saved|wxfile):\/\//.test(fake.src), fake.src);
+  eq('下载完成后才 play', fake.playCount, 1);
+
+  // 命中缓存不再重复下载（同一 fileID 第二次播放瞬时出声）
+  fake.src = '';
+  const dlBefore = downloads.length;
+  mod5.audio.speak({ audio: cloudUrl, text: 'apple', kind: 'word' }, {});
+  await wait(20);
+  eq('同一段录音不重复下载', downloads.length, dlBefore);
+  ok('缓存命中直接播本地文件', /^(saved|wxfile):\/\//.test(fake.src), fake.src);
+
+  // 云文件取不到 → 退回 TTS，播放不中断
+  cloudOk = false;
+  fake.src = '';
+  const failUrl = 'cloud://pri-test.bucket/audio/listen/L002.mp3';
+  mod5.audio.speak({ audio: failUrl, text: 'banana', kind: 'word' }, {});
+  await wait(30);
+  ok('云文件失败后退回 TTS', fake.src.indexOf('tts.example.com') >= 0, fake.src);
+  cloudOk = true;
+
+  // 对话分段同样走 cloud://：逐句下载后再顺序播
+  fake.src = '';
+  const cloudLines = [
+    { who: 'A', per: 0, src: 'cloud://pri-test.bucket/audio/listen/L052-1.mp3' },
+    { who: 'B', per: 1, src: 'cloud://pri-test.bucket/audio/listen/L052-2.mp3' }
+  ];
+  const cloudSeen = [];
+  mod5.audio.speakLines(cloudLines, { onLine: (i) => cloudSeen.push(i) }, { rate: 1 });
+  await wait(30);
+  ok('对话首句播的是下载后的本地文件', /^(saved|wxfile):\/\//.test(fake.src), fake.src);
+  eq('对话首句高亮下标', cloudSeen.join(','), '0');
+  fake.emit('ended');
+  await wait(30);
+  eq('第一句结束后播第二句', cloudSeen.join(','), '0,1');
+  ok('第二句同样是本地文件', /^(saved|wxfile):\/\//.test(fake.src), fake.src);
+  mod5.audio.stop();
+
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fails.length + ' 项');
   if (fails.length) {

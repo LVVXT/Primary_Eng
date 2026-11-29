@@ -527,6 +527,19 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 
 自检：`check-audio.js` 覆盖暂停/继续/定位/变速/`startAt` 越界收敛（72 项）；`check-listen.js` 断言「不下发明文」「只给 src」「A/B 交替」「答错不下发对照」「答对逐句回传且中文完整」（80 项）；`check-ui.js` 的【E】段校验对话卡的 18 项事件与答题面板接线（64 项）。
 
+### 5.15 固定录音规范（v1.9.8）
+
+听力的音源从「每次现拼 TTS」改成「优先播录好的固定文件」，解决三件事：第三方 TTS 限流时整片哑掉、同一句两次音色不一致、断网后一道题都听不了。
+
+1. **录音是产物，不是代码**：`docs/audio/*.mp3` 由 `scripts/record-listen.js` 按播放粒度录出（整题一段 / 对话逐句 + 整段兜底），命名即主键：`L001.mp3`、`L052-1.mp3`、`L052-all.mp3`。
+2. **映射必须生成，不能手写**：`node scripts/gen-audio-map.js` 扫目录写出 `mock/audio-map.js`（126 个 `cloud://` fileID）。新增题或补录后，先录 → 再上传 → 再生成映射，三步缺一就会出现「题在、音不在」。
+3. **下发 `cloud://` 而不是 https**：云存储的 CDN 域名需要额外加进小程序「downloadFile 合法域名」，`cloud://` 走云开发通道不受此限；客户端用 `wx.cloud.downloadFile` 换成本地文件再交给 `InnerAudioContext`（它不认识 `cloud://`）。
+4. **兜底顺序固定**：固定录音 → 同句 TTS → 整段录音 → 整段 TTS → 报错重试。任何一层失败都不允许「静默无声」，必须走到提示。
+5. **缓存键就是 fileID**：`utils/audio-cache.js` 对 `cloud://` 与 `https://` 一视同仁（LRU 120 条），第二次播放同一句不再下载；`preloadQuestion` 因此对两种音源都能预热。
+6. **可整体回退**：`config.audioFixed=false` 立刻退回旧行为（全部走 TTS），用于线上录音域名/权限出问题时的应急。
+
+自检：`check-audio.js`【O】段 11 项专门验固定录音（按 fileID 下载、播本地文件、缓存不重复下载、下载失败退 TTS、对话逐句同样走云文件）；`check-listen.js` 的 src 断言同时接受 `https://` 与 `cloud://`；`check-docs.js` 断言映射文件与 126 段录音齐全。
+
 ---
 
 ## 6. 数据与代码约定

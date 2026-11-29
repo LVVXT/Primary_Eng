@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.7', prd.indexOf('version: v1.9.7') >= 0);
+ok('PRD 存在且为 v1.9.8', prd.indexOf('version: v1.9.8') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -99,6 +99,22 @@ ok('design.md 含对话录音规范', design.indexOf('5.14 对话录音规范') 
 ok('PRD 含对话录音差异与验收', prd.indexOf('D36') >= 0 && prd.indexOf('AC-62') >= 0 && prd.indexOf('AC-64') >= 0);
 ok('对话录音组件存在', fs.existsSync(path.join(ROOT, 'components', 'dialog-audio', 'dialog-audio.js')) && fs.existsSync(path.join(ROOT, 'utils', 'tts.js')));
 ok('README 含听力录音清单说明', readme.indexOf('### 7.5 听力录音清单') >= 0 && readme.indexOf('record-listen.js') >= 0);
+ok('README 含固定录音接入说明', readme.indexOf('### 7.6 固定录音接入') >= 0 && readme.indexOf('audioFixed') >= 0);
+ok('design.md 含固定录音规范', design.indexOf('5.15 固定录音规范') >= 0);
+ok('PRD 含固定录音差异与验收', prd.indexOf('D37') >= 0 && prd.indexOf('AC-65') >= 0);
+ok('录音映射与题库一致（126 条 cloud:// fileID）', (() => {
+  const mapPath = path.join(ROOT, 'mock', 'audio-map.js');
+  if (!fs.existsSync(mapPath)) return false;
+  const map = require(mapPath);
+  const ids = Object.keys(map.MAP || {});
+  const listen = require(path.join(ROOT, 'mock', 'listen.js'));
+  const dialogLines = listen.ITEMS.filter((x) => x.subtype === 'dialog')
+    .reduce((a, x) => a + require(path.join(ROOT, 'services', 'question.js')).dialogScript(x).length, 0);
+  const expect = listen.ITEMS.length + dialogLines; // 每题一段 + 对话逐句额外段（-all 也算在每题一段里）
+  return map.count === 126 && ids.length === 126
+    && ids.every((k) => map.MAP[k].indexOf('cloud://') === 0 && map.MAP[k].indexOf('/audio/listen/' + k) > 0)
+    && expect === 126;
+})());
 ok('录音清单与题库一致（90 题 / 126 段，文件齐全）', (() => {
   const dir = path.join(ROOT, 'docs', 'audio');
   const man = path.join(ROOT, 'docs', 'audio-manifest.md');

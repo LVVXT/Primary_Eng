@@ -95,7 +95,7 @@ PRD 六大模块 18 个功能点全部落地，优先级沿用 PRD 3.1 定义（
 │   ├── verify.js                      # 结构静态校验
 │   ├── check.js                       # 业务回归（62 项）
 │   ├── check-auth.js                  # 登录 / 鉴权 / 注册自检（105 项）
-│   ├── check-audio.js                 # 发音：音源解析、对话音色、缓存、暂停/定位/变速（72 项）
+│   ├── check-audio.js                 # 发音：音源解析、缓存、暂停/定位/变速、固定录音（83 项）
 │   ├── check-listen.js                # 听力题库：字段完整性、覆盖度、判题、对话录音（80 项）
 │   ├── check-isolation.js             # 数据隔离与班级同步：多账号、名册、家长绑定（66 项）
 │   ├── check-session.js               # 答题会话稳定与请求体验：跨实例恢复、缓存/超时（37 项）
@@ -486,7 +486,7 @@ node scripts/check-auth.js
 | 页面隐藏 | `onHide` 调 `audio.stop()` 并把播放态复位，不在后台继续出声 |
 | 静音键 | `obeyMuteSwitch=false`，学习场景下不被系统静音 |
 
-自检：`node scripts/check-audio.js`（72 项）覆盖音源解析、整句模板、`{per}` 音色、本地缓存命中/未命中/损坏回退、对话分段播放、暂停/继续/定位/变速与 `stop` 打断。
+自检：`node scripts/check-audio.js`（83 项）覆盖音源解析、整句模板、`{per}` 音色、本地缓存命中/未命中/损坏回退、对话分段播放、暂停/继续/定位/变速与 `stop` 打断，以及固定录音的 `cloud://` 下载与失败回退。
 
 > TTS 域名需加入小程序后台「downloadFile 合法域名」（`dict.youdao.com` 与 `fanyi.baidu.com`）；开发者工具可在「详情 → 本地设置」勾选「不校验合法域名」临时调试。换自建音频只需改 `audioBase` / `audioSentenceBase`，或在词条上填 `audio`。
 
@@ -525,7 +525,7 @@ node scripts/check-auth.js
 - 另附 `audioSrc`（整段录音地址）：某一句彻底加载失败时整段重播一次，仍失败才提示；
 - 原文对照由 `question.js#dialogScript`（英文）与 `#splitDialogCn`（按 A/B 拆中文）生成，随 `answerDetail` 在答后回传。
 
-自检：`check-audio.js` 72 项（含暂停/继续/定位/变速/`startAt`）、`check-listen.js` 80 项（含「不下发明文」「逐句中文完整」「答对才回传」）、`check-ui.js` 64 项（对话卡事件与答题面板接线）。
+自检：`check-audio.js` 83 项（含暂停/继续/定位/变速/`startAt`、固定录音【O】11 项）、`check-listen.js` 80 项（含「不下发明文」「逐句中文完整」「答对才回传」）、`check-ui.js` 64 项（对话卡事件与答题面板接线）。
 
 ### 7.5 听力录音清单（2026-11-29）
 
@@ -558,7 +558,27 @@ node scripts/record-listen.js --check    # 不联网，只校验本地文件并�
 node scripts/check-audio-playable.js     # 用无头 Edge 真实解码，确认 126 段都能播（需本机有 Edge）
 ```
 
-> `docs/` 已在 `project.config.json` 的 `packOptions.ignore` 里，音频不会打进小程序包（避免占 2MB 主包额度）；线上播放仍是实时 TTS，这批文件用于验收、比对与断网兜底。
+> `docs/` 已在 `project.config.json` 的 `packOptions.ignore` 里，音频不会打进小程序包（避免占 2MB 主包额度）；这批文件同时是 v1.9.8 起线上播放的固定音源（见 §7.6），并留作验收与断网兜底。
+
+### 7.6 固定录音接入（v1.9.8）
+
+**为什么**：之前每播一次听力题都要现场拼一段 TTS 地址，第三方限流、音色漂移、断网就全哑。现在 126 段录音已经录好并上传云存储，听力题默认播这批固定文件，TTS 只做兜底。
+
+**数据流**：
+
+| 环节 | 位置 | 说明 |
+| --- | --- | --- |
+| 录音落盘 | `docs/audio/*.mp3` | 命名 `L001.mp3`（整题）/ `L052-1.mp3`（对话第 1 句）/ `L052-all.mp3`（整段兜底） |
+| 上传云存储 | `audio/listen/` 目录 | `tcb storage upload docs/audio audio/listen -e <envId> --times 3` |
+| 生成映射 | `mock/audio-map.js` | `node scripts/gen-audio-map.js`，自动写出 126 个 `cloud://` fileID，勿手改 |
+| 接口下发 | `services/api.js#fixedAudio` | `stripQuestions` 的 `lines[].src` 与 `listenSrc()` 优先取映射；映射缺失自动回退 TTS |
+| 客户端播放 | `utils/audio-cache.js` + `utils/audio.js` | `cloud://` 先 `wx.cloud.downloadFile` 落成本地文件再播；命中缓存瞬时出声；失败退回 TTS |
+
+**为什么不直接用 https 地址**：云存储桶的 CDN 域名要额外加进小程序「downloadFile 合法域名」，`cloud://` 走云开发通道不受该限制，换环境也不用改配置。
+
+**回退开关**：`services/config.js` 的 `audioFixed: false` 可整体退回「现场 TTS」；单段录音缺失（新题还没录）只影响那一题。
+
+**自检**：`check-audio.js` 83 项（新增【O】固定录音 11 项：按 fileID 下载、播本地文件、缓存不重复下载、失败退 TTS、对话逐句同样走云文件）；`check-listen.js` 80 项（src 允许 `https://` 与 `cloud://` 两种形态，仍断言不含明文台词）。
 
 ---
 
@@ -611,7 +631,7 @@ node scripts/check-auth.js  # 登录鉴权与注册：口令、双令牌、退�
 node scripts/check-e2e.js   # 前后端联调：客户端 api → 云函数 main → 鉴权 → 业务（112 项断言）
 node scripts/check-db.js    # 数据库：表/字段/索引对照说明书、约束与唯一键、往返转换、差量写、迁移（89 项）
 # 详细设计说明书逐项对照见 docs/dd-mapping.md
-node scripts/check-audio.js # 发音：TTS 拼接、对话音色、缓存、暂停/定位/变速、失败降级（72 项）
+node scripts/check-audio.js # 发音：TTS 拼接、缓存、暂停/定位/变速、固定录音、失败降级（83 项）
 node scripts/check-listen.js # 听力题库：字段完整性、覆盖度、判题、对话录音下发与对照（80 项）
 node scripts/check-isolation.js # 数据隔离与班级同步：两个学生互不可见、邀请码进班、名册与趋势由真实数据计算（66 项）
 node scripts/check-session.js # 会话稳定与请求体验：跨实例读回会话、续考/结算、缓存去重、超时与续期（37 项）

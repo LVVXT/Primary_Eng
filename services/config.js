@@ -39,6 +39,13 @@ module.exports = {
   /** 是否在进入听力题 / 切下一题时预取音频（关掉则只在点击时下载） */
   audioPreload: true,
 
+  /**
+   * 听力题优先用「固定录音」（mock/audio-map.js 里的云存储 fileID），
+   * 命中则不再现场拼 TTS：发音稳定、不再受第三方 TTS 限流影响。
+   * 映射缺失或下载失败时自动回退 TTS，所以置 false 可整体退回旧行为。
+   */
+  audioFixed: true,
+
   // 云函数调用超时（毫秒）：超时按网络失败处理，页面可重试，不会一直转圈
   callTimeout: 15000
 };

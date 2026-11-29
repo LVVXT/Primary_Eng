@@ -45,8 +45,14 @@ const ERROR_TEXT = {
   10004: '音频格式不支持',
   '-1': '未知错误',
   timeout: '加载超时',
+  cloud: '录音加载失败',
   empty: '暂未接入发音'
 };
+
+/** 云存储固定录音：InnerAudioContext 不能直接播 cloud://，要先换成本地文件 */
+function isCloud(src) {
+  return String(src || '').indexOf('cloud://') === 0;
+}
 
 let ctx = null;
 let bound = false;
@@ -241,6 +247,27 @@ function speak(word, handlers) {
     return { mode: 'simulated', url: '' };
   }
 
+  // 固定录音（cloud://）：先 downloadFile 落成本地文件再播，命中缓存则瞬时出声。
+  // 下载失败就退回 TTS —— 录音是「更好」，不是「唯一」。
+  if (isCloud(src.url)) {
+    const myToken = token;
+    if (h.onLoading) h.onLoading();
+    cache.resolve(src.url).then((local) => {
+      if (myToken !== token) return; // 期间已 stop / 换题，本次结果作废
+      if (local) {
+        playUrl(local, h, { fallback: src.tts || '' });
+        return;
+      }
+      if (src.tts) {
+        playUrl(src.tts, h, {});
+        return;
+      }
+      if (h.onError) h.onError(mapError('cloud'), 'cloud');
+      simulate(h);
+    });
+    return { mode: 'cloud', url: src.url, local: !!cache.lookup(src.url) };
+  }
+
   // 命中本地缓存就直接播本地文件（瞬时）；没命中先播网络地址（边下边放），
   // 同时在后台把文件存下来，下次再听就不用走网络了 —— 首次播放不会因此变慢。
   const local = cache.lookup(src.url);
@@ -404,12 +431,9 @@ function playQueue() {
     playQueue();
     return;
   }
-  // 与单段播放一致：命中缓存播本地，否则边下边放并后台缓存
-  const local = cache.lookup(url);
-  if (!local) cache.preload(url);
   // 高亮「第 N 句」：把回调放在播放前，避免加载期间进度条不动
   if (q.handlers.onLine) q.handlers.onLine(idx);
-  playUrl(local || url, {
+  const handlers = {
     onStart: () => {
       if (q.started) return;
       q.started = true;
@@ -417,7 +441,30 @@ function playQueue() {
     },
     onEnd: () => playQueue(),
     onError: (msg, code) => failQueue(msg, code)
-  }, { fallback: local ? url : '', rate: q.rate });
+  };
+
+  // 固定录音（cloud://）：先落成本地文件再播；取不到时该句退回 TTS（对话题没有明文，交给整段兜底）
+  if (isCloud(url)) {
+    const ttsUrl = resolveUrl({ text: item.text }, undefined, 'sentence', item.per);
+    cache.resolve(url).then((local) => {
+      if (queue !== q) return;
+      if (local) {
+        playUrl(local, handlers, { fallback: ttsUrl || '', rate: q.rate });
+        return;
+      }
+      if (ttsUrl) {
+        playUrl(ttsUrl, handlers, { rate: q.rate });
+        return;
+      }
+      failQueue(mapError('cloud'), 'cloud');
+    });
+    return;
+  }
+
+  // 与单段播放一致：命中缓存播本地，否则边下边放并后台缓存
+  const local = cache.lookup(url);
+  if (!local) cache.preload(url);
+  playUrl(local || url, handlers, { fallback: local ? url : '', rate: q.rate });
 }
 
 /** 某一段彻底失败：用整段录音重播一次，仍失败才报错 */

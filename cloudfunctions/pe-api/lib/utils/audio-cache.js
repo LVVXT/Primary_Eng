@@ -38,9 +38,14 @@ function fsApi() {
   }
 }
 
-/** 只缓存 http(s) 音频；cloud:// 走云存储下载，交给调用方直连 */
+/** 可缓存音源：http(s) 直接下载；cloud:// 走云存储 downloadFile（v1.9.8 固定录音） */
 function cacheable(url) {
-  return /^https?:\/\//i.test(String(url || ''));
+  const u = String(url || '');
+  return /^https?:\/\//i.test(u) || u.indexOf('cloud://') === 0;
+}
+
+function isCloud(url) {
+  return String(url || '').indexOf('cloud://') === 0;
 }
 
 function loadIndex() {
@@ -156,8 +161,49 @@ function resolve(url) {
   const hit = lookup(url);
   if (hit) return Promise.resolve(hit);
   const api = wxApi();
-  if (!api || typeof api.downloadFile !== 'function') return Promise.resolve('');
   if (inflight[url]) return inflight[url];
+
+  // 云存储：wx.cloud.downloadFile 走的是云开发通道，不需要「downloadFile 合法域名」，
+  // 拿到 tempFilePath 后同样落成本地文件，后续复用缓存
+  if (isCloud(url)) {
+    if (!api || !api.cloud || typeof api.cloud.downloadFile !== 'function') return Promise.resolve('');
+    const cloudTask = new Promise((resolveUrl) => {
+      let settled = false;
+      const finish = (v) => {
+        if (settled) return;
+        settled = true;
+        resolveUrl(v);
+      };
+      const timer = setTimeout(() => finish(''), TIMEOUT);
+      try {
+        api.cloud.downloadFile({
+          fileID: url,
+          success: (res) => {
+            clearTimeout(timer);
+            if (!res || !res.tempFilePath) {
+              finish('');
+              return;
+            }
+            persist(url, res.tempFilePath).then(finish);
+          },
+          fail: () => {
+            clearTimeout(timer);
+            finish('');
+          }
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        finish('');
+      }
+    }).then((p) => {
+      delete inflight[url];
+      return p;
+    });
+    inflight[url] = cloudTask;
+    return cloudTask;
+  }
+
+  if (!api || typeof api.downloadFile !== 'function') return Promise.resolve('');
 
   const task = new Promise((resolveUrl) => {
     let settled = false;
