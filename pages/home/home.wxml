@@ -33,7 +33,7 @@
       <view class="btn btn--primary btn--sm load-fail__btn" hover-class="press" bindtap="retryLoad">重新加载</view>
     </view>
 
-    <view wx:else class="globe-wrap">
+    <view wx:else class="globe-wrap {{wordVisible ? 'is-masked' : ''}}">
       <canvas
         id="globe"
         type="2d"

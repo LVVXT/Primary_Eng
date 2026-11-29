@@ -137,6 +137,8 @@ Page({
         return;
       }
       this.setData({ wordVisible: true, wordData: res.data });
+      // 卡片打开期间暂停星云：避免 canvas 盖住卡片（见 home.wxss .is-masked）
+      if (this.globe) this.globe.stop();
     }).catch(() => {
       this.setData({ wordLoading: false });
       wx.showToast({ title: '单词加载失败，请检查网络后重试', icon: 'none' });
@@ -145,7 +147,10 @@ Page({
 
   /** 关闭单词卡（遮罩 / 关闭按钮 / 底部按钮都走这里） */
   closeWordCard() {
-    if (this.data.wordVisible) this.setData({ wordVisible: false });
+    if (!this.data.wordVisible) return;
+    this.setData({ wordVisible: false });
+    // 卡片关闭后恢复星云旋转
+    if (this.globe) this.globe.start();
   },
 
   onGlobeTouchStart(e) {

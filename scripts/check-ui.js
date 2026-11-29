@@ -640,6 +640,7 @@ function loadPage(rel, apiStub) {
   const homeJson = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.json'), 'utf8');
   const homeWxml = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.wxml'), 'utf8');
   const homeJs = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.js'), 'utf8');
+  const homeWxss = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.wxss'), 'utf8');
   const globeJs = fs.readFileSync(path.join(ROOT, 'utils', 'globe.js'), 'utf8');
   const cardWxml = fs.readFileSync(path.join(ROOT, 'components', 'word-card', 'word-card.wxml'), 'utf8');
 
@@ -649,6 +650,13 @@ function loadPage(rel, apiStub) {
     homeJs.indexOf('api.getWordDetail({ id })') > 0 && homeJs.indexOf('wordVisible: true') > 0);
   ok('关闭统一走 closeWordCard', homeJs.indexOf('closeWordCard()') > 0);
   ok('页面离屏时收起卡片', /onHide\(\)[\s\S]{0,160}wordVisible: false/.test(homeJs));
+  ok('卡片打开时藏起星云（canvas 层级高，会盖住卡片）',
+    homeWxml.indexOf('globe-wrap {{wordVisible ?') > 0
+    && homeWxss.indexOf('.globe-wrap.is-masked') > 0
+    && homeWxss.indexOf('visibility: hidden') > 0);
+  ok('卡片打开暂停星云、关闭后恢复',
+    /setData\(\{ wordVisible: true[\s\S]{0,220}this\.globe\.stop\(\)/.test(homeJs)
+    && /closeWordCard[\s\S]{0,200}this\.globe\.start\(\)/.test(homeJs));
   ok('卡片挂在首页并传自定义文案',
     homeWxml.indexOf('visible="{{wordVisible}}"') > 0
     && homeWxml.indexOf('bind:close="closeWordCard"') > 0

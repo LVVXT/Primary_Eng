@@ -78,6 +78,16 @@
   overflow: hidden;
 }
 
+/*
+ * 单词卡打开时把星云藏起来：type=2d 的 canvas 在部分基础库里仍走原生层级，
+ * sheet 的 z-index 拦不住它，会盖住卡片标题/音标。这里直接 visibility:hidden
+ * + pointer-events:none，既不显示也不响应，关掉卡片再恢复。
+ */
+.globe-wrap.is-masked {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* 画布高度由页面按实际区域算出后以 rpx 写入，不使用百分比 */
 .globe-canvas {
   width: 100%;
