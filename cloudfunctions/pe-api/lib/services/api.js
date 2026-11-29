@@ -282,7 +282,8 @@ function buildTrend(state, days) {
  * config.audioFixed=false 时返回空串，调用方自动回退 TTS。
  */
 function fixedAudio(name) {
-  if (appConfig.audioFixed === false) return '';
+  // 本地演示模式没有云存储通道（audio.js 依赖 wx.cloud.downloadFile），直接用 TTS
+  if (appConfig.audioFixed === false || appConfig.useCloud === false) return '';
   return audioMap.fileId(name);
 }
 
