@@ -20,6 +20,13 @@ function daysAgo(n, hour) {
   return d.getTime();
 }
 
+/** 上个月第 day 天 19 点（日历翻页用例要求「上个月也有学习记录」，与今天是几号无关） */
+function prevMonthDay(day, hour) {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth() - 1, day, hour == null ? 19 : hour, 5, 0, 0);
+  return d.getTime();
+}
+
 /** 近 7 天答题记录模板：[距今天数, 总题数, 正确数] */
 const DAILY_ANSWER = [
   [6, 5, 4],
@@ -154,7 +161,7 @@ function createSeed() {
   const answers = [];
   let seq = 0;
   const published = words.filter((w) => w.status === 1);
-  const pushDay = (offset, total, correct) => {
+  const pushDay = (offset, total, correct, base) => {
     for (let i = 0; i < total; i += 1) {
       const w = published[(offset * 3 + i * 5) % published.length];
       const type = (i % 3) + 1;
@@ -167,7 +174,7 @@ function createSeed() {
         wordId: w.id,
         type,
         isCorrect: i < correct ? 1 : 0,
-        time: daysAgo(offset, 19) + i * 40000,
+        time: (base || daysAgo(offset, 19)) + i * 40000,
         duration: 4 + (i % 7),
         source: 'seed'
       });
@@ -175,6 +182,9 @@ function createSeed() {
   };
   DAILY_ANSWER.forEach((day) => pushDay(day[0], day[1], day[2]));
   HISTORY_ANSWER.forEach((day) => pushDay(day[0], day[1], day[2]));
+  // 上个月固定三天有学习记录：日历翻到上个月要能看到学习日，
+  // 只靠「距今天数」的固定偏移会随日期漂移（月末跑测试时 25 天前仍是本月）→ 断言偶发失败
+  [3, 9, 16].forEach((day, i) => pushDay(60 + i, 4, 3, prevMonthDay(day)));
 
   // 今日训练方案（错题巩固）
   const candidates = wrongWords

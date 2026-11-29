@@ -11,8 +11,13 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-// PRD 为外部文档，不入库；默认在仓库 docs/PRD.md 查找，可用环境变量 PE_PRD 指定路径
-const PRD = process.env.PE_PRD || path.join(ROOT, 'docs', 'PRD.md');
+// PRD 为外部文档，不入库：依次尝试环境变量 PE_PRD → 仓库 docs/PRD.md → 桌面「小学英语」目录
+const PRD_CANDIDATES = [
+  process.env.PE_PRD,
+  path.join(ROOT, 'docs', 'PRD.md'),
+  path.join(process.env.USERPROFILE || '', 'Desktop', '小学英语', '小学英语词汇分级拓展系统-PRD.md')
+].filter(Boolean);
+const PRD = PRD_CANDIDATES.filter((p) => fs.existsSync(p))[0] || PRD_CANDIDATES[1];
 const README = path.join(ROOT, 'README.md');
 const DESIGN = path.join(ROOT, 'design.md');
 
@@ -93,6 +98,17 @@ ok('README 含对话录音说明', readme.indexOf('对话录音（v1.9.7）') >=
 ok('design.md 含对话录音规范', design.indexOf('5.14 对话录音规范') >= 0);
 ok('PRD 含对话录音差异与验收', prd.indexOf('D36') >= 0 && prd.indexOf('AC-62') >= 0 && prd.indexOf('AC-64') >= 0);
 ok('对话录音组件存在', fs.existsSync(path.join(ROOT, 'components', 'dialog-audio', 'dialog-audio.js')) && fs.existsSync(path.join(ROOT, 'utils', 'tts.js')));
+ok('README 含听力录音清单说明', readme.indexOf('### 7.5 听力录音清单') >= 0 && readme.indexOf('record-listen.js') >= 0);
+ok('录音清单与题库一致（90 题 / 126 段，文件齐全）', (() => {
+  const dir = path.join(ROOT, 'docs', 'audio');
+  const man = path.join(ROOT, 'docs', 'audio-manifest.md');
+  if (!fs.existsSync(dir) || !fs.existsSync(man)) return false;
+  const files = fs.readdirSync(dir).filter((f) => /\.mp3$/.test(f));
+  if (files.length !== 126) return false;
+  const ids = new Set(files.map((f) => f.replace(/(-all|-\d+)?\.mp3$/, '')));
+  const allBig = files.every((f) => fs.statSync(path.join(dir, f)).size >= 1500);
+  return ids.size === 90 && allBig && fs.readFileSync(man, 'utf8').indexOf('录音段数 | 126') >= 0;
+})());
 ok('README 含听力语音增强说明', readme.indexOf('发音与听力语音（v1.9.4）') >= 0 && readme.indexOf('speakLines') >= 0);
 ok('design.md 含听力语音规范', design.indexOf('5.12 听力语音规范') >= 0);
 ok('PRD 含语音体验与验收', prd.indexOf('AC-57') >= 0 && prd.indexOf('AC-59') >= 0 && prd.indexOf('对话分角色') >= 0);

@@ -89,7 +89,8 @@ PRD 六大模块 18 个功能点全部落地，优先级沿用 PRD 3.1 定义（
 ├── components/                        # ⑤ 通用组件
 │   ├── nav-bar / tab-bar / icon       # 自定义导航、角色化 tab、CSS 线性图标
 │   ├── ring / trend-chart             # 环形正确率（CSS）、7 天柱状趋势（CSS）
-│   └── sheet                          # 底部弹层
+│   ├── sheet                          # 底部弹层
+│   └── dialog-audio                   # 对话录音卡（逐句播放 / 暂停 / 变速 / 答后中英对照）
 ├── scripts/                           # ⑥ 校验 / 同步脚本
 │   ├── verify.js                      # 结构静态校验
 │   ├── check.js                       # 业务回归（62 项）
@@ -101,6 +102,8 @@ PRD 六大模块 18 个功能点全部落地，优先级沿用 PRD 3.1 定义（
 │   ├── check-fast.js                  # 点击即响应：答案指纹、本地判题一致性、页面仿真（38 项）
 │   ├── check-ui.js                    # 弹层互斥、题库筛选、对话录音卡（64 项）
 │   ├── check-avatar.js                # 头像：两种状态渲染、协议校验、落库（46 项）
+│   ├── record-listen.js               # 听力录音任务：按播放粒度录 mp3 + 校验 + 出清单（126 段）
+│   ├── check-audio-playable.js        # 录音可播校验：无头 Edge 真实解码 126 段并回写时长
 │   └── sync-cloud.js                  # 把业务代码同步进云函数
 └── pages/                             # ⑦ 15 个页面（含注册、学习日历）
 ```
@@ -523,6 +526,39 @@ node scripts/check-auth.js
 - 原文对照由 `question.js#dialogScript`（英文）与 `#splitDialogCn`（按 A/B 拆中文）生成，随 `answerDetail` 在答后回传。
 
 自检：`check-audio.js` 72 项（含暂停/继续/定位/变速/`startAt`）、`check-listen.js` 80 项（含「不下发明文」「逐句中文完整」「答对才回传」）、`check-ui.js` 64 项（对话卡事件与答题面板接线）。
+
+### 7.5 听力录音清单（2026-11-29）
+
+**为什么要有**：听力题的音源是运行时 TTS 现拼的地址，验收时没法「打开听一遍」。`scripts/record-listen.js` 把 90 道题按**实际播放粒度**一次性录成 mp3 落盘，并逐段校验内容与文件完整性，产出一份可逐行核对的清单。
+
+| 题型 | 播放粒度 | 段数 |
+| --- | --- | --- |
+| 听音选词 / 听音选义 / 辨音（`kind=word`，47 题） | 一题一段，有道单词音源 | 47 |
+| 听句选词 / 听句选数字（`kind=sentence`，28 题） | 一题一段，百度整句音源 | 28 |
+| 听对话选信息（15 题） | 逐句分段（A 女声 `per=0` / B 男声 `per=1`） | 36 |
+| 听对话选信息（同上） | 整段兜底（某句加载失败时重播） | 15 |
+| **合计** | | **126** |
+
+**校验口径**（每段都过一遍，任一不满足即记失败）：
+
+1. HTTP 200、`content-type` 含 `audio`、体积 ≥ 1.5KB；
+2. MP3 帧头可解析：帧数 ≥ 5、时长 ≥ 0.35s、尾帧完整（不是下载到一半的截断文件）、帧间无大量杂质；
+3. 时长与文本长度匹配（英文词数 ÷ 时长 落在 0.6～6.0 词/秒，超出记「语速异常」警告）;
+4. 内容一致性：对话题逐句文本拼起来 == `script` 去掉 `A:` / `B:` 后的原文，中文句数 == 英文句数，说话人序列以 A 开头且 A/B 交替；
+5. 音色正确：A 段地址带 `&per=0`、B 段带 `&per=1`。
+
+**结果（2026-11-29 实跑）**：126 段全部通过，0 失败 0 警告，总时长 370.4 秒、总体积 1.41 MB，落在 `docs/audio/`；清单见 `docs/audio-manifest.md`（可读版）与 `docs/audio-manifest.csv`（含文本、中文、参考答案、时长、帧数、状态，Excel 可直接打开）。
+
+**能播验证**：上面的帧结构校验只证明「文件完整」，不等于真能出声。`scripts/check-audio-playable.js` 起一个本地 HTTP 服务，让无头 Edge 用 `<audio>` 逐个解码（走系统 MP3 解码器），读 `loadedmetadata` 的真实时长：**126/126 解码成功**，解码总时长 370.4 秒，与清单逐段比对最大偏差 9.7%（短词 L019 `autumn`）。清单里的时长已改用解码值，帧估算只作兜底（两者差 >15% 会记警告）。
+
+```bash
+node scripts/record-listen.js            # 全量重录 + 校验（会覆盖 docs/audio）
+node scripts/record-listen.js --only dialog   # 只录某类题型
+node scripts/record-listen.js --check    # 不联网，只校验本地文件并刷新清单
+node scripts/check-audio-playable.js     # 用无头 Edge 真实解码，确认 126 段都能播（需本机有 Edge）
+```
+
+> `docs/` 已在 `project.config.json` 的 `packOptions.ignore` 里，音频不会打进小程序包（避免占 2MB 主包额度）；线上播放仍是实时 TTS，这批文件用于验收、比对与断网兜底。
 
 ---
 
