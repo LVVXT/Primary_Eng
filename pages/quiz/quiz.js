@@ -22,6 +22,8 @@ Page({
     banner: '',
     cardVisible: false,
     cardWord: null,
+    // 中→英 / 英→中：单词发音状态（idle / loading / playing），驱动单词旁小喇叭
+    wordAudio: 'idle',
     loading: true,
     errorMsg: '',
     errorHint: '网络波动时可以直接重试，题库不足请联系老师'
@@ -45,6 +47,7 @@ Page({
   onUnload() {
     this._destroyed = true;
     this.clearTimers();
+    audio.stop();
   },
 
   clearTimers() {
@@ -52,6 +55,10 @@ Page({
     if (this.unlockTimer) clearTimeout(this.unlockTimer);
     if (this.cardTimer) clearTimeout(this.cardTimer);
     if (this.bannerTimer) clearTimeout(this.bannerTimer);
+    if (this.autoAudioTimer) {
+      clearTimeout(this.autoAudioTimer);
+      this.autoAudioTimer = null;
+    }
   },
 
   start(level) {
@@ -119,8 +126,65 @@ Page({
           if (this.bannerTimer) clearTimeout(this.bannerTimer);
           this.bannerTimer = setTimeout(() => this.setData({ banner: '' }), 1800);
         }
+        // 换题一律先停掉上一题的发音（拼写 / 听音题也要停，否则尾音会串进新题），
+        // 再按题型决定要不要自动播一遍
+        this.stopWordAudio();
+        this.autoPlayWord();
       }
     );
+  },
+
+  /**
+   * 进题自动播放单词发音（只对 type 1 中→英、type 4 英→中）
+   *
+   * 三个约束：
+   *   1. 同一题只自动播一次（按题号记），答完重渲染不会又响一遍；
+   *   2. 切题立刻停掉上一条，再延迟一小会儿播新的，避免和入场动画 / 上一题抢音频焦点；
+   *   3. 页面隐藏、离开、结算时取消延迟任务，不会在后台突然出声。
+   */
+  autoPlayWord() {
+    const q = this.data.q;
+    if (!q || (q.type !== 1 && q.type !== 4)) return;
+    if (this._hidden || this._destroyed) return;
+    if (this._autoAudioKey === q.id) return;
+    this._autoAudioKey = q.id;
+
+    this.stopWordAudio();
+    if (this.autoAudioTimer) clearTimeout(this.autoAudioTimer);
+    this.autoAudioTimer = setTimeout(() => {
+      this.autoAudioTimer = null;
+      const cur = this.data.q;
+      if (!cur || cur.id !== q.id || this._hidden || this._destroyed) return;
+      this.playWordAudio(true);
+    }, 240);
+  },
+
+  /**
+   * 播单词发音
+   * @param {boolean} auto 自动播放：失败不弹提示，避免每道题都打扰
+   */
+  playWordAudio(auto) {
+    const q = this.data.q;
+    if (!q) return;
+    this.setData({ wordAudio: 'loading' });
+    audio.speak({ audio: q.audio, word: q.word }, {
+      onStart: () => this.setData({ wordAudio: 'playing' }),
+      onEnd: () => this.setData({ wordAudio: 'idle' }),
+      onError: (msg, code) => {
+        this.setData({ wordAudio: 'idle' });
+        if (auto) return;
+        wx.showToast({
+          title: code === 'empty' ? '暂未接入发音，已模拟播放' : msg + '，请检查网络后重试',
+          icon: 'none'
+        });
+      }
+    });
+  },
+
+  /** 停止单词发音并复位按钮状态（切题 / 离开页面都调用） */
+  stopWordAudio() {
+    audio.stop();
+    if (this.data.wordAudio !== 'idle') this.setData({ wordAudio: 'idle' });
   },
 
   onAnswer(e) {
@@ -367,6 +431,11 @@ Page({
   onAudio() {
     const q = this.data.q;
     if (!q) return;
+    // 中→英 / 英→中：手动点单词旁的喇叭重听，自动播放失败也不拦
+    if (q.type === 1 || q.type === 4) {
+      this.playWordAudio(false);
+      return;
+    }
     const payload = q.type === 3
       ? { text: q.audioText, kind: q.listenKind === 'sentence' ? 'sentence' : 'word' }
       : { audio: q.audio, word: q.word };
@@ -381,7 +450,16 @@ Page({
   },
 
   onHide() {
-    audio.stop();
+    this._hidden = true;
+    if (this.autoAudioTimer) {
+      clearTimeout(this.autoAudioTimer);
+      this.autoAudioTimer = null;
+    }
+    this.stopWordAudio();
+  },
+
+  onShow() {
+    this._hidden = false;
   },
 
   onBack() {

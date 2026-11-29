@@ -1,9 +1,32 @@
 <view class="panel">
-  <view class="stem">{{question.stem}}</view>
+  <!-- 中→英：题干里带中文词，喇叭就放在题干右侧（v1.9.9 进题自动播一遍） -->
+  <view wx:if="{{question.type === 1}}" class="stem-row">
+    <view class="stem stem--inline">{{question.stem}}</view>
+    <view
+      class="wordplay {{audioState === 'playing' ? 'is-playing' : ''}} {{audioState === 'loading' ? 'is-loading' : ''}}"
+      hover-class="press"
+      catchtap="playAudio"
+    >
+      <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
+      <w-icon wx:else name="audio" size="30" color="#1F61FE" />
+    </view>
+  </view>
+  <view wx:else class="stem">{{question.stem}}</view>
 
+  <!-- 英→中：大号英文单词旁给喇叭 -->
   <view wx:if="{{question.type === 4}}" class="prompt">
-    <text class="prompt__word">{{question.word}}</text>
-    <text class="prompt__ph">{{question.phonetic}}</text>
+    <view class="prompt__main">
+      <text class="prompt__word">{{question.word}}</text>
+      <text class="prompt__ph">{{question.phonetic}}</text>
+    </view>
+    <view
+      class="wordplay {{audioState === 'playing' ? 'is-playing' : ''}} {{audioState === 'loading' ? 'is-loading' : ''}}"
+      hover-class="press"
+      catchtap="playAudio"
+    >
+      <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
+      <w-icon wx:else name="audio" size="30" color="#1F61FE" />
+    </view>
   </view>
 
   <view wx:if="{{question.type === 3}}" class="listen">

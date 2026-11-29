@@ -48,6 +48,7 @@
           question="{{q}}"
           result="{{result}}"
           locked="{{locked}}"
+          audio-state="{{wordAudio}}"
           bind:answer="onAnswer"
           bind:playaudio="onAudio"
         />

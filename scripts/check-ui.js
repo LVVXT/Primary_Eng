@@ -411,6 +411,99 @@ function loadPage(rel, apiStub) {
   ok('逐句行是块级 flex（不会挤成一行）', bankWxss.indexOf('.dlg-line {') > 0
     && /\.dlg-line\s*\{[\s\S]*?display:\s*flex/.test(bankWxss));
 
+  console.log('\n【G 分级测试单词发音】');
+  const quizJs = fs.readFileSync(path.join(ROOT, 'pages', 'quiz', 'quiz.js'), 'utf8');
+  const quizWxml = fs.readFileSync(path.join(ROOT, 'pages', 'quiz', 'quiz.wxml'), 'utf8');
+  const quizPanelWxml = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxml'), 'utf8');
+  const quizPanelWxss = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxss'), 'utf8');
+
+  ok('页面把单词发音状态传给答题面板', quizWxml.indexOf('audio-state="{{wordAudio}}"') > 0);
+  ok('只对中→英 / 英→中自动播', quizJs.indexOf('q.type !== 1 && q.type !== 4') > 0);
+  ok('同一题只自动播一次（按题号去重）', quizJs.indexOf('this._autoAudioKey === q.id') > 0);
+  ok('切题前先停上一条音频', quizJs.indexOf('this.stopWordAudio();') > 0
+    && quizJs.indexOf('autoPlayWord()') > 0);
+  ok('离开页面会取消延迟播放任务', quizJs.indexOf('clearTimeout(this.autoAudioTimer)') > 0
+    && quizJs.indexOf('onShow() {') > 0);
+  ok('两种题型都在单词旁给喇叭（catchtap 不冒泡到选项）',
+    quizPanelWxml.split('catchtap="playAudio"').length - 1 >= 2);
+  ok('中→英的喇叭与题干同一行', quizPanelWxml.indexOf('class="stem-row"') > 0
+    && quizPanelWxss.indexOf('.stem--inline') > 0);
+  ok('英→中的喇叭与单词同一行', quizPanelWxml.indexOf('class="prompt__main"') > 0
+    && /\.prompt\s*\{[\s\S]*?flex-direction:\s*row/.test(quizPanelWxss));
+  ok('喇叭有加载 / 播放两种状态', quizPanelWxss.indexOf('.wordplay.is-playing') > 0
+    && quizPanelWxss.indexOf('.wordplay__spin') > 0);
+
+  // 行为：真实跑 quiz 页的 autoPlayWord / onHide，验证「切题停上条」「同题不重复」
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const quizPage = loadPage('pages/quiz/quiz.js', {});
+  const fake = {
+    src: '',
+    playCount: 0,
+    stopCount: 0,
+    pauseCount: 0,
+    playbackRate: 1,
+    obeyMuteSwitch: true,
+    play() { this.playCount += 1; },
+    pause() { this.pauseCount += 1; },
+    stop() { this.stopCount += 1; },
+    seek() {},
+    destroy() {},
+    onPlay(fn) { this._play = fn; },
+    onEnded(fn) { this._ended = fn; },
+    onStop(fn) { this._stop = fn; },
+    onError(fn) { this._error = fn; },
+    emit(name) { if (this['_' + name]) this['_' + name](); }
+  };
+  global.wx.createInnerAudioContext = () => fake;
+  const audioMod = require(path.join(ROOT, 'utils', 'audio.js'));
+  audioMod.destroy();
+
+  quizPage.data.q = { id: 'Q1', type: 1, word: 'apple', phonetic: '', audio: '' };
+  quizPage.autoPlayWord();
+  await sleep(340);
+  eq('进题自动播一遍', fake.playCount, 1);
+  ok('播的是本题单词', fake.src.indexOf('apple') >= 0, fake.src);
+  fake.emit('play');
+  eq('播放中状态回写', quizPage.data.wordAudio, 'playing');
+  fake.emit('ended');
+  eq('播完回到 idle', quizPage.data.wordAudio, 'idle');
+
+  quizPage.autoPlayWord();
+  await sleep(340);
+  eq('同一题重渲染不重复播', fake.playCount, 1);
+
+  quizPage.data.q = { id: 'Q2', type: 4, word: 'banana', phonetic: '', audio: '' };
+  const stopBefore = fake.stopCount;
+  quizPage.autoPlayWord();
+  eq('切题立即停掉上一条音频', fake.stopCount, stopBefore + 1);
+  await sleep(340);
+  eq('新题自动播新单词', fake.playCount, 2);
+  ok('音源换成新单词', fake.src.indexOf('banana') >= 0, fake.src);
+  fake.emit('ended');
+
+  const afterType4 = fake.playCount;
+  const stopBeforeSpell = fake.stopCount;
+  quizPage.data.q = { id: 'Q3', type: 2, word: 'cat', phonetic: '', audio: '' };
+  quizPage.autoPlayWord();
+  await sleep(340);
+  eq('拼写题不自动播', fake.playCount, afterType4);
+  // 页面 render 会先 stopWordAudio，这里模拟同样的顺序
+  quizPage.stopWordAudio();
+  eq('切到拼写题会停掉上一条发音', fake.stopCount > stopBeforeSpell, true);
+  eq('停掉后按钮状态复位', quizPage.data.wordAudio, 'idle');
+  quizPage.data.q = { id: 'Q4', type: 3, word: '', phonetic: '', audio: '', audioText: 'hello' };
+  quizPage.autoPlayWord();
+  await sleep(340);
+  eq('听音题不自动播（交给大喇叭 / 对话卡）', fake.playCount, afterType4);
+
+  quizPage.data.q = { id: 'Q5', type: 1, word: 'dog', phonetic: '', audio: '' };
+  const beforeHide = fake.playCount;
+  quizPage.autoPlayWord();
+  quizPage.onHide();
+  await sleep(340);
+  eq('页面隐藏后不补播', fake.playCount, beforeHide);
+  audioMod.destroy();
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

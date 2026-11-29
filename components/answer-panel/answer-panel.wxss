@@ -8,10 +8,72 @@
 
 .prompt {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  padding: 24rpx 0 32rpx;
+}
+
+.prompt__main {
+  display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6rpx;
-  padding: 24rpx 0 32rpx;
+  min-width: 0;
+}
+
+/* 左侧留出与喇叭等宽的占位，单词视觉上仍然居中 */
+.prompt::before {
+  content: '';
+  width: 72rpx;
+  height: 1rpx;
+  flex-shrink: 0;
+}
+
+/* 中→英：题干与喇叭同一行，题干可换行，喇叭固定不缩 */
+.stem-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 8rpx 0 32rpx;
+}
+
+.stem--inline {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* 单词旁的小喇叭：与整句播放键同色系，但只做「重听一次」 */
+.wordplay {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(31, 97, 254, 0.08);
+  border: 1rpx solid var(--c-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wordplay.is-playing {
+  animation: wordPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes wordPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(31, 97, 254, 0.16); }
+  50% { box-shadow: 0 0 0 10rpx rgba(31, 97, 254, 0.10); }
+}
+
+.wordplay__spin {
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(31, 97, 254, 0.22);
+  border-top-color: var(--c-primary);
+  animation: listenSpin 720ms linear infinite;
 }
 
 .prompt__word {
