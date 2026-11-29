@@ -71,7 +71,7 @@ Page({
         });
         return;
       }
-      this.setup(res.data.sessionId, res.data.questions, null);
+      this.setup(res.data.sessionId, res.data.questions, null, res.data.note);
     });
   },
 
@@ -92,12 +92,13 @@ Page({
     });
   },
 
-  setup(sessionId, questions, summary) {
+  setup(sessionId, questions, summary, note) {
     this.sessionId = sessionId;
     this.flow = flowUtil.createFlow(questions);
     if (summary) this.flow.restore(summary);
     this.setData({ loading: false, sessionId });
-    this.render();
+    // note 只在「本级词量不足、按就近级别补足」时出现，进页面先用横幅说明一次
+    this.render(note || '');
   },
 
   render(banner) {

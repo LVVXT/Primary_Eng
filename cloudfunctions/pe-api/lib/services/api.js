@@ -898,17 +898,44 @@ function quizStart(payload) {
     // 分级测试只测当前级别（PRD 6.4：按学生当前级别抽题）
     const level = Math.min(asked, studentLevel(state));
     const count = Number(payload && payload.count) || state.rules.quizCount;
-    const pool = published(state).filter((w) => w.level === level);
-    if (pool.length < count) throw bizError(1002, '题库不足，请联系老师');
+    const all = published(state);
+    if (!all.length) throw bizError(1002, '题库不足，请联系老师');
 
-    const unmastered = pool.filter((w) => (state.wordStates[w.id] || {}).state !== 3);
-    const mastered = pool.filter((w) => (state.wordStates[w.id] || {}).state === 3);
-    const picked = unmastered.concat(mastered).slice(0, count);
+    // 本级优先：未掌握的排前面，已掌握的兜底
+    const order = (list) => list
+      .filter((w) => (state.wordStates[w.id] || {}).state !== 3)
+      .concat(list.filter((w) => (state.wordStates[w.id] || {}).state === 3));
+
+    const same = all.filter((w) => w.level === level);
+    let picked = [];
+    let note = '';
+    let poolCount = same.length;
+
+    if (same.length >= count) {
+      picked = order(same).slice(0, count);
+    } else {
+      // 本级词量不足时不直接报错：按级别由近到远补足（同级仍排最前）。
+      // 线上老库曾只灌了 7 个种子词，学生恰好停在小词量级别时整条测试都进不去。
+      if (all.length < count) throw bizError(1002, '题库不足，请联系老师');
+      const others = all
+        .filter((w) => w.level !== level)
+        .sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) || a.level - b.level);
+      picked = order(same).concat(order(others)).slice(0, count);
+      note = '本级只有 ' + poolCount + ' 个词，已按就近级别补足';
+    }
+
     const questions = question.buildSet(picked, count);
     if (!questions.length) throw bizError(1002, '题库不足，请联系老师');
     const session = startSession(state, 'quiz', level, questions, { level });
     store.save();
-    return { sessionId: session.id, total: questions.length, level, questions: stripQuestions(questions) };
+    return {
+      sessionId: session.id,
+      total: questions.length,
+      level,
+      note,
+      poolCount,
+      questions: stripQuestions(questions)
+    };
   });
 }
 

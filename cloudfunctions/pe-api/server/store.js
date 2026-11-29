@@ -15,6 +15,7 @@
  */
 
 const { createSeed } = require('../mock/seed');
+const seedWords = require('../mock/words').WORDS;
 const repo = require('./repo');
 const users = require('./users');
 
@@ -60,7 +61,42 @@ async function load(db) {
   source = res.source;
   console.log('[store] 数据来源 ' + source + '，已加载 ' + Object.keys(rowsAll).length + ' 个集合');
   await repairConfig();
+  try {
+    await repairSeedWords();
+  } catch (e) {
+    // 自愈失败只记日志，绝不能让登录 / 首页跟着挂
+    console.log('[store] 种子词自愈失败：' + ((e && e.message) || e));
+  }
   return rowsAll;
+}
+
+/**
+ * 历史数据自愈：补齐「代码里有、库里没有」的种子词。
+ *
+ * 为什么需要：repo.init 只在**所有表都空**时灌种子。早期版本 mock/words 只有 7 个词，
+ * 线上库就是那时候建的；后来词库扩到 78 个，新增的词永远不会进库 ——
+ * 表现就是「教师这边题库很全，学生那边分级测试提示题库不足」。
+ *
+ * 只按 WordID 增量插入缺失的种子词，不动教师自建 / 导入的词，也不删任何行；
+ * 已存在时只是一次内存比对，开销可以忽略。
+ */
+async function repairSeedWords() {
+  if (!database || !rowsAll) return 0;
+  const rowsInDb = rowsAll.WORD || [];
+  const haveId = new Set(rowsInDb.map((r) => r.WordID || r._id));
+  // WORD 表有 Word 唯一索引：同词形的教师导入词已经占位，不能再插一条种子词，
+  // 否则整个批量写入会被唯一键冲突打回（这正是第一次自愈失败的原因）
+  const haveWord = new Set(rowsInDb.map((r) => String(r.Word || '').toLowerCase()));
+  const missing = seedWords.filter((w) => !haveId.has(w.id) && !haveWord.has(String(w.word).toLowerCase()));
+  if (!missing.length) return 0;
+
+  const rows = repo.toRows({ words: missing }).WORD || [];
+  if (!rows.length) return 0;
+  const res = await repo.writeRowsSafe(database, 'WORD', rows);
+  if (res.ok) rowsAll.WORD = rowsInDb.concat(rows.slice(0, res.ok));
+  console.log('[store] 补齐种子词 ' + res.ok + '/' + rows.length +
+    '（库中原有 ' + haveId.size + ' 个，同词形跳过 ' + (missing.length - rows.length) + '，失败 ' + res.failed.length + '）');
+  return res.ok;
 }
 
 /**

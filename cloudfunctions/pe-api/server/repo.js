@@ -800,15 +800,44 @@ async function writeDiff(db, baseline, next, opts) {
   await Promise.all(names.map((name) => task(name)));
 }
 
+/**
+ * 批量 upsert 单表（种子 / 迁移 / 数据自愈用）
+ *
+ * 必须并发：串行写 70 多行会撞上云函数超时，写一半就断，
+ * 表现为「自愈每次只补进去十几条」。
+ */
+async function writeRows(db, name, rows) {
+  const list = rows || [];
+  if (!list.length) return 0;
+  await pool(list, 8, (row) => upsert(db, name, row));
+  return list.length;
+}
+
+/**
+ * 批量写入但逐行容错：某一行违反唯一索引 / 校验失败时跳过它，继续写其余的。
+ * 用于数据自愈 —— 自愈本身绝不能把业务请求打挂。
+ * @returns {{ok:number, failed:Array<{row:object, error:string}>}}
+ */
+async function writeRowsSafe(db, name, rows) {
+  const list = rows || [];
+  const failed = [];
+  let ok = 0;
+  await pool(list, 8, async (row) => {
+    try {
+      await upsert(db, name, row);
+      ok += 1;
+    } catch (e) {
+      failed.push({ row, error: (e && e.message) || String(e) });
+    }
+  });
+  return { ok, failed };
+}
+
 /** 写全量（种子 / 迁移用） */
 async function writeAll(db, rows) {
   const names = Object.keys(rows);
   for (let i = 0; i < names.length; i += 1) {
-    const name = names[i];
-    const list = rows[name] || [];
-    for (let j = 0; j < list.length; j += 1) {
-      await upsert(db, name, list[j]);
-    }
+    await writeRows(db, names[i], rows[names[i]]);
   }
 }
 
@@ -927,6 +956,8 @@ module.exports = {
   classTrend,
   dataOwnerId,
   writeDiff,
+  writeRows,
+  writeRowsSafe,
   writeAll,
   clearAll,
   init,

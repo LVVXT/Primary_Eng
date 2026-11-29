@@ -303,12 +303,58 @@ async function testCalendar() {
   eq('未来月份被夹回当前月', future.data.month, d.month);
 }
 
+
+/**
+ * 本级词量不足时的兜底（v1.9.10）
+ *
+ * 线上老库只有 7 个种子词，学生停在 L3 时整条分级测试都进不去。
+ * 规则：本级够 10 个就只用本级；不够则按级别由近到远补足，并返回 note 说明。
+ */
+async function testQuizFallback() {
+  console.log('\n【D2】本级词量不足时的就近补足');
+  const st = store.get();
+  const backup = st.words.map((w) => ({ id: w.id, level: w.level }));
+
+  // 先确认正常情况：L3 够 10 个词时不应出现提示
+  const l3 = new Set((await api.listWords({ level: 3, size: 50 })).data.list.map((w) => w.id));
+  const normal = await api.quizStart({ level: 3, count: 10 });
+  eq('本级词够时正常组卷', normal.code, 0);
+  ok('本级词够时没有「补足」提示', !normal.data.note, String(normal.data.note || ''));
+  eq('本级词够时 poolCount 就是本级词量', normal.data.poolCount, l3.size);
+  ok('题目全部来自本级', normal.data.questions.every((q) => l3.has(q.wordId)));
+
+  // 把所有 L3 的词挪到 L5，模拟「老库里本级只有零星几个词」
+  st.words.forEach((w) => {
+    if (w.level === 3) w.level = 5;
+  });
+  const sparse = await api.quizStart({ level: 3, count: 10 });
+  eq('本级不足时仍然能开始测试', sparse.code, 0);
+  ok('返回补足说明', /就近级别/.test(sparse.data.note || ''), String(sparse.data.note || ''));
+  eq('说明里写明本级词数', sparse.data.poolCount, 0);
+  eq('题量仍按 10 个词组卷', sparse.data.questions.length, 30);
+  eq('补足后仍是 10 个不重复的词', new Set(sparse.data.questions.map((q) => q.wordId)).size, 10);
+  ok('补足后的题不属于本级（本级已空）',
+    sparse.data.questions.every((q) => !l3.has(q.wordId)));
+
+  // 全部词都清空才允许报「题库不足」
+  backup.forEach((b) => {
+    const w = st.words.filter((x) => x.id === b.id)[0];
+    if (w) w.level = b.level;
+  });
+  const saved = st.words.slice();
+  st.words = [];
+  const empty = await api.quizStart({ level: 3, count: 10 });
+  eq('一个词都没有才报题库不足', empty.code, 1002);
+  st.words = saved;
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
   await testList();
   await testQuizFlow();
+  await testQuizFallback();
   await testUnmaster();
   await testFallback();
   await testCalendar();
