@@ -378,6 +378,39 @@ function loadPage(rel, apiStub) {
       && trainWxml.indexOf('line-index="{{lineIndex}}"') > 0);
   ok('提供了暂停图标', fs.readFileSync(path.join(ROOT, 'components', 'icon', 'icon.wxss'), 'utf8').indexOf('.ic--pause') > 0);
 
+  console.log('\n【F 教师题库试听】');
+  const bankJs = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.js'), 'utf8');
+  const bankWxml = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxml'), 'utf8');
+  const bankWxss = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxss'), 'utf8');
+  const apiSrc = fs.readFileSync(path.join(ROOT, 'services', 'api.js'), 'utf8');
+
+  ok('题库条目带整段音源与逐句音源', apiSrc.indexOf('function listenItemAudio(item)') > 0
+    && apiSrc.indexOf('}, listenItemAudio(item))') > 0);
+  ok('题库音源走固定录音（fixedAudio），不是每次现拼 TTS',
+    apiSrc.indexOf("fixedAudio(isDialog ? item.id + '-all.mp3' : item.id + '.mp3')") > 0);
+  ok('对话题逐句音源按句序号取 fileID',
+    apiSrc.indexOf("fixedAudio(item.id + '-' + (i + 1) + '.mp3')") > 0);
+  ok('试听对话题走 speakLines（A/B 分音色、可定位）',
+    bankJs.indexOf('audio.speakLines(item.lines') > 0 && bankJs.indexOf('fallbackSrc: item.audioSrc') > 0);
+  ok('非对话题用整段固定录音，TTS 仅作兜底',
+    bankJs.indexOf('audio: item.audioSrc ||') > 0 && bankJs.indexOf("kind: item.kind === 'sentence'") > 0);
+  ok('加载 / 播放 / 结束三态齐全', bankJs.indexOf('listenLoadingId: id') > 0
+    && bankJs.indexOf('listenPlaying: id') > 0 && bankJs.indexOf('listenPlaying: \'\', listenLoadingId: \'\', listenLine: -1') > 0);
+  ok('同一题再点即停、换页签/离开页面会停', bankJs.indexOf('this.stopListen();') > 0
+    && bankJs.indexOf('onUnload()') > 0);
+  ok('详情里点某一句从该句开始播', bankJs.indexOf('playListenLine(e)') > 0 && bankJs.indexOf('this._seq.seek(idx)') > 0);
+  ok('列表播放键有播放中 / 加载中两种视觉状态',
+    bankWxml.indexOf("listenPlaying === it.id ? 'is-on' : ''") > 0
+      && bankWxml.indexOf("listenLoadingId === it.id ? 'is-loading' : ''") > 0);
+  ok('播放中图标切成暂停、反色', bankWxml.indexOf("name=\"{{listenPlaying === it.id ? 'pause' : 'audio'}}\"") > 0);
+  ok('详情用逐句列表替代整段文本（对话题）', bankWxml.indexOf('bindtap="playListenLine"') > 0
+    && bankWxml.indexOf('listenDetail.lines.length') > 0);
+  ok('详情按钮文案区分整段对话 / 普通录音 / 停止', bankWxml.indexOf("'播放整段对话'") > 0
+    && bankWxml.indexOf("'停止播放'") > 0);
+  ok('样式覆盖播放中与当前句高亮', bankWxss.indexOf('.lq__play.is-on') > 0 && bankWxss.indexOf('.dlg-line.is-on') > 0);
+  ok('逐句行是块级 flex（不会挤成一行）', bankWxss.indexOf('.dlg-line {') > 0
+    && /\.dlg-line\s*\{[\s\S]*?display:\s*flex/.test(bankWxss));
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

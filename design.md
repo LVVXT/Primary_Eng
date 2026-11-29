@@ -537,6 +537,7 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 4. **兜底顺序固定**：固定录音 → 同句 TTS → 整段录音 → 整段 TTS → 报错重试。任何一层失败都不允许「静默无声」，必须走到提示。
 5. **缓存键就是 fileID**：`utils/audio-cache.js` 对 `cloud://` 与 `https://` 一视同仁（LRU 120 条），第二次播放同一句不再下载；`preloadQuestion` 因此对两种音源都能预热。
 6. **可整体回退**：`config.audioFixed=false` 立刻退回旧行为（全部走 TTS），用于线上录音域名/权限出问题时的应急。
+7. **题库试听必须复用同一套录音**：教师端听力题库的播放键、详情里的逐句试听，都取 `listListenBank` 返回的 `audioSrc` / `lines[].src`，不允许页面自己拼 TTS —— 否则「题库里听的和学生练的不是一个声音」。对话题在详情里拆成逐句（A 蓝 / B 绿），点某句即从该句播；学生视角不下发 `audioSrc` / `lines`，避免提前拿到台词。
 
 自检：`check-audio.js`【O】段 11 项专门验固定录音（按 fileID 下载、播本地文件、缓存不重复下载、下载失败退 TTS、对话逐句同样走云文件）；`check-listen.js` 的 src 断言同时接受 `https://` 与 `cloud://`；`check-docs.js` 断言映射文件与 126 段录音齐全。
 

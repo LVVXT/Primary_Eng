@@ -1658,6 +1658,27 @@ function listenFilters(payload) {
   };
 }
 
+/**
+ * 题库试听用的音源：固定录音 fileID（对话题额外给逐句）
+ *
+ * 教师端题库要能直接试听，不能只显示文本 —— 与听力专练同一套录音，
+ * 避免「题库里听的和学生练的不是一个声音」。映射缺失时给空串，页面退回 TTS。
+ */
+function listenItemAudio(item) {
+  const isDialog = item.subtype === 'dialog';
+  const audioSrc = fixedAudio(isDialog ? item.id + '-all.mp3' : item.id + '.mp3');
+  const lines = isDialog
+    ? question.dialogScript(item).map((l, i) => ({
+        who: l.who,
+        per: l.per,
+        text: l.text,
+        cn: l.cn,
+        src: fixedAudio(item.id + '-' + (i + 1) + '.mp3')
+      }))
+    : [];
+  return { audioSrc, lines };
+}
+
 /** 题库条目的展示形态：学生侧不含答案与解析，教师侧全量（PRD F2.2） */
 function listenItemView(item, withAnswer) {
   const view = {
@@ -1683,7 +1704,7 @@ function listenItemView(item, withAnswer) {
       script: item.script,
       cnScript: item.cnScript,
       explain: item.explain
-    });
+    }, listenItemAudio(item));
   }
   return view;
 }

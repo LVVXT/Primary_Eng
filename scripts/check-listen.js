@@ -207,6 +207,22 @@ function resetState() {
   ok('难度筛选生效', tBank.data.groups[0].items.every((x) => x.difficulty === 2));
   eq('筛选后题量统计一致', tBank.data.filtered, tBank.data.groups[0].items.length);
 
+  // 题库试听（v1.9.8）：教师端每道题都要带可播的音源，对话题还要带逐句
+  const isAudioSrc = (u) => /^(cloud|https):/.test(String(u || ''));
+  const tAll = await api.listListenBank({ subtype: 'dialog' });
+  const tDlg = tAll.data.groups[0].items[0];
+  ok('题库题目带整段音源（固定录音 fileID 或 TTS）',
+    isAudioSrc(tDlg.audioSrc), (tDlg.audioSrc || '').slice(0, 48));
+  ok('对话题题库带逐句音源，句数与 script 一致',
+    Array.isArray(tDlg.lines) && tDlg.lines.length >= 2
+      && tDlg.lines.every((l) => !!l.src && !!l.text && !!l.cn),
+    (tDlg.lines || []).length + ' 句');
+  ok('逐句音源的音色与说话人一致（A=0 / B=1）',
+    (tDlg.lines || []).every((l) => l.per === (l.who === 'A' ? 0 : 1)));
+  const tWord = (await api.listListenBank({ subtype: 'word' })).data.groups[0].items[0];
+  ok('非对话题不返回 lines，但仍带整段音源',
+    tWord.lines.length === 0 && isAudioSrc(tWord.audioSrc), tWord.audioSrc.slice(-18));
+
   const badSubtype = await api.listListenBank({ subtype: 'unknown' });
   eq('非法题型返回 1001', badSubtype.code, 1001);
   const badLevel = await api.listListenBank({ level: 9 });
@@ -222,6 +238,8 @@ function resetState() {
   const sBank = await api.listListenBank({});
   ok('学生侧题库不下发答案', sBank.code === 0 && sBank.data.groups[0].items[0].answerText === undefined);
   ok('学生侧题库不下发解析', sBank.data.groups[0].items[0].explain === undefined);
+  ok('学生侧题库不下发录音与逐句台词',
+    sBank.data.groups[0].items[0].audioSrc === undefined && sBank.data.groups[0].items[0].lines === undefined);
 
   const start = await api.listenStart({ count: 10 });
   eq('学生可开始听力专练', start.code, 0);

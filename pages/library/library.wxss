@@ -905,3 +905,97 @@
   line-height: 1.6;
   color: var(--c-ink-2);
 }
+
+/* ============================ 听力题库试听（v1.9.8） ============================ */
+
+/* 列表播放键：播放中反色，加载中呼吸；点击即停 */
+.lq__play.is-on {
+  background: var(--c-primary);
+}
+
+@keyframes lq-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+}
+
+.lq__play.is-loading {
+  background: var(--c-primary-ghost);
+  animation: lq-pulse 1.1s ease-in-out infinite;
+}
+
+/* 详情弹层：对话题逐句对照，点任意一句从该句试听 */
+.dlg-list {
+  margin-top: 20rpx;
+  padding: 18rpx 20rpx 8rpx;
+  border-radius: var(--r-md);
+  background: rgba(241, 248, 255, 0.9);
+}
+
+.dlg-list__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+
+.dlg-list__tip {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.dlg-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  padding: 14rpx 12rpx;
+  border-radius: 16rpx;
+  border: 1rpx solid transparent;
+}
+
+.dlg-line.is-on {
+  background: #FFFFFF;
+  border-color: var(--c-line);
+}
+
+.dlg-line__who {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 40rpx;
+  text-align: center;
+  color: #FFFFFF;
+  background: var(--c-primary);
+}
+
+.dlg-line__who.is-b {
+  background: var(--c-success);
+}
+
+.dlg-line__en {
+  font-size: 27rpx;
+  color: var(--c-ink-1);
+  line-height: 1.42;
+}
+
+.dlg-line__cn {
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  color: var(--c-ink-3);
+  line-height: 1.4;
+}
+
+.lq-playbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+}
+
+.lq-playbtn__t {
+  font-size: 28rpx;
+  color: var(--c-primary);
+  font-weight: 600;
+}

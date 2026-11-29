@@ -86,7 +86,11 @@ Page({
     listenTotal: 0,
     listenFiltered: 0,
     listenDetail: null,
-    listenDetailVisible: false
+    listenDetailVisible: false,
+    // 试听状态：正在播/正在加载的题目 id，以及对话当前句下标
+    listenPlaying: '',
+    listenLoadingId: '',
+    listenLine: -1
   },
 
   onLoad() {
@@ -101,12 +105,17 @@ Page({
   },
 
   onHide() {
-    audio.stop();
+    this.stopListen();
+  },
+
+  onUnload() {
+    this.stopListen();
   },
 
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
     if (tab === this.data.tab) return;
+    this.stopListen();
     this.setData({ tab }, () => {
       if (tab === 'bank' && !this.data.bankLoaded) this.loadBank();
       if (tab === 'listen' && !this.data.listenLoaded) this.loadListen();
@@ -392,38 +401,97 @@ Page({
   },
 
   openListenDetail(e) {
+    this.stopListen();
     this.setData({ listenDetail: e.currentTarget.dataset.item, listenDetailVisible: true });
   },
 
   closeListenDetail() {
+    this.stopListen();
     this.setData({ listenDetailVisible: false });
   },
 
-  /** 试听某题录音（单词走单词音源，句子/对话走整句音源） */
+  /** 列表里的试听按钮：同一题再点即停 */
   playListen(e) {
     const item = e.currentTarget.dataset.item;
     if (!item) return;
-    this.speakListen(item);
+    if (this.data.listenPlaying === item.id) {
+      this.stopListen();
+      return;
+    }
+    this.stopListen();
+    this.speakListen(item, 0);
   },
 
+  /** 详情里的「播放整段录音」 */
   playListenDetail() {
     const item = this.data.listenDetail;
     if (!item) return;
-    this.speakListen(item);
+    if (this.data.listenPlaying === item.id) {
+      this.stopListen();
+      return;
+    }
+    this.stopListen();
+    this.speakListen(item, 0);
   },
 
-  speakListen(item) {
-    audio.speak({
-      text: item.audioText,
-      kind: item.kind === 'sentence' ? 'sentence' : 'word'
-    }, {
+  /** 点详情里的某一句：正在播就从该句继续，没在播就从该句开始 */
+  playListenLine(e) {
+    const idx = Number(e.currentTarget.dataset.index) || 0;
+    const item = this.data.listenDetail;
+    if (!item || !item.lines || !item.lines.length) return;
+    if (this.data.listenPlaying === item.id && this._seq && this._seq.alive()) {
+      this._seq.seek(idx);
+      this.setData({ listenLine: idx });
+      return;
+    }
+    this.stopListen();
+    this.speakListen(item, idx);
+  },
+
+  /**
+   * 试听：与听力专练共用同一套固定录音
+   *   对话题 → speakLines（A/B 不同音色、支持从某句开始）
+   *   其它题 → 整段固定录音（没有则回退 TTS）
+   */
+  speakListen(item, startAt) {
+    const id = item.id;
+    const from = Number(startAt) || 0;
+    const handlers = {
+      onLoading: () => this.setData({ listenLoadingId: id }),
+      onStart: () => this.setData({ listenLoadingId: '', listenPlaying: id }),
+      onEnd: () => this.setData({ listenPlaying: '', listenLoadingId: '', listenLine: -1 }),
       onError: (msg, code) => {
+        this.setData({ listenPlaying: '', listenLoadingId: '', listenLine: -1 });
         wx.showToast({
-          title: code === 'empty' ? '暂未接入发音，已模拟播放' : msg + '，请检查网络后重试',
+          title: code === 'empty' ? '这道题还没有录音' : msg + '，请检查网络后重试',
           icon: 'none'
         });
       }
-    });
+    };
+
+    if (item.subtype === 'dialog' && item.lines && item.lines.length) {
+      this.setData({ listenLine: from, listenLoadingId: id, listenPlaying: '' });
+      this._seq = audio.speakLines(item.lines, Object.assign({}, handlers, {
+        onLine: (i) => this.setData({ listenLine: i })
+      }), { startAt: from, fallbackSrc: item.audioSrc || '' });
+      return;
+    }
+
+    this._seq = null;
+    this.setData({ listenLine: -1, listenLoadingId: id, listenPlaying: '' });
+    audio.speak({
+      audio: item.audioSrc || '',
+      text: item.audioText,
+      kind: item.kind === 'sentence' ? 'sentence' : 'word'
+    }, handlers);
+  },
+
+  /** 停止试听并复位状态（离开页面 / 切页签 / 换题都调用） */
+  stopListen() {
+    audio.stop();
+    this._seq = null;
+    if (!this.data.listenPlaying && !this.data.listenLoadingId && this.data.listenLine < 0) return;
+    this.setData({ listenPlaying: '', listenLoadingId: '', listenLine: -1 });
   },
 
   /* ============================ 我的词库 ============================ */

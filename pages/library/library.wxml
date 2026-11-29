@@ -317,8 +317,17 @@
                 <view class="lq__audio">{{it.audioText}}</view>
                 <view class="lq__meta">L{{it.level}} · {{it.difficultyLabel}} · 答案 {{it.answerLetter}} · {{it.answerText}}</view>
               </view>
-              <view class="lq__play" hover-class="press" catchtap="playListen" data-item="{{it}}">
-                <w-icon name="audio" size="30" color="#1F61FE" />
+              <view
+                class="lq__play {{listenPlaying === it.id ? 'is-on' : ''}} {{listenLoadingId === it.id ? 'is-loading' : ''}}"
+                hover-class="press"
+                catchtap="playListen"
+                data-item="{{it}}"
+              >
+                <w-icon
+                  name="{{listenPlaying === it.id ? 'pause' : 'audio'}}"
+                  size="30"
+                  color="{{listenPlaying === it.id ? '#FFFFFF' : '#1F61FE'}}"
+                />
               </view>
             </view>
           </view>
@@ -505,14 +514,40 @@
         </view>
       </view>
 
-      <view class="detail__line">
-        <text class="detail__k">录音原文</text>
-        <text class="detail__v2">{{listenDetail.script}}</text>
+      <!-- 对话题：逐句对照，点任意一句从该句试听（A/B 分音色） -->
+      <view wx:if="{{listenDetail.lines.length}}" class="dlg-list">
+        <view class="dlg-list__head">
+          <text class="detail__k">对话录音</text>
+          <text class="dlg-list__tip">{{listenDetail.lines.length}} 句 · 点任意一句试听</text>
+        </view>
+        <view
+          wx:for="{{listenDetail.lines}}"
+          wx:key="index"
+          class="dlg-line {{listenLine === index ? 'is-on' : ''}}"
+          hover-class="press"
+          data-index="{{index}}"
+          bindtap="playListenLine"
+        >
+          <view class="dlg-line__who {{item.who === 'A' ? 'is-a' : 'is-b'}}">{{item.who}}</view>
+          <view class="grow">
+            <view class="dlg-line__en">{{item.text}}</view>
+            <view class="dlg-line__cn">{{item.cn}}</view>
+          </view>
+          <w-icon name="audio" size="28" color="{{listenLine === index ? '#1F61FE' : '#9FB4CB'}}" />
+        </view>
       </view>
-      <view wx:if="{{listenDetail.cnScript}}" class="detail__line">
-        <text class="detail__k">中文</text>
-        <text class="detail__v2">{{listenDetail.cnScript}}</text>
-      </view>
+
+      <!-- 其它题：整段原文 -->
+      <block wx:else>
+        <view class="detail__line">
+          <text class="detail__k">录音原文</text>
+          <text class="detail__v2">{{listenDetail.script}}</text>
+        </view>
+        <view wx:if="{{listenDetail.cnScript}}" class="detail__line">
+          <text class="detail__k">中文</text>
+          <text class="detail__v2">{{listenDetail.cnScript}}</text>
+        </view>
+      </block>
 
       <view class="lq-options">
         <view
@@ -531,7 +566,10 @@
         <text class="lq-explain__text">{{listenDetail.explain}}</text>
       </view>
 
-      <view class="btn btn--soft btn--block mt-24" hover-class="press" bindtap="playListenDetail">播放录音</view>
+      <view class="btn btn--soft btn--block mt-24 lq-playbtn" hover-class="press" bindtap="playListenDetail">
+        <w-icon name="{{listenPlaying === listenDetail.id ? 'pause' : 'audio'}}" size="30" color="#1F61FE" />
+        <text class="lq-playbtn__t">{{listenPlaying === listenDetail.id ? '停止播放' : (listenDetail.subtype === 'dialog' ? '播放整段对话' : '播放录音')}}</text>
+      </view>
     </view>
   </sheet>
 </view>
