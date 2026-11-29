@@ -1073,6 +1073,14 @@ function finishSession(payload) {
     const correctCount = session.firstCorrectCount || 0;
     const rate = total ? correctCount / total : 0;
     const wrongList = sessionWords(state, session);
+
+    // 错题数只能数「真的答错过」的题。
+    // 旧算法用 total - correctCount，把「根本没作答」的题也算成错题 ——
+    // 会话若被跳过题（自动跳题与点「继续」双触发）就会出现「13 题答错但错题本 0 个词」。
+    const attempts = session.attempts || {};
+    const attemptedIds = Object.keys(attempts);
+    const answeredCount = attemptedIds.length;
+    const wrongQuestions = attemptedIds.filter((qid) => attempts[qid] && attempts[qid].firstTry === false).length;
     session.status = 2;
     session.finishTime = Date.now();
 
@@ -1102,7 +1110,9 @@ function finishSession(payload) {
       mode: session.mode,
       total,
       correctCount,
-      wrongCount: total - correctCount,
+      wrongCount: wrongQuestions,
+      answeredCount,
+      incomplete: answeredCount < total,
       rate,
       durationSec: Math.max(1, Math.round((Date.now() - session.startTime) / 1000)),
       oldLevel,

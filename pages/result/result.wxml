@@ -45,6 +45,11 @@
         </view>
       </view>
 
+      <!-- 旧会话可能因跳题只作答了一部分：明确说明，避免「30 题里 13 题错」的误解 -->
+      <view wx:if="{{incomplete}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
+        本次只作答 {{answered}} / {{total}} 题，未作答的题不计入错题
+      </view>
+
       <view class="section-head">
         <text class="t-h2">本次错题</text>
         <text class="t-cap t-ink-3">{{wrongList.length}} 个词</text>

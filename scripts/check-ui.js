@@ -504,6 +504,29 @@ function loadPage(rel, apiStub) {
   eq('页面隐藏后不补播', fake.playCount, beforeHide);
   audioMod.destroy();
 
+  console.log('\n【H】作答推进的幂等保护');
+  ok('每次作答都打序号', quizJs.indexOf('this._answerSeq = (this._answerSeq || 0) + 1') > 0);
+  ok('next 里按序号判重', quizJs.indexOf('this._advancedSeq === seq') > 0);
+  ok('换题时清掉遗留的跳题计时',
+    /this\._advanceRequested = false;[\s\S]{0,120}clearTimeout\(this\.timer\)/.test(quizJs));
+
+  const pg = loadPage('pages/quiz/quiz.js', {});
+  const dq = [0, 1, 2, 3, 4, 5].map((i) => ({
+    id: 'Q' + i, wordId: 'W' + i, type: 2, stage: i < 3 ? 1 : 2,
+    stageLabel: '第' + (i < 3 ? 1 : 2) + '阶段', stem: '', cn: '', hint: '',
+    word: 'w' + i, options: []
+  }));
+  pg.setup('S1', dq, null, '');
+  eq('初始在第一题', pg.data.q.id, 'Q0');
+  pg._answerSeq = 1;
+  pg.next();
+  eq('一次作答前进一题', pg.data.q.id, 'Q1');
+  pg.next();
+  eq('同一份作答重复推进只前进一次（不会跳题）', pg.data.q.id, 'Q1');
+  pg._answerSeq = 2;
+  pg.next();
+  eq('下一份作答可以正常前进', pg.data.q.id, 'Q2');
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

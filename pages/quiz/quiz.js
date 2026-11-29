@@ -103,8 +103,12 @@ Page({
 
   render(banner) {
     const info = this.flow.info();
-    // 换题时清掉上一题的「已请求继续」意图，避免误跳
+    // 换题时清掉上一题的「已请求继续」意图与遗留计时，避免误跳
     this._advanceRequested = false;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     if (info.done) {
       this.finish();
       return;
@@ -192,6 +196,9 @@ Page({
     const answer = e.detail && e.detail.answer;
     const q = this.data.q;
     if (!q || this.data.locked) return;
+
+    // 每答一次打一个序号：一题只允许推进一次（见 next 的幂等保护）
+    this._answerSeq = (this._answerSeq || 0) + 1;
 
     // ① 本地即时判题：点击当帧就出对错（指纹随题目下发），不等云函数往返
     const local = judgeUtil.localJudge(q, answer);
@@ -385,8 +392,23 @@ Page({
     this.next();
   },
 
+  /**
+   * 推进到下一题
+   *
+   * 必须幂等：自动跳题（settle 里的 520ms 计时）与用户点「继续」可能同时到达，
+   * 或会话自愈后旧计时晚一步触发 —— 一旦推进两次，中间那道题就被跳过、
+   * 从未作答，却会在结算时被算成「答错」（30 - 一次答对 = 13 的假错题）。
+   */
   next() {
+    const seq = this._answerSeq || 0;
+    if (this._advancedSeq === seq) return;
+    this._advancedSeq = seq;
+
     this._readyNext = '';
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     const r = this.flow.advance();
     if (r.type === 'done') {
       this.finish();

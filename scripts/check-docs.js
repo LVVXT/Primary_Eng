@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.10', prd.indexOf('version: v1.9.10') >= 0);
+ok('PRD 存在且为 v1.9.11', prd.indexOf('version: v1.9.11') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -102,6 +102,9 @@ ok('README 含听力录音清单说明', readme.indexOf('### 7.5 听力录音清
 ok('README 含固定录音接入说明', readme.indexOf('### 7.6 固定录音接入') >= 0 && readme.indexOf('audioFixed') >= 0);
 ok('README 含分级测试单词发音说明', readme.indexOf('### 6.14 分级测试的单词发音') >= 0 && readme.indexOf('autoPlayWord') >= 0);
 ok('README 含题库同步与自愈说明', readme.indexOf('### 6.15 题库同步与数据自愈') >= 0 && readme.indexOf('repairSeedWords') >= 0);
+ok('README 含作答推进幂等说明', readme.indexOf('### 6.16 作答推进幂等与结算口径') >= 0 && readme.indexOf('_answerSeq') >= 0);
+ok('design.md 含推进幂等规范', design.indexOf('5.18 作答推进幂等') >= 0);
+ok('PRD 含错题口径差异与验收', prd.indexOf('D40') >= 0 && prd.indexOf('AC-69') >= 0);
 ok('design.md 含题库自愈规范', design.indexOf('5.17 题库数据自愈') >= 0);
 ok('PRD 含题库不同步差异与验收', prd.indexOf('D39') >= 0 && prd.indexOf('AC-68') >= 0);
 ok('design.md 含单词自动播放规范', design.indexOf('5.16 分级测试单词发音') >= 0);

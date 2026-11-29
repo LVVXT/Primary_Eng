@@ -348,6 +348,53 @@ async function testQuizFallback() {
   st.words = saved;
 }
 
+
+/**
+ * 结算口径（v1.9.11）
+ *
+ * 错题数只能数「真的答错过」的题：旧算法 total - correctCount 会把
+ * 「从未作答」的题也算成错题，于是出现「30 题里 13 题答错、错题本却 0 个词」。
+ */
+async function testFinishStats() {
+  console.log('\n【D3】结算口径：错题数只数真答错的题');
+  const words = (await api.listWords({ level: 3, size: 50 })).data.list;
+  const map = {};
+  words.forEach((w) => { map[w.id] = w; });
+
+  // ① 只答 2 题就结算：未作答的题不能算错
+  let start = await api.quizStart({ level: 3, count: 10 });
+  const qs = start.data.questions;
+  for (let i = 0; i < 2; i += 1) {
+    await api.submitAnswer({ sessionId: start.data.sessionId, questionId: qs[i].id, answer: answerOf(qs[i], map) });
+  }
+  let fin = await api.quizFinish({ sessionId: start.data.sessionId });
+  eq('未答完也能结算', fin.code, 0);
+  eq('总题数仍是 30', fin.data.total, 30);
+  eq('已作答题数按实际算', fin.data.answeredCount, 2);
+  eq('未作答的题不算错题', fin.data.wrongCount, 0);
+  eq('标记为未完成', fin.data.incomplete, true);
+
+  // ② 全答完、前 2 题先答错再改对：错题数 = 2
+  start = await api.quizStart({ level: 3, count: 10 });
+  const qs2 = start.data.questions;
+  let wrongMade = 0;
+  for (let i = 0; i < qs2.length; i += 1) {
+    const good = answerOf(qs2[i], map);
+    const wrongOpt = (qs2[i].options || []).filter((o) => o.id !== good)[0];
+    if (i < 2 && wrongOpt) {
+      await api.submitAnswer({ sessionId: start.data.sessionId, questionId: qs2[i].id, answer: wrongOpt.id });
+      wrongMade += 1;
+    }
+    await api.submitAnswer({ sessionId: start.data.sessionId, questionId: qs2[i].id, answer: good });
+  }
+  fin = await api.quizFinish({ sessionId: start.data.sessionId });
+  eq('答完 30 题', fin.data.answeredCount, 30);
+  eq('错题数 = 真正答错的题数', fin.data.wrongCount, wrongMade);
+  eq('完成后不再标记未完成', fin.data.incomplete, false);
+  ok('错题列表按词去重且不为空', fin.data.wrongList.length > 0 && fin.data.wrongList.length <= wrongMade,
+    fin.data.wrongList.length + ' 个词');
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -355,6 +402,7 @@ async function testQuizFallback() {
   await testList();
   await testQuizFlow();
   await testQuizFallback();
+  await testFinishStats();
   await testUnmaster();
   await testFallback();
   await testCalendar();
