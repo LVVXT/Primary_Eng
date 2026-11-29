@@ -23,7 +23,7 @@ const users = require('./lib/mock/users');
 const auth = require('./server/auth');
 const logger = require('./server/logger');
 
-const VERSION = '1.9.12';
+const VERSION = '1.9.13';
 // 云函数运行时里 TCB_ENV 可能为空，SCF_NAMESPACE 一定带当前环境 ID
 const ENV_ID = process.env.TCB_ENV || process.env.SCF_NAMESPACE || '';
 const DEMO = process.env.PE_DEMO_MODE !== '0';
@@ -38,6 +38,7 @@ const SESSION_ACTIONS = {
   quizStart: 1,
   quizResume: 1,
   submitAnswer: 1,
+  masterWord: 1,
   quizFinish: 1,
   finishSession: 1,
   trainStart: 1,
@@ -55,6 +56,18 @@ const ROSTER_ACTIONS = {
   getSessionInfo: 1,
   classReport: 1,
   exportClass: 1
+};
+
+/**
+ * 会读「逐词掌握状态」的 action：执行前重读一次 USER_WORD_STATE
+ *
+ * 掌握 / 撤销掌握可能由另一个实例写入，本实例的内存快照看不到；
+ * 不重读会出现「已掌握列表缺词」「下一轮又抽到已掌握的词」。
+ */
+const WORD_STATE_ACTIONS = {
+  quizStart: 1,
+  listWords: 1,
+  listMasteredWords: 1
 };
 
 const ROUTE = { 1: '/pages/home/home', 2: '/pages/class/class', 3: '/pages/report/report' };
@@ -250,6 +263,10 @@ async function dispatch(event, context) {
       // 视图里没有这条会话时才查库，正常答题路径不增加任何查询
       if (!sid || !store.hasSession(sid)) await store.syncSessions(db, account, sid);
       lap('sync');
+    }
+    if (WORD_STATE_ACTIONS[action] && account && (account.role === 1 || account.role === 3)) {
+      await store.syncWordStates(db, account);
+      lap('states');
     }
     const res = await api[action](payload);
     lap('biz');

@@ -151,7 +151,7 @@
 
   <tab-bar role="{{role}}" active="word" />
 
-  <sheet visible="{{masteredVisible}}" title="已掌握" desc="取消后该词会重新进入待学习列表" bind:close="closeMastered">
+  <sheet visible="{{masteredVisible}}" title="已掌握" desc="取消后回到待复习，并重新参与分级测试" bind:close="closeMastered">
     <view wx:if="{{mastered.length}}" class="mlist">
       <view wx:for="{{mastered}}" wx:key="id" class="mrow">
         <view class="grow" hover-class="press" data-id="{{item.id}}" data-level="{{item.level}}" bindtap="pickMastered">

@@ -24,6 +24,8 @@ Page({
     cardWord: null,
     // 中→英 / 英→中：单词发音状态（idle / loading / playing），驱动单词旁小喇叭
     wordAudio: 'idle',
+    // 一键掌握进行中（防止连点重复提交）
+    mastering: false,
     loading: true,
     errorMsg: '',
     errorHint: '网络波动时可以直接重试，题库不足请联系老师'
@@ -203,6 +205,54 @@ Page({
           icon: 'none'
         });
       }
+    });
+  },
+
+  /**
+   * 一键掌握当前词
+   *
+   * 二次确认必须讲清三件事：本次还没答的题会跳过、后续测试不再出现、可在已掌握列表撤销。
+   * 掌握是不可自动回滚的动作，不能一键直达。
+   */
+  onMaster() {
+    const q = this.data.q;
+    if (!q || !q.wordId || this.data.mastering) return;
+    const label = q.word || q.cn || '这个词';
+    wx.showModal({
+      title: '一键掌握「' + label + '」',
+      content: '标记后：本次测试中它还没作答的题目会直接跳过（不记为答错）；之后的分级测试不再出现这个词。'
+        + '可在「我的词库 → 已掌握」里撤销，撤销后会重新参与测试。',
+      confirmText: '标记已掌握',
+      confirmColor: '#1F61FE',
+      success: (r) => {
+        if (r.confirm) this.doMaster();
+      }
+    });
+  },
+
+  /** 真正执行掌握：标记状态 + 用服务端剩下的题重建流程 */
+  doMaster() {
+    const q = this.data.q;
+    if (!q || !q.wordId || this.data.mastering) return;
+    this.setData({ mastering: true });
+    this.stopWordAudio();
+    api.masterWord({ wordId: q.wordId, sessionId: this.sessionId }).then((res) => {
+      if (!this.data.mastering) return;
+      this.setData({ mastering: false });
+      if (res.code !== 0) {
+        wx.showToast({ title: res.message, icon: 'none' });
+        return;
+      }
+      const d = res.data || {};
+      const s = d.session;
+      // 有题目被移除 → 用服务端剩下的题重建流程；restore 会自动落到下一道未答题
+      if (s && d.removed > 0) {
+        this.flow = flowUtil.createFlow(s.questions);
+        this.flow.restore(s.summary);
+        this._answerSeq = 0;
+        this._advancedSeq = 0;
+      }
+      this.render('已掌握「' + (d.word || '') + '」' + (d.removed ? '，跳过 ' + d.removed + ' 道题' : ''));
     });
   },
 

@@ -344,6 +344,31 @@ async function main() {
   ok('冲突时走 update 而不是新增', calls.indexOf('update') >= 0 && calls.indexOf('add') < 0, calls.join(','));
   eq('计数器取较大值，不被覆盖回 1', existing.WrongCount, 2);
 
+  console.log('\n【K】按用户读逐词状态（跨实例掌握可见）');
+  const allStates = [
+    { _id: 'U1:W001', UserID: 'U1', WordID: 'W001', State: 3 },
+    { _id: 'U1:W002', UserID: 'U1', WordID: 'W002', State: 1 },
+    { _id: 'U2:W001', UserID: 'U2', WordID: 'W001', State: 3 }
+  ];
+  const stateDb = {
+    collection() {
+      return {
+        where(w) {
+          const rows = allStates.filter((r) => r.UserID === w.UserID);
+          const page = (n, m) => ({ get: async () => ({ data: rows.slice(n, n + m) }) });
+          return {
+            skip(n) { return { limit(m) { return page(n, m); } }; },
+            limit(m) { return page(0, m); }
+          };
+        }
+      };
+    }
+  };
+  const mine = await repo.readWordStatesByUser(stateDb, 'U1');
+  eq('只读当前学生的逐词状态', mine.length, 2);
+  ok('能看到刚掌握的那一行', mine.some((r) => r.WordID === 'W001' && r.State === 3));
+  eq('空 userId 直接返回空', (await repo.readWordStatesByUser(stateDb, '')).length, 0);
+
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fails.length + ' 项');
   if (fails.length) {

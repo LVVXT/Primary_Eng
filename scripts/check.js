@@ -314,6 +314,19 @@ async function testQuizFallback() {
   console.log('\n【D2】本级词量不足时的就近补足');
   const st = store.get();
   const backup = st.words.map((w) => ({ id: w.id, level: w.level }));
+  // 本用例要求「本级有 10 个可测词」：把词恢复成未掌握，并清掉分级测试历史
+  // （一键掌握与组卷轮转都会改变候选池，不重置的话断言会随前面的用例漂移）
+  const statesBefore = JSON.parse(JSON.stringify(st.wordStates || {}));
+  const answersBefore = st.answers.slice();
+  st.answers = st.answers.filter((a) => a.source !== 'quiz');
+  Object.keys(st.wordStates).forEach((id) => {
+    const x = st.wordStates[id];
+    x.state = 0;
+    x.reviewStage = 0;
+    x.nextReviewAt = null;
+    x.masteredAt = null;
+    x.quizResetAt = null;
+  });
 
   // 先确认正常情况：L3 够 10 个词时不应出现提示
   const l3 = new Set((await api.listWords({ level: 3, size: 50 })).data.list.map((w) => w.id));
@@ -346,6 +359,9 @@ async function testQuizFallback() {
   const empty = await api.quizStart({ level: 3, count: 10 });
   eq('一个词都没有才报题库不足', empty.code, 1002);
   st.words = saved;
+
+  st.wordStates = statesBefore;
+  st.answers = answersBefore;
 }
 
 
@@ -372,7 +388,7 @@ async function testFinishStats() {
   }
   let fin = await api.quizFinish({ sessionId: start.data.sessionId });
   eq('未答完也能结算', fin.code, 0);
-  eq('总题数仍是 30', fin.data.total, 30);
+  eq('总题数 = 本次组卷题数', fin.data.total, start.data.questions.length);
   eq('已作答题数按实际算', fin.data.answeredCount, 2);
   eq('未作答的题不算错题', fin.data.wrongCount, 0);
   eq('标记为未完成', fin.data.incomplete, true);
@@ -391,7 +407,7 @@ async function testFinishStats() {
     await api.submitAnswer({ sessionId: start.data.sessionId, questionId: qs2[i].id, answer: good });
   }
   fin = await api.quizFinish({ sessionId: start.data.sessionId });
-  eq('答完 30 题', fin.data.answeredCount, 30);
+  eq('全部题目都已作答', fin.data.answeredCount, qs2.length);
   eq('错题数 = 真正答错的题数', fin.data.wrongCount, wrongMade);
   eq('完成后不再标记未完成', fin.data.incomplete, false);
   ok('错题列表按词去重且不为空', fin.data.wrongList.length > 0 && fin.data.wrongList.length <= wrongMade,
@@ -416,7 +432,8 @@ async function testQuizRotation() {
     sessions: JSON.parse(JSON.stringify(st.sessions || []))
   };
 
-  const list = (await api.listWords({ level, size: 50 })).data.list;
+  // 候选池 = 本级「未掌握」的词：已掌握的词不再参与分级测试（v1.9.13）
+  const list = (await api.listWords({ level, size: 50 })).data.list.filter((w) => w.state !== 3);
   const pool = list.map((w) => w.id);
   const map = {};
   list.forEach((w) => { map[w.id] = w; });
@@ -472,8 +489,9 @@ async function testQuizRotation() {
   eq('复习轮组号落在最后一组', r3.data.progress.group, r3.data.progress.groups);
   const ids3 = Array.from(new Set(r3.data.questions.map((q) => q.wordId)));
   eq('复习轮先出最久没练的第一个词', ids3[0], pool[0]);
-  ok('复习轮不再固定给同一批（已排除刚练过的后 5 个）',
-    pool.slice(pool.length - count).every((id) => ids3.indexOf(id) < 0), ids3.join(','));
+  eq('复习轮取满一组（池子不足时取完）', ids3.length, Math.min(count, pool.length));
+  ok('复习轮按作答时间由早到晚排',
+    ids3.join(',') === pool.slice(0, Math.min(count, pool.length)).join(','), ids3.join(','));
 
   st.answers = backup.answers;
   st.wordStates = backup.wordStates;
@@ -518,6 +536,54 @@ async function testWrongWordKey() {
   ok('错次数累加而不是新建', rows[0].wrongCount >= 2, String(rows[0].wrongCount));
 }
 
+
+/**
+ * 一键掌握（v1.9.13）
+ *
+ * 掌握 = 直接置为 state 3、复习节奏记满；本次会话里该词未答的题移除；
+ * 之后的分级测试不再出这个词；撤销后重新排队参与测试。
+ */
+async function testMasterWord() {
+  console.log('\n【D6】一键掌握与撤销');
+  const st = store.get();
+  st.answers = st.answers.filter((a) => a.source !== 'quiz');
+
+  const start = await api.quizStart({ level: 3, count: 5 });
+  eq('开考成功', start.code, 0);
+  const wordId = start.data.questions[0].wordId;
+  const beforeTotal = start.data.questions.length;
+  const perWord = start.data.questions.filter((q) => q.wordId === wordId).length;
+
+  const m = await api.masterWord({ wordId, sessionId: start.data.sessionId });
+  eq('一键掌握成功', m.code, 0);
+  eq('返回状态为已掌握', m.data.state, 3);
+  const ws = store.get().wordStates[wordId];
+  ok('复习节奏记满、不再排下次复习',
+    ws.state === 3 && ws.reviewStage === 3 && ws.nextReviewAt === null && !!ws.masteredAt);
+  eq('本次会话里该词未答的题被移除', m.data.removed, perWord);
+  eq('会话题数相应减少', m.data.session.total, beforeTotal - perWord);
+  ok('剩余题目里没有这个词', m.data.session.questions.every((q) => q.wordId !== wordId));
+
+  const next = await api.quizStart({ level: 3, count: 5 });
+  ok('后续分级测试不再出现该词', next.data.questions.every((q) => q.wordId !== wordId),
+    Array.from(new Set(next.data.questions.map((q) => q.wordId))).join(','));
+
+  const again = await api.masterWord({ wordId });
+  eq('重复掌握给出业务错误', again.code, 1001);
+
+  const list = await api.listMasteredWords();
+  ok('已掌握列表能看到该词', list.data.list.some((w) => w.id === wordId));
+
+  const u = await api.unmasterWord({ id: wordId });
+  eq('撤销掌握成功', u.code, 0);
+  eq('撤销后回到未学习', u.data.state, 0);
+  ok('撤销时记下重置时间点', !!store.get().wordStates[wordId].quizResetAt);
+
+  const back = await api.quizStart({ level: 3, count: 5 });
+  ok('撤销后重新参与测试', back.data.questions.some((q) => q.wordId === wordId),
+    Array.from(new Set(back.data.questions.map((q) => q.wordId))).join(','));
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -528,6 +594,7 @@ async function testWrongWordKey() {
   await testFinishStats();
   await testQuizRotation();
   await testWrongWordKey();
+  await testMasterWord();
   await testUnmaster();
   await testFallback();
   await testCalendar();

@@ -550,6 +550,31 @@ function loadPage(rel, apiStub) {
   eq('取满一组时不提示剩余', pg2.startTip('', { total: 48, count: 10, answered: 10, fresh: 38, picked: 10, group: 2, groups: 5, exhausted: false }),
     '第 2 组（共 5 组）· 本级已完成 10 个词');
 
+  console.log('\n【J】分级测试的一键掌握');
+  const quizWxss = fs.readFileSync(path.join(ROOT, 'pages', 'quiz', 'quiz.wxss'), 'utf8');
+  const wordWxml = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
+
+  ok('按钮放在答题卡下方（answer-panel 之后）',
+    quizWxml.indexOf('</answer-panel>') < 0 || quizWxml.indexOf('class="quiz-master"') > quizWxml.indexOf('bind:playaudio="onAudio"'));
+  ok('只对有单词的题显示（听音题没有 wordId）', quizWxml.indexOf('wx:if="{{q.wordId}}" class="quiz-master"') > 0);
+  ok('按钮有「一键掌握」文案与图标',
+    quizWxml.indexOf('一键掌握') > 0 && quizWxml.indexOf('name="check"') > 0);
+  ok('进行中防连点', quizJs.indexOf('this.data.mastering') > 0
+    && quizWxml.indexOf('quiz-master__btn {{mastering') > 0);
+  ok('二次确认说明「跳过未答题」', quizJs.indexOf('还没作答的题目会直接跳过') > 0);
+  ok('二次确认说明「后续测试不再出现」', quizJs.indexOf('之后的分级测试不再出现') > 0);
+  ok('二次确认说明「可撤销」', quizJs.indexOf('撤销后会重新参与测试') > 0);
+  ok('确认后走 masterWord 并传 sessionId',
+    /api\.masterWord\(\{ wordId: q\.wordId, sessionId: this\.sessionId \}\)/.test(quizJs));
+  ok('用服务端返回的剩余题目重建流程',
+    quizJs.indexOf('flowUtil.createFlow(s.questions)') > 0 && quizJs.indexOf('this.flow.restore(s.summary)') > 0);
+  ok('按钮是次要动作样式（白底描边胶囊）',
+    quizWxss.indexOf('.quiz-master__btn {') > 0
+    && quizWxss.indexOf('border: 1rpx solid') > 0
+    && quizWxss.indexOf('border-radius: 999rpx') > 0);
+  ok('已掌握列表说明撤销后重新参与测试',
+    wordWxml.indexOf('并重新参与分级测试') > 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

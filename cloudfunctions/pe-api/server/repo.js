@@ -219,7 +219,8 @@ function stateRows(state) {
       MasteredAt: S.toTime(st.masteredAt),
       StudyCount: S.num(st.studyCount, 0),
       LastStudyTime: S.toTime(st.lastStudyTime),
-      Extra: {}
+      // 一键掌握撤销后的「重新参与测试」时间点：早于它的分级测试作答不再算作已完成
+      Extra: { QuizResetAt: S.toTime(st.quizResetAt) || 0 }
     });
   });
   return out;
@@ -395,7 +396,8 @@ function fromRows(rows) {
       nextReviewAt: r.NextReviewAt,
       masteredAt: r.MasteredAt,
       studyCount: r.StudyCount,
-      lastStudyTime: r.LastStudyTime
+      lastStudyTime: r.LastStudyTime,
+      quizResetAt: (r.Extra && r.Extra.QuizResetAt) || null
     };
   });
 
@@ -705,6 +707,28 @@ async function readAll(db, name) {
   return out;
 }
 
+/** 按用户读逐词状态（分页；多实例下用它拿最新的掌握状态） */
+async function readWordStatesByUser(db, userId) {
+  const id = String(userId || '').trim();
+  if (!id) return [];
+  const out = [];
+  let skip = 0;
+  for (;;) {
+    let res;
+    try {
+      res = await db.collection('USER_WORD_STATE').where({ UserID: id }).skip(skip).limit(PAGE_SIZE).get();
+    } catch (e) {
+      return out;
+    }
+    const list = (res && res.data) || [];
+    out.push.apply(out, list);
+    if (list.length < PAGE_SIZE) break;
+    skip += PAGE_SIZE;
+    if (skip >= MAX_ROWS) break;
+  }
+  return out;
+}
+
 async function readTables(db) {
   const rows = {};
   await Promise.all(COLLECTIONS.map(async (name) => {
@@ -992,6 +1016,7 @@ module.exports = {
   readClasses,
   readSessionById,
   readSessionsByUser,
+  readWordStatesByUser,
   sessionFromRow,
   scopeRows,
   classRoster,

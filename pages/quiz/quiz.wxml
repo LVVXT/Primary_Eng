@@ -52,6 +52,19 @@
           bind:answer="onAnswer"
           bind:playaudio="onAudio"
         />
+
+        <!-- 一键掌握：只对有单词的题（中→英 / 拼写 / 英→中）出现，听音题不显示 -->
+        <view wx:if="{{q.wordId}}" class="quiz-master">
+          <text class="quiz-master__hint">这个词已经会了？标记后不再出现在测试里</text>
+          <view
+            class="quiz-master__btn {{mastering ? 'is-busy' : ''}}"
+            hover-class="press"
+            bindtap="onMaster"
+          >
+            <w-icon name="check" size="26" color="#1F61FE" />
+            <text class="quiz-master__t">{{mastering ? '处理中' : '一键掌握'}}</text>
+          </view>
+        </view>
       </view>
     </scroll-view>
 

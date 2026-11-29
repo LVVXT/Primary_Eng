@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.12', prd.indexOf('version: v1.9.12') >= 0);
+ok('PRD 存在且为 v1.9.13', prd.indexOf('version: v1.9.13') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -66,7 +66,7 @@ ok('代码表定义与说明书一致（8 张核心表）', (() => {
 ok('数据映射文档存在', fs.existsSync(path.join(ROOT, 'docs', 'db-mapping.md')) && read(path.join(ROOT, 'docs', 'db-mapping.md')).indexOf('db-design-v1.0') >= 0);
 const methodCount = Object.keys(api).filter((k) => typeof api[k] === 'function').length;
 const actionCount = methodCount - 1; // quizFinish 与 finishSession 同一 action
-ok('PRD action 数与代码一致（' + actionCount + ' action / ' + methodCount + ' 方法）', prd.indexOf(actionCount + ' 个 action') >= 0 && methodCount === 48);
+ok('PRD action 数与代码一致（' + actionCount + ' action / ' + methodCount + ' 方法）', prd.indexOf(actionCount + ' 个 action') >= 0 && methodCount === 49);
 ok('README 含听力题库与听力专练说明', readme.indexOf('mock/listen.js') >= 0 && readme.indexOf('listenStart') >= 0 && readme.indexOf('audioSentenceBase') >= 0);
 ok('PRD 含听力题库与听力专练章节', prd.indexOf('F2.1.2 听力题库') >= 0 && prd.indexOf('F3.5 听力专练') >= 0 && prd.indexOf('AC-42') >= 0);
 ok('design.md 含听音题规范', design.indexOf('5.6 听力题库与听音题') >= 0 && design.indexOf('minimum') < 0);
@@ -109,6 +109,9 @@ ok('PRD 含组卷轮转差异与验收', prd.indexOf('D41') >= 0 && prd.indexOf(
 ok('README 含错题主键说明', readme.indexOf('### 6.18 错题本主键与唯一索引') >= 0 && readme.indexOf('DEDUPE_KEYS') >= 0);
 ok('design.md 含唯一索引规范', design.indexOf('5.20 唯一索引与跨实例写入') >= 0);
 ok('PRD 含错题主键差异与验收', prd.indexOf('D42') >= 0 && prd.indexOf('AC-71') >= 0);
+ok('README 含一键掌握说明', readme.indexOf('### 6.19 分级测试的「一键掌握」') >= 0 && readme.indexOf('masterWord') >= 0);
+ok('design.md 含一键掌握规范', design.indexOf('5.21 一键掌握') >= 0);
+ok('PRD 含一键掌握差异与验收', prd.indexOf('D43') >= 0 && prd.indexOf('AC-72') >= 0);
 ok('design.md 含推进幂等规范', design.indexOf('5.18 作答推进幂等') >= 0);
 ok('PRD 含错题口径差异与验收', prd.indexOf('D40') >= 0 && prd.indexOf('AC-69') >= 0);
 ok('design.md 含题库自愈规范', design.indexOf('5.17 题库数据自愈') >= 0);

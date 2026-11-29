@@ -366,6 +366,37 @@ async function syncSessions(db, account, sessionId) {
 }
 
 /**
+ * 重新读当前账号的逐词状态（掌握 / 撤销掌握跨实例可见）
+ *
+ * USER_WORD_STATE 与其它业务表一样是「冷启动读一次 + 只合并本实例写回」的快照：
+ * 另一个实例刚把某个词标成已掌握，本实例的内存里还是旧状态 ——
+ * 不重读就会出现「已掌握列表里没有它」「下一轮又抽到它」。
+ */
+async function syncWordStates(db, account) {
+  if (!rowsAll || !account) return false;
+  const target = db || database;
+  if (!target) return false;
+  const userId = account.role === 3 ? account.studentId : account.userId;
+  if (!userId) return false;
+  const rows = await repo.readWordStatesByUser(target, userId);
+  if (!rows.length) return false;
+
+  const map = new Map((rowsAll.USER_WORD_STATE || []).map((r) => [r._id, r]));
+  let changed = false;
+  rows.forEach((row) => {
+    const old = map.get(row._id);
+    if (!old || JSON.stringify(old) !== JSON.stringify(row)) {
+      map.set(row._id, row);
+      changed = true;
+    }
+  });
+  if (!changed) return false;
+  rowsAll.USER_WORD_STATE = Array.from(map.values());
+  bind(account); // 用最新行重建视图与基线
+  return true;
+}
+
+/**
  * 自检专用：从内存缓存里去掉一条会话（保留数据库行），
  * 用来模拟「提交落到了另一个实例、那个实例的缓存里没有这条会话」。
  */
@@ -499,6 +530,7 @@ module.exports = {
   get,
   hasSession,
   syncSessions,
+  syncWordStates,
   forgetSession,
   save,
   flush,

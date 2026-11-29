@@ -823,6 +823,69 @@ function listMasteredWords(payload) {
   }, { latency: false });
 }
 
+/**
+ * 一键掌握（PRD F3.2 v1.9.13）
+ *
+ * 把词直接标记为已掌握，并（可选）把本次会话里这个词**还没作答**的题移除：
+ * 掌握之后没必要再测，移掉才能让「本次测试」的题量与结算口径保持一致；
+ * 已作答的题保留，不影响正确率统计。
+ */
+function masterWord(payload) {
+  const p = payload || {};
+  return request((state) => {
+    const w = findWord(state, p.wordId || p.id);
+    if (!w) throw bizError(1002, '词汇不存在或已停用');
+    const now = Date.now();
+    const st = stateOf(state, w.id, now);
+    if (st.state === 3) throw bizError(1001, '该词已是已掌握状态');
+
+    review.markMastered(st, now);
+    syncWrong(state, w.id, null, true);
+
+    // 本次会话里这个词还没答的题：直接移除（不记为答错，也不记为跳过）
+    let removed = 0;
+    let session = null;
+    if (p.sessionId) {
+      const s = state.sessions.find((x) => x.id === p.sessionId);
+      if (s && s.status === 1) {
+        const keep = [];
+        (s.questions || []).forEach((q) => {
+          const answered = s.attempts && s.attempts[q.id];
+          if (q.wordId === w.id && !answered) {
+            removed += 1;
+            return;
+          }
+          keep.push(q);
+        });
+        s.questions = keep;
+        session = s;
+      }
+    }
+
+    store.save();
+    const out = {
+      id: w.id,
+      word: w.word,
+      cn: w.cn,
+      level: w.level,
+      state: 3,
+      stateText: '已掌握',
+      masteredAt: st.masteredAt,
+      removed,
+      pendingNew: published(state).filter((x) => x.level <= studentLevel(state) && stateOf(state, x.id).state !== 3).length
+    };
+    if (session) {
+      out.session = {
+        sessionId: session.id,
+        total: session.questions.length,
+        questions: stripQuestions(session.questions),
+        summary: sessionSummary(session)
+      };
+    }
+    return out;
+  });
+}
+
 /** 取消掌握：该词重新回到待学习列表（state = 0） */
 function unmasterWord(payload) {
   const id = payload && payload.id;
@@ -832,6 +895,8 @@ function unmasterWord(payload) {
     const st = stateOf(state, id, Date.now());
     if (st.state !== 3) throw bizError(1001, '该词还不是已掌握状态');
     review.reset(st);
+    // 重新参与分级测试：把重置时间点记下来，之前的分级测试作答不再算「已练过」
+    st.quizResetAt = Date.now();
     const wrong = state.wrongWords.find((x) => x.wordId === id && x.userId === state.user.id);
     if (wrong) wrong.mastered = 0;
     store.save();
@@ -920,6 +985,9 @@ function quizHistory(state) {
   (state.answers || []).forEach((a) => {
     if (!a || a.source !== 'quiz' || !a.wordId) return;
     const t = Number(a.time) || 0;
+    // 撤销过掌握的词会记一个 quizResetAt：之前的作答不再算「已练过」，它就重新排队参与测试
+    const resetAt = (state.wordStates[a.wordId] || {}).quizResetAt || 0;
+    if (t <= resetAt) return;
     if (!map[a.wordId] || t > map[a.wordId]) map[a.wordId] = t;
   });
   return map;
@@ -993,7 +1061,10 @@ function quizStart(payload) {
     // 整个级别练过一遍后自动轮转复习，不会每次都重复上一轮的同一批题。
     const hist = quizHistory(state);
 
-    const same = all.filter((w) => w.level === level);
+    // 已掌握的词不再出现在分级测试里（一键掌握与按复习节奏掌握同等对待）
+    const mastered = (w) => (state.wordStates[w.id] || {}).state === 3;
+    const sameAll = all.filter((w) => w.level === level);
+    const same = sameAll.filter((w) => !mastered(w));
     let picked = [];
     let note = '';
     const poolCount = same.length;
@@ -1008,12 +1079,14 @@ function quizStart(payload) {
     } else {
       // 本级词量不足时不直接报错：按级别由近到远补足（同级仍排最前）。
       // 线上老库曾只灌了 7 个种子词，学生恰好停在小词量级别时整条测试都进不去。
-      if (all.length < count) throw bizError(1002, '题库不足，请联系老师');
       const others = all
-        .filter((w) => w.level !== level)
+        .filter((w) => w.level !== level && !mastered(w))
         .sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) || a.level - b.level);
+      if (same.length + others.length < count) throw bizError(1002, '题库不足，请联系老师');
       picked = quizOrder(same, hist, state).concat(quizOrder(others, hist, state)).slice(0, count);
-      note = '本级只有 ' + poolCount + ' 个词，已按就近级别补足';
+      note = (sameAll.length && !same.length)
+        ? '本级 ' + sameAll.length + ' 个词已全部掌握，本次用相邻级别出题'
+        : '本级只有 ' + poolCount + ' 个词，已按就近级别补足';
     }
 
     // 题量按实际取到的词数算：尾部那一组可能不足 count 个（全级只剩 2 个新词就是 6 道题）
@@ -1034,20 +1107,26 @@ function quizStart(payload) {
   });
 }
 
+/** 会话的逐题状态摘要（续做 / 跳过题目后重建流程都用它） */
+function sessionSummary(session) {
+  const attempts = (session && session.attempts) || {};
+  const summary = {};
+  Object.keys(attempts).forEach((qid) => {
+    const rec = attempts[qid];
+    summary[qid] = {
+      resolved: !!rec.resolved,
+      everWrong: !!rec.everWrong,
+      remedialDone: !!rec.remedialDone
+    };
+  });
+  return summary;
+}
+
 function quizResume() {
   return request((state) => {
     const session = activeSession(state, 'quiz');
     if (!session) return { session: null };
-    const attempts = session.attempts || {};
-    const summary = {};
-    Object.keys(attempts).forEach((qid) => {
-      const rec = attempts[qid];
-      summary[qid] = {
-        resolved: !!rec.resolved,
-        everWrong: !!rec.everWrong,
-        remedialDone: !!rec.remedialDone
-      };
-    });
+    const summary = sessionSummary(session);
     return {
       session: {
         sessionId: session.id,
@@ -2335,6 +2414,7 @@ const api = {
   getHome,
   getWordBooks,
   listWords,
+  masterWord,
   listMasteredWords,
   unmasterWord,
   searchWords,

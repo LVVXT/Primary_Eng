@@ -117,3 +117,43 @@
   color: var(--c-ink-3);
   padding: 12rpx 0;
 }
+
+/* ============================ 一键掌握（v1.9.13） ============================ */
+
+/* 放在答题卡下方、与选项保持距离：次要动作，不抢答题的视觉重心 */
+.quiz-master {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 28rpx 4rpx 12rpx;
+}
+
+.quiz-master__hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  line-height: 1.45;
+}
+
+.quiz-master__btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-shrink: 0;
+  height: 60rpx;
+  padding: 0 22rpx;
+  border-radius: 999rpx;
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-line);
+}
+
+.quiz-master__btn.is-busy {
+  opacity: 0.55;
+}
+
+.quiz-master__t {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--c-primary);
+}

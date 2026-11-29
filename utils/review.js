@@ -139,6 +139,25 @@ function markWrong(st, now) {
   return { reset: true, learned: true };
 }
 
+/**
+ * 一键掌握：跳过后续复习节奏，直接标记为已掌握（PRD F3.2）
+ *
+ * 与「按 5/15/25 天推进」的结果保持一致：三次复习记满、不再排下一次复习；
+ * 区别只是不经过复习轮次，由学生/老师在测试中直接判定「这个词已经会了」。
+ */
+function markMastered(st, now) {
+  const t = now || Date.now();
+  st.state = 3;
+  st.learnedAt = st.learnedAt || t;
+  st.reviewStage = TOTAL;
+  st.reviewCount = Math.max(st.reviewCount || 0, TOTAL);
+  st.nextReviewAt = null;
+  st.masteredAt = t;
+  st.lastStudyTime = t;
+  st.studyCount = (st.studyCount || 0) + 1;
+  return { state: st.state, masteredAt: t };
+}
+
 /** 取消掌握：回到未学习，重新进入待学习列表 */
 function reset(st) {
   st.state = 0;
@@ -205,6 +224,7 @@ module.exports = {
   markLearned,
   markCorrect,
   markWrong,
+  markMastered,
   reset,
   daysUntil,
   dayGapText,
