@@ -50,6 +50,7 @@ Page({
     this._destroyed = true;
     this.clearTimers();
     audio.stop();
+    if (this.data.mastering) this.setData({ mastering: false });
   },
 
   clearTimers() {
@@ -216,7 +217,13 @@ Page({
    */
   onMaster() {
     const q = this.data.q;
-    if (!q || !q.wordId || this.data.mastering) return;
+    if (!q) return;
+    if (this.data.mastering) return;
+    // 不再静默 return：以后要是又出现「点了没反应」，至少能看到原因
+    if (!q.wordId) {
+      wx.showToast({ title: '这道题没有单词可掌握', icon: 'none' });
+      return;
+    }
     const label = q.word || q.cn || '这个词';
     wx.showModal({
       title: '一键掌握「' + label + '」',
@@ -236,8 +243,11 @@ Page({
     if (!q || !q.wordId || this.data.mastering) return;
     this.setData({ mastering: true });
     this.stopWordAudio();
-    api.masterWord({ wordId: q.wordId, sessionId: this.sessionId }).then((res) => {
-      if (!this.data.mastering) return;
+    const wordId = q.wordId;
+    const sessionId = this.sessionId;
+    api.masterWord({ wordId, sessionId }).then((res) => {
+      // 这里不再判 mastering：网络慢时页面可能已重渲染，判了会直接吞掉结果，
+      // 表现就是「确认后什么也没发生」。
       this.setData({ mastering: false });
       if (res.code !== 0) {
         wx.showToast({ title: res.message, icon: 'none' });
@@ -253,6 +263,11 @@ Page({
         this._advancedSeq = 0;
       }
       this.render('已掌握「' + (d.word || '') + '」' + (d.removed ? '，跳过 ' + d.removed + ' 道题' : ''));
+    }).catch(() => {
+      // 请求异常（超时 / 断网 / 云函数报错）时必须复位，否则按钮会永远卡在「处理中」，
+      // 之后每次点击都被 mastering 挡掉，看起来就是「点了没反应」。
+      this.setData({ mastering: false });
+      wx.showToast({ title: '标记失败，请检查网络后重试', icon: 'none' });
     });
   },
 

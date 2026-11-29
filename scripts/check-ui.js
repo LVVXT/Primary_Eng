@@ -554,18 +554,26 @@ function loadPage(rel, apiStub) {
   const quizWxss = fs.readFileSync(path.join(ROOT, 'pages', 'quiz', 'quiz.wxss'), 'utf8');
   const wordWxml = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
 
-  ok('按钮放在答题卡下方（answer-panel 之后）',
-    quizWxml.indexOf('</answer-panel>') < 0 || quizWxml.indexOf('class="quiz-master"') > quizWxml.indexOf('bind:playaudio="onAudio"'));
-  ok('只对有单词的题显示（听音题没有 wordId）', quizWxml.indexOf('wx:if="{{q.wordId}}" class="quiz-master"') > 0);
+  ok('按钮在固定页头里，不在 scroll-view 内（滚动容器会吞 tap）',
+    quizWxml.indexOf('class="quiz-tools"') > 0
+    && quizWxml.indexOf('class="quiz-tools"') < quizWxml.indexOf('<scroll-view'));
+  ok('用 catchtap 绑定，避免冒泡被外层手势吃掉',
+    quizWxml.indexOf('catchtap="onMaster"') > 0 && quizWxml.indexOf('bindtap="onMaster"') < 0);
+  ok('只对有单词的题显示（听音题没有 wordId）', quizWxml.indexOf('wx:if="{{q.wordId}}" class="quiz-tools"') > 0);
   ok('按钮有「一键掌握」文案与图标',
     quizWxml.indexOf('一键掌握') > 0 && quizWxml.indexOf('name="check"') > 0);
   ok('进行中防连点', quizJs.indexOf('this.data.mastering') > 0
     && quizWxml.indexOf('quiz-master__btn {{mastering') > 0);
+  ok('请求异常时复位按钮状态（否则之后点击全被挡掉）',
+    quizJs.indexOf('}).catch(() => {') > 0 && quizJs.indexOf('标记失败，请检查网络后重试') > 0);
+  ok('回调里不再用 mastering 提前 return（会吞掉结果）',
+    quizJs.indexOf('if (!this.data.mastering) return;') < 0);
   ok('二次确认说明「跳过未答题」', quizJs.indexOf('还没作答的题目会直接跳过') > 0);
   ok('二次确认说明「后续测试不再出现」', quizJs.indexOf('之后的分级测试不再出现') > 0);
   ok('二次确认说明「可撤销」', quizJs.indexOf('撤销后会重新参与测试') > 0);
   ok('确认后走 masterWord 并传 sessionId',
-    /api\.masterWord\(\{ wordId: q\.wordId, sessionId: this\.sessionId \}\)/.test(quizJs));
+    quizJs.indexOf('api.masterWord({ wordId, sessionId })') > 0
+    && quizJs.indexOf('const sessionId = this.sessionId;') > 0);
   ok('用服务端返回的剩余题目重建流程',
     quizJs.indexOf('flowUtil.createFlow(s.questions)') > 0 && quizJs.indexOf('this.flow.restore(s.summary)') > 0);
   ok('按钮是次要动作样式（白底描边胶囊）',
@@ -574,6 +582,43 @@ function loadPage(rel, apiStub) {
     && quizWxss.indexOf('border-radius: 999rpx') > 0);
   ok('已掌握列表说明撤销后重新参与测试',
     wordWxml.indexOf('并重新参与分级测试') > 0);
+
+  // 行为：接口 reject 时按钮必须复位，否则按钮永久卡在「处理中」，点击全被挡掉
+  const Module = require('module');
+  const quizPath = path.join(ROOT, 'pages', 'quiz', 'quiz.js');
+  const apiPath = require.resolve(path.join(ROOT, 'services', 'api.js'));
+  const savedApi = require.cache[apiPath];
+  require.cache[apiPath] = {
+    id: apiPath,
+    filename: apiPath,
+    loaded: true,
+    exports: { masterWord: () => Promise.reject(new Error('boom')) }
+  };
+  let cfg3 = null;
+  const savedPage = global.Page;
+  global.Page = (c) => { cfg3 = c; };
+  const mod3 = new Module(quizPath, null);
+  mod3.filename = quizPath;
+  mod3.paths = Module._nodeModulePaths(path.dirname(quizPath));
+  mod3._compile(fs.readFileSync(quizPath, 'utf8'), quizPath);
+  const pg3 = Object.assign({}, cfg3);
+  pg3.data = JSON.parse(JSON.stringify(cfg3.data));
+  pg3.setData = function (o, cb) {
+    Object.keys(o).forEach((k) => { if (k.indexOf('.') < 0) pg3.data[k] = o[k]; });
+    if (cb) cb();
+  };
+  pg3.data.q = { id: 'Q1', wordId: 'W001', word: 'apple' };
+  pg3.sessionId = 'S1';
+  const toasts3 = [];
+  const savedToast = global.wx.showToast;
+  global.wx.showToast = (o) => toasts3.push(o && o.title);
+  pg3.doMaster();
+  await new Promise((r) => setTimeout(r, 40));
+  eq('请求失败后按钮复位', pg3.data.mastering, false);
+  ok('请求失败给出提示', toasts3.length > 0, toasts3.join('/'));
+  global.wx.showToast = savedToast;
+  global.Page = savedPage;
+  if (savedApi) require.cache[apiPath] = savedApi; else delete require.cache[apiPath];
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

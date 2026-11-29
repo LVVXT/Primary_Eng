@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.13', prd.indexOf('version: v1.9.13') >= 0);
+ok('PRD 存在且为 v1.9.14', prd.indexOf('version: v1.9.14') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -112,6 +112,7 @@ ok('PRD 含错题主键差异与验收', prd.indexOf('D42') >= 0 && prd.indexOf(
 ok('README 含一键掌握说明', readme.indexOf('### 6.19 分级测试的「一键掌握」') >= 0 && readme.indexOf('masterWord') >= 0);
 ok('design.md 含一键掌握规范', design.indexOf('5.21 一键掌握') >= 0);
 ok('PRD 含一键掌握差异与验收', prd.indexOf('D43') >= 0 && prd.indexOf('AC-72') >= 0);
+ok('PRD 含点击无反应修复', prd.indexOf('D44') >= 0 && prd.indexOf('AC-73') >= 0);
 ok('design.md 含推进幂等规范', design.indexOf('5.18 作答推进幂等') >= 0);
 ok('PRD 含错题口径差异与验收', prd.indexOf('D40') >= 0 && prd.indexOf('AC-69') >= 0);
 ok('design.md 含题库自愈规范', design.indexOf('5.17 题库数据自愈') >= 0);

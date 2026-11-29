@@ -620,6 +620,8 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 4. **本级全掌握要有出路**：池子空了走「相邻级别补足」并返回 `note`，不要抛 1002 —— 学生把本级学完是好事，不是异常。
 5. **撤销要重置测试进度**：`unmasterWord` 记 `quizResetAt`，`quizHistory` 忽略该时间点之前的作答；否则撤销后该词仍是「最近做过」，排在所有新词之后，看起来像没生效。
 6. **只对有词的题出现**：听音题没有 `wordId`，按钮整行不渲染。
+7. **可点区域不能放在滚动容器末尾**：`scroll-view` 内的 tap 与滚动手势竞争，位于内容末尾、需要滚动才能完整露出的按钮会丢点击；切题时 `wx:if` 还会销毁重建节点。一键掌握固定在页头（进度条下方），不参与滚动。
+8. **失败必须复位**：`mastering` 置 true 后，`.catch` 一定要复位并提示；回调里不能用 `mastering` 做提前 return（会吞掉结果）。否则按钮永久卡在「处理中」，后续点击被 guard 静默拦截，表现就是「点了没反应」。
 7. **掌握状态要重读**：`USER_WORD_STATE` 是实例内快照，掌握可能由另一个实例写入。`quizStart` / `listWords` / `listMasteredWords` 执行前必须 `syncWordStates` 重读一次（按用户分页查），否则「已掌握列表缺词」「下一轮又抽到已掌握的词」——这两个现象在多实例下必现、单实例测不出来。
 
 自检：`check.js`【D6】+ `check-ui.js`【J】。

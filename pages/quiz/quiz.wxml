@@ -38,6 +38,23 @@
       <view class="quiz-progress">
         <view class="quiz-progress__fill" style="width:{{progress}}%"></view>
       </view>
+
+      <!--
+        一键掌握：放在固定页头里，不随 scroll-view 滚动。
+        之前放在答题卡下方（滚动区内），滚动容器会吞掉 tap，表现为「点了没反应」。
+        catchtap 防止冒泡到外层，听音题没有 wordId 时整行不渲染。
+      -->
+      <view wx:if="{{q.wordId}}" class="quiz-tools">
+        <text class="quiz-tools__hint">这个词已经会了？</text>
+        <view
+          class="quiz-master__btn {{mastering ? 'is-busy' : ''}}"
+          hover-class="press"
+          catchtap="onMaster"
+        >
+          <w-icon name="check" size="24" color="#1F61FE" />
+          <text class="quiz-master__t">{{mastering ? '处理中' : '一键掌握'}}</text>
+        </view>
+      </view>
     </view>
 
     <view wx:if="{{banner}}" class="banner">{{banner}}</view>
@@ -52,19 +69,6 @@
           bind:answer="onAnswer"
           bind:playaudio="onAudio"
         />
-
-        <!-- 一键掌握：只对有单词的题（中→英 / 拼写 / 英→中）出现，听音题不显示 -->
-        <view wx:if="{{q.wordId}}" class="quiz-master">
-          <text class="quiz-master__hint">这个词已经会了？标记后不再出现在测试里</text>
-          <view
-            class="quiz-master__btn {{mastering ? 'is-busy' : ''}}"
-            hover-class="press"
-            bindtap="onMaster"
-          >
-            <w-icon name="check" size="26" color="#1F61FE" />
-            <text class="quiz-master__t">{{mastering ? '处理中' : '一键掌握'}}</text>
-          </view>
-        </view>
       </view>
     </scroll-view>
 
