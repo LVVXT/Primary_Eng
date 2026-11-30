@@ -33,7 +33,7 @@
       <view class="btn btn--primary btn--sm load-fail__btn" hover-class="press" bindtap="retryLoad">重新加载</view>
     </view>
 
-    <view wx:else class="globe-wrap {{wordVisible ? 'is-masked' : ''}}">
+    <view wx:else class="globe-wrap">
       <canvas
         id="globe"
         type="2d"
@@ -92,17 +92,6 @@
       <view class="task__btn">{{plan.status === 2 ? '已完成' : '开始'}}</view>
     </view>
   </view>
-
-  <!-- 星云点词直接弹这张卡；遮罩 / 右上关闭 / 底部按钮都能关 -->
-  <word-card
-    visible="{{wordVisible}}"
-    word="{{wordData}}"
-    title="单词卡"
-    desc="点星云上的词就能看，拖动可旋转"
-    tip="想系统地学这个词？去「词库」里左右滑动即可"
-    foot-text="关闭"
-    bind:close="closeWordCard"
-  />
 
   <tab-bar role="{{role}}" active="home" />
 </view>

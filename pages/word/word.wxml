@@ -1,7 +1,14 @@
 <view class="page">
   <nav-bar title="学词" />
 
-  <view class="level-bar">
+  <!-- 星云点词进来：只展示星云里的这些词，不提供级别切换 / 搜索 / 听力入口 -->
+  <view wx:if="{{cloudMode}}" class="level-bar level-bar--cloud">
+    <view class="tag tag--primary">单词星云</view>
+    <text class="level-bar__cloud-tip">共 {{cloudTotal}} 个词 · 左右滑动切换</text>
+    <view class="grow"></view>
+  </view>
+
+  <view wx:else class="level-bar">
     <view
       wx:for="{{levels}}"
       wx:key="level"
@@ -143,7 +150,7 @@
     </view>
   </view>
 
-  <view class="mastered-fab" hover-class="press" bindtap="openMastered">
+  <view wx:if="{{!cloudMode}}" class="mastered-fab" hover-class="press" bindtap="openMastered">
     <w-icon name="check" size="28" color="#1F61FE" />
     <text class="mastered-fab__label">已掌握</text>
     <text class="mastered-fab__num">{{masteredTotal}}</text>

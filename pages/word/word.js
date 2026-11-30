@@ -23,21 +23,29 @@ Page({
     mastered: [],
     masteredTotal: 0,
     masteredLoading: false,
-    unmastering: ''
+    unmastering: '',
+    // 星云点词进来时：只展示星云里的这些词，隐藏级别切换/搜索/已掌握入口
+    cloudMode: false,
+    cloudTotal: 0
   },
 
   onLoad(options) {
     const level = Number(options.level) || 0;
     const wordId = options.wordId || '';
+    // 首页星云点词会带 ids：只展示这些词，不再按级别取全量
+    const raw = options.ids ? decodeURIComponent(options.ids) : '';
+    const ids = raw.split(',').map((x) => x.trim()).filter(Boolean);
+    this.cloudIds = ids;
     this.pendingWordId = wordId;
-    this.setData({ activeLevel: level });
-    this.loadLevels();
-    this.loadWords(level, wordId);
+    this.setData({ activeLevel: level, cloudMode: ids.length > 0 });
+    if (!ids.length) this.loadLevels();
+    this.loadWords(level, wordId, ids);
   },
 
   onShow() {
+    // 回到前台重取时必须继续带 ids，否则会退回「整级全量」
     if (this._loadedOnce) {
-      this.loadWords(this.data.activeLevel, '');
+      this.loadWords(this.data.activeLevel, '', this.cloudIds);
     }
     this._loadedOnce = true;
   },
@@ -55,10 +63,13 @@ Page({
     });
   },
 
-  loadWords(level, focusId) {
+  loadWords(level, focusId, ids) {
+    const scoped = Array.isArray(ids) ? ids : (this.cloudIds || []);
     // 已有列表时保留内容刷新，避免每次进入学词页都闪一下骨架屏
     this.setData({ loading: !this.data.list.length });
-    api.listWords({ level, page: 1, size: 50 }).then((res) => {
+    const params = { level, page: 1, size: 50 };
+    if (scoped.length) params.ids = scoped;
+    api.listWords(params).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false, empty: true, list: [] });
         return;
@@ -76,6 +87,8 @@ Page({
         activeLevel: level,
         loading: false,
         empty: !list.length,
+        cloudMode: !!res.data.scoped,
+        cloudTotal: res.data.total,
         masteredTotal: res.data.masteredTotal || 0
       });
       if (list.length) {
@@ -117,6 +130,10 @@ Page({
   },
 
   switchLevel(e) {
+    if (this.data.cloudMode) {
+      wx.showToast({ title: '当前只显示星云里的词', icon: 'none' });
+      return;
+    }
     const level = Number(e.currentTarget.dataset.level);
     if (level === this.data.activeLevel) return;
     const target = this.data.levels.find((x) => x.level === level);
@@ -173,11 +190,19 @@ Page({
 
   /* —— 查词（design.md 6.1）—— */
   openSearch() {
+    if (this.data.cloudMode) {
+      wx.showToast({ title: '当前只显示星云里的词', icon: 'none' });
+      return;
+    }
     this.setData({ masteredVisible: false, searchVisible: true });
   },
 
   /** 听力专练入口：与学词同一批词的听辨练习，不改掌握进度 */
   goListen() {
+    if (this.data.cloudMode) {
+      wx.showToast({ title: '当前只显示星云里的词', icon: 'none' });
+      return;
+    }
     this.closeSheets();
     wx.navigateTo({ url: '/pages/train/train?mode=listen' });
   },
@@ -227,6 +252,10 @@ Page({
 
   /* —— 已掌握列表（design.md 5.5：掌握只能由复习节奏产生，可手动取消）—— */
   openMastered() {
+    if (this.data.cloudMode) {
+      wx.showToast({ title: '当前只显示星云里的词', icon: 'none' });
+      return;
+    }
     this.setData({ searchVisible: false, masteredVisible: true, masteredLoading: true });
     this.loadMastered();
   },

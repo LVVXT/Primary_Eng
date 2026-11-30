@@ -766,21 +766,42 @@ function wordView(state, w, now) {
   });
 }
 
+/**
+ * 词表
+ *
+ * 传 ids 时只返回这些词（首页星云点词进学词页用）：不按级别取全量、不按掌握状态重排，
+ * 顺序与传入一致 —— 否则「学词页只显示星云里的词」这条就守不住。
+ */
 function listWords(payload) {
-  const { level, scope } = payload || {};
+  const { level, scope, ids } = payload || {};
+  const wants = Array.isArray(ids) ? ids.map((x) => String(x)).filter(Boolean) : [];
   return request((state) => {
     const now = Date.now();
     const lv = Number(level) || state.user.level;
     const { page: p, size: s } = pageParams(payload, 20);
-    let all = published(state).filter((w) => w.level === lv);
+
+    let all;
+    if (wants.length) {
+      const map = {};
+      published(state).forEach((w) => { map[w.id] = w; });
+      all = wants.map((id) => map[id]).filter(Boolean);
+    } else {
+      all = published(state).filter((w) => w.level === lv);
+    }
+
     if (scope === 'todo') all = all.filter((w) => stateOf(state, w.id, now).state !== 3);
     if (scope === 'mastered') all = all.filter((w) => stateOf(state, w.id, now).state === 3);
+
     // 排序：待学 → 待复习 → 已掌握（取消掌握的词会自动回到列表前部）
-    all = all.slice().sort((a, b) => {
-      const diff = stateOf(state, a.id, now).state - stateOf(state, b.id, now).state;
-      if (diff !== 0) return diff;
-      return a.id < b.id ? -1 : 1;
-    });
+    // 指定 id 时保留传入顺序，不打乱星云的展示次序
+    if (!wants.length) {
+      all = all.slice().sort((a, b) => {
+        const diff = stateOf(state, a.id, now).state - stateOf(state, b.id, now).state;
+        if (diff !== 0) return diff;
+        return a.id < b.id ? -1 : 1;
+      });
+    }
+
     const slice = all.slice((p - 1) * s, p * s);
     const cap = studentLevel(state);
     return {
@@ -788,8 +809,9 @@ function listWords(payload) {
       total: all.length,
       page: p,
       size: s,
-      level: lv,
-      levelName: (LEVELS.find((x) => x.level === lv) || {}).title || '',
+      level: wants.length ? 0 : lv,
+      levelName: wants.length ? '单词星云' : ((LEVELS.find((x) => x.level === lv) || {}).title || ''),
+      scoped: !!wants.length,
       masteredTotal: published(state).filter((w) => w.level <= cap && stateOf(state, w.id, now).state === 3).length
     };
   });

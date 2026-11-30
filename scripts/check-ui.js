@@ -642,25 +642,24 @@ function loadPage(rel, apiStub) {
   const homeJs = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.js'), 'utf8');
   const homeWxss = fs.readFileSync(path.join(ROOT, 'pages', 'home', 'home.wxss'), 'utf8');
   const globeJs = fs.readFileSync(path.join(ROOT, 'utils', 'globe.js'), 'utf8');
+  const wordPageJs = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.js'), 'utf8');
+  const wordPageWxml = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
   const cardWxml = fs.readFileSync(path.join(ROOT, 'components', 'word-card', 'word-card.wxml'), 'utf8');
 
-  ok('首页注册了 word-card 组件', homeJson.indexOf('"word-card"') > 0);
-  ok('星云点词不再跳学词页', homeJs.indexOf("navigateTo({ url: '/pages/word/word") < 0);
-  ok('点词走 getWordDetail 并打开卡片',
-    homeJs.indexOf('api.getWordDetail({ id })') > 0 && homeJs.indexOf('wordVisible: true') > 0);
-  ok('关闭统一走 closeWordCard', homeJs.indexOf('closeWordCard()') > 0);
-  ok('页面离屏时收起卡片', /onHide\(\)[\s\S]{0,160}wordVisible: false/.test(homeJs));
-  ok('卡片打开时藏起星云（canvas 层级高，会盖住卡片）',
-    homeWxml.indexOf('globe-wrap {{wordVisible ?') > 0
-    && homeWxss.indexOf('.globe-wrap.is-masked') > 0
-    && homeWxss.indexOf('visibility: hidden') > 0);
-  ok('卡片打开暂停星云、关闭后恢复',
-    /setData\(\{ wordVisible: true[\s\S]{0,220}this\.globe\.stop\(\)/.test(homeJs)
-    && /closeWordCard[\s\S]{0,200}this\.globe\.start\(\)/.test(homeJs));
-  ok('卡片挂在首页并传自定义文案',
-    homeWxml.indexOf('visible="{{wordVisible}}"') > 0
-    && homeWxml.indexOf('bind:close="closeWordCard"') > 0
-    && homeWxml.indexOf('foot-text="关闭"') > 0);
+  ok('星云点词跳学词页', homeJs.indexOf('wx.navigateTo') > 0
+    && homeJs.indexOf("'/pages/word/word?level=' + this.data.activeLevel") > 0);
+  ok('跳转时带上星云词 id', homeJs.indexOf('&ids=') > 0 && homeJs.indexOf('cloudWords || []') > 0);
+  ok('首页不再挂单词卡', homeWxml.indexOf('<word-card') < 0 && homeJson.indexOf('"word-card"') < 0);
+  ok('学词页读取 ids 并进入星云模式',
+    wordPageJs.indexOf('options.ids') > 0 && wordPageJs.indexOf('params.ids') > 0
+    && wordPageJs.indexOf('cloudMode') > 0);
+  ok('回到前台重取仍带 ids（不会退回整级全量）',
+    /onShow\(\)[\s\S]{0,200}this\.cloudIds/.test(wordPageJs));
+  ok('星云模式隐藏级别切换与已掌握入口',
+    wordPageWxml.indexOf('wx:if="{{cloudMode}}"') > 0
+    && wordPageWxml.indexOf('wx:if="{{!cloudMode}}" class="mastered-fab"') > 0);
+  ok('星云模式拦截切级 / 搜索 / 听力 / 已掌握',
+    (wordPageJs.match(/if \(this\.data\.cloudMode\)/g) || []).length >= 4);
 
   ok('命中区按文字包围盒记录', globeJs.indexOf('w: tw, h: size') > 0 && globeJs.indexOf('measureText') > 0);
   ok('触摸结束按包围盒判定', globeJs.indexOf('Math.abs(startX - p.x) - p.w / 2') > 0);

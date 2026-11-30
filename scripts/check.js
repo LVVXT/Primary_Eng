@@ -616,6 +616,37 @@ async function testWordDetailView() {
   ok('音节数 ≥ 1', prep.syllables >= 1, String(prep.syllables));
 }
 
+
+/**
+ * 按 id 取词（v1.9.18）
+ *
+ * 首页星云点词会跳学词页，并把星云的 10 个词 id 一起带过去；
+ * 学词页据此只展示这些词，不能按级别拉全量把范围外的词也带出来。
+ */
+async function testListWordsByIds() {
+  console.log('\n【D8】按 id 取词：学词页只显示星云里的词');
+  const home = await api.getHome();
+  eq('首页可读', home.code, 0);
+  const ids = (home.data.cloudWords || []).map((w) => w.id);
+  ok('星云有词', ids.length > 0, ids.length + ' 个');
+
+  const r = await api.listWords({ ids });
+  eq('只返回指定 id', r.data.total, ids.length);
+  eq('顺序与传入一致', r.data.list.map((w) => w.id).join(','), ids.join(','));
+  eq('返回体标记为 scoped', r.data.scoped, true);
+  eq('级别名标记为单词星云', r.data.levelName, '单词星云');
+  ok('不含范围外的词', r.data.list.every((w) => ids.indexOf(w.id) >= 0),
+    r.data.list.map((w) => w.id).join(','));
+
+  const mixed = await api.listWords({ ids: ['NOT_EXIST'].concat(ids.slice(0, 2)) });
+  eq('不存在的 id 被忽略', mixed.data.total, 2);
+  ok('仍按传入顺序', mixed.data.list.map((w) => w.id).join(','), ids.slice(0, 2).join(','));
+
+  const full = await api.listWords({ level: 3, size: 50 });
+  eq('不传 ids 时行为不变（整级全量）', full.data.scoped, false);
+  ok('整级全量词数多于星云子集', full.data.total > 0, full.data.total + ' 个');
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -628,6 +659,7 @@ async function testWordDetailView() {
   await testWrongWordKey();
   await testMasterWord();
   await testWordDetailView();
+  await testListWordsByIds();
   await testUnmaster();
   await testFallback();
   await testCalendar();

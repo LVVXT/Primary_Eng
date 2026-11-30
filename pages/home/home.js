@@ -22,11 +22,7 @@ Page({
     avatarBroken: false,
     // 首页数据加载失败：显示错误卡 + 重试，而不是留一个空壳页面
     error: '',
-    globeHeight: 420,
-    // 星云点词弹出的单词卡（不跳学词页）
-    wordVisible: false,
-    wordData: null,
-    wordLoading: false
+    globeHeight: 420
   },
 
   onLoad() {
@@ -57,7 +53,6 @@ Page({
 
   onHide() {
     if (this.globe) this.globe.stop();
-    if (this.data.wordVisible) this.setData({ wordVisible: false });
   },
 
   onUnload() {
@@ -122,35 +117,18 @@ Page({
   },
 
   /**
-   * 点击星云上的单词：不跳学词页，直接弹单词卡
+   * 点击星云上的单词：跳学词页，并且**只带星云里的这些词**
    *
-   * 卡片数据取自 getWordDetail（已带 wordView 的状态/复习字段），
-   * 再交给 word-card 用 utils/word-view 补算例句与词根 —— 与学词页同一套视图。
+   * 把 cloudWords 的 id 一起传过去，学词页据此按 id 取词（listWords 的 ids 参数），
+   * 不再按级别拉全量 —— 否则用户能左右滑到星云之外的词。
    */
   openWord(id) {
-    if (!id || this.data.wordLoading) return;
-    this.setData({ wordLoading: true });
-    api.getWordDetail({ id }).then((res) => {
-      this.setData({ wordLoading: false });
-      if (res.code !== 0) {
-        wx.showToast({ title: res.message || '单词加载失败', icon: 'none' });
-        return;
-      }
-      this.setData({ wordVisible: true, wordData: res.data });
-      // 卡片打开期间暂停星云：避免 canvas 盖住卡片（见 home.wxss .is-masked）
-      if (this.globe) this.globe.stop();
-    }).catch(() => {
-      this.setData({ wordLoading: false });
-      wx.showToast({ title: '单词加载失败，请检查网络后重试', icon: 'none' });
-    });
-  },
-
-  /** 关闭单词卡（遮罩 / 关闭按钮 / 底部按钮都走这里） */
-  closeWordCard() {
-    if (!this.data.wordVisible) return;
-    this.setData({ wordVisible: false });
-    // 卡片关闭后恢复星云旋转
-    if (this.globe) this.globe.start();
+    if (!id) return;
+    const ids = (this.data.cloudWords || []).map((w) => w.id);
+    const url = '/pages/word/word?level=' + this.data.activeLevel
+      + '&wordId=' + encodeURIComponent(id)
+      + (ids.length ? '&ids=' + encodeURIComponent(ids.join(',')) : '');
+    wx.navigateTo({ url });
   },
 
   onGlobeTouchStart(e) {

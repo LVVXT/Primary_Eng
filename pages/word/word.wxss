@@ -586,3 +586,13 @@ swiper.page-body {
   font-size: 22rpx;
   color: var(--c-ink-3);
 }
+
+/* 星云模式顶部条（v1.9.18）：替代级别切换那一行，说明当前只展示星云里的词 */
+.level-bar--cloud {
+  gap: 12rpx;
+}
+
+.level-bar__cloud-tip {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
