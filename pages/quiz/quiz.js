@@ -89,9 +89,11 @@ Page({
   },
 
   resume(level) {
-    api.quizResume().then((res) => {
+    // 带上等级：只恢复这个等级的会话。以前不传等级，切到 5 级点「继续」
+    // 拿到的是 4 级的题，表现就是「永远停在上一级」。
+    api.quizResume({ level }).then((res) => {
       const session = res.code === 0 && res.data.session;
-      if (!session) {
+      if (!session || (session.level && session.level !== level)) {
         this.start(level);
         return;
       }
@@ -449,7 +451,8 @@ Page({
   recoverSession() {
     if (this._recovering) return;
     this._recovering = true;
-    api.quizResume().then((res) => {
+    // 同样按当前等级恢复，避免自愈时把别的等级的会话重建进来
+    api.quizResume({ level: this.data.level }).then((res) => {
       this._recovering = false;
       const session = res.code === 0 && res.data.session;
       if (session && session.sessionId === this.sessionId) {

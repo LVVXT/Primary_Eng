@@ -77,7 +77,7 @@
 
       <view class="btn btn--primary cta" hover-class="press" bindtap="goQuiz">
         <text class="cta__label">{{quiz ? '继续上次测试' : '开始分级测试'}}</text>
-        <text class="cta__sub">{{quiz ? quiz.done + '/' + quiz.total + ' 题' : '10 个词 · 30 题'}}</text>
+        <text class="cta__sub">{{quiz ? quiz.done + '/' + quiz.total + ' 题' : currentBook.level + ' 级 · 10 个词 · 30 题'}}</text>
       </view>
     </view>
 

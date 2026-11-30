@@ -647,6 +647,79 @@ async function testListWordsByIds() {
   ok('整级全量词数多于星云子集', full.data.total > 0, full.data.total + ' 个');
 }
 
+
+/**
+ * 首页等级切换（v1.9.19）
+ *
+ * 三个坑必须一起堵住，少一个都会「切了等级还是进上次那套题」：
+ *   1. quizStart 原来把请求等级夹到 studentLevel（传 4 级实际按 3 级组卷）
+ *   2. 会话不按等级保存，开新测会把别的等级「继续上次测试」冲掉
+ *   3. quizResume 不认等级，任何等级点「继续」都返回同一个会话
+ */
+async function testLevelSwitch() {
+  console.log('\n【D9】首页等级切换：按所选等级出题与恢复');
+  const st = store.get();
+  // 前面的用例可能把等级推到 6 级，这里固定成 3 级，用例才与数据量无关
+  const levelBackup = st.user.level;
+  st.user.level = 3;
+  const cap = st.user.level;
+  const next = cap + 1;
+
+  // 清掉进行中的分级测试，构造干净起点
+  st.sessions.forEach((x) => { if (x.mode === 'quiz' && x.status === 1) x.status = 2; });
+
+  const poolOf = async (lv) => new Set((await api.listWords({ level: lv, size: 50 })).data.list.map((w) => w.id));
+
+  // ① 选中「已解锁的下一级」：组卷必须按该等级，而不是夹回当前级别
+  const nextPool = await poolOf(next);
+  const a = await api.quizStart({ level: next, count: 5 });
+  eq('按选中等级开测', a.code, 0);
+  eq('返回的等级就是选中等级', a.data.level, next);
+  ok('题目取自该等级的词', a.data.questions.every((q) => nextPool.has(q.wordId)),
+    Array.from(new Set(a.data.questions.map((q) => q.wordId))).slice(0, 4).join(','));
+  const nextSession = a.data.sessionId;
+
+  // ② 首页数据按等级区分：同一时刻只认选中等级的那条进行中测试
+  const hNext = await api.getHome({ level: next });
+  eq('首页星云取自选中等级', hNext.data.cloudLevel, next);
+  ok('星云的词属于选中等级（本级词够 10 个时全部同级）',
+    hNext.data.cloudWords.length > 0 && hNext.data.cloudWords[0].level === next,
+    hNext.data.cloudWords.map((w) => w.level).join(','));
+  ok('首页「继续上次测试」是选中等级的', !!hNext.data.quiz && hNext.data.quiz.level === next,
+    JSON.stringify(hNext.data.quiz));
+  const hCap = await api.getHome({ level: cap });
+  ok('切回当前级时不再显示下一级的进度', !hCap.data.quiz || hCap.data.quiz.level === cap,
+    JSON.stringify(hCap.data.quiz));
+  ok('首页返回各等级进度清单', Array.isArray(hCap.data.quizByLevel)
+    && hCap.data.quizByLevel.some((q) => q.level === next), JSON.stringify(hCap.data.quizByLevel));
+
+  // ③ 恢复按等级：别的等级点「继续」不能拿到这一条
+  const rCap = await api.quizResume({ level: cap });
+  eq('当前级没有进行中测试时不返回别人的会话', rCap.data.session, null);
+  const rNext = await api.quizResume({ level: next });
+  ok('选中等级能恢复自己的会话', !!rNext.data.session && rNext.data.session.level === next,
+    JSON.stringify(rNext.data.session && rNext.data.session.level));
+
+  // ④ 在另一个等级开新测，不能冲掉这一条的进度
+  const b = await api.quizStart({ level: cap, count: 5 });
+  eq('当前级也能单独开测', b.data.level, cap);
+  const rNext2 = await api.quizResume({ level: next });
+  ok('另一等级开测后原进度仍在', !!rNext2.data.session
+    && rNext2.data.session.sessionId === nextSession,
+    JSON.stringify(rNext2.data.session && rNext2.data.session.sessionId));
+
+  // ⑤ 越界的等级（未解锁）回落到当前级别，防止绕过锁定
+  const c = await api.quizStart({ level: Math.min(6, cap + 2), count: 5 });
+  eq('未解锁等级回落到当前级别', c.data.level, cap);
+
+  // 收尾：把本次开的测试都结束，并恢复等级，避免影响后续用例
+  [nextSession, b.data.sessionId, c.data.sessionId].forEach((id) => {
+    const x = store.get().sessions.filter((y) => y.id === id)[0];
+    if (x && x.status === 1) x.status = 2;
+  });
+  st.user.level = levelBackup;
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -660,6 +733,7 @@ async function testListWordsByIds() {
   await testMasterWord();
   await testWordDetailView();
   await testListWordsByIds();
+  await testLevelSwitch();
   await testUnmaster();
   await testFallback();
   await testCalendar();

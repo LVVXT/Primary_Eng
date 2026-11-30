@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.18', prd.indexOf('version: v1.9.18') >= 0);
+ok('PRD 存在且为 v1.9.19', prd.indexOf('version: v1.9.19') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -119,6 +119,9 @@ ok('design.md 含星云点词规范', design.indexOf('5.22 单词星云点词进
 ok('PRD 含星云点词差异与验收', prd.indexOf('D46') >= 0 && prd.indexOf('AC-75') >= 0);
 ok('PRD 含星云层级修复', prd.indexOf('D47') >= 0 && prd.indexOf('AC-76') >= 0);
 ok('PRD 含星云限定范围', prd.indexOf('D48') >= 0 && prd.indexOf('AC-77') >= 0);
+ok('README 含首页等级切换说明', readme.indexOf('### 6.21 首页等级切换与按等级恢复') >= 0 && readme.indexOf('quizByLevel') >= 0);
+ok('design.md 含等级选择规范', design.indexOf('5.23 等级选择与会话归属') >= 0);
+ok('PRD 含等级切换差异与验收', prd.indexOf('D49') >= 0 && prd.indexOf('AC-78') >= 0);
 ok('word-view 模块存在且导出 prepare', (() => {
   const p2 = path.join(ROOT, 'utils', 'word-view.js');
   if (!fs.existsSync(p2)) return false;

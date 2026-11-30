@@ -723,6 +723,66 @@ function loadPage(rel, apiStub) {
   g2.onTouchEnd({});
   eq('拖动手势不触发选词', picked.length, 0);
 
+  console.log('\n【L】首页等级切换与「继续上次测试」');
+  ok('开始测试用选中等级，而不是学生当前级别',
+    /goQuiz\(\)[\s\S]{0,260}this\.data\.activeLevel/.test(homeJs)
+    && homeJs.indexOf('this.data.stats.level') < 0 || /goQuiz\(\)[\s\S]{0,300}Number\(this\.data\.activeLevel\)/.test(homeJs));
+  ok('切换等级同时记住选择并重取星云词',
+    /onTapLevel\(e\)[\s\S]{0,700}selectedLevel: level/.test(homeJs)
+    && /onTapLevel\(e\)[\s\S]{0,900}this\.loadCloud\(level\)/.test(homeJs));
+  ok('按钮状态按等级从 quizByLevel 取', homeJs.indexOf('pickQuiz(level)') > 0
+    && (homeJs.match(/pickQuiz\(/g) || []).length >= 3);
+  ok('重新拉首页数据时带上选中等级',
+    /load\(\)[\s\S]{0,160}getHome\(lv \? \{ level: lv \} : \{\}\)/.test(homeJs));
+  ok('回到前台不会把选中等级重置成学生级别',
+    /keepLevel[\s\S]{0,200}activeLevel/.test(homeJs) && homeJs.indexOf('selectedLevel: activeLevel') > 0);
+  ok('按钮副标题显示当前卡片等级', homeWxml.indexOf("currentBook.level + ' 级") > 0);
+  ok('quiz 页恢复会话时带等级', quizJs.indexOf('api.quizResume({ level })') > 0);
+  ok('会话自愈也按当前等级', quizJs.indexOf('api.quizResume({ level: this.data.level })') > 0);
+
+  // 行为：切到 4 级后，按钮状态与跳转都跟着 4 级
+  const homePage = loadPage('pages/home/home.js', {
+    getHome: () => Promise.resolve({
+      code: 0,
+      data: { cloudWords: [{ id: 'W061', word: 'achievement', level: 4 }], cloudTip: '', cloudLevel: 4 }
+    })
+  });
+  homePage.data.books = [
+    { level: 3, title: 'PEP 三', locked: false },
+    { level: 4, title: 'PEP 四', locked: false }
+  ];
+  homePage.data.activeLevel = 3;
+  homePage.data.selectedLevel = 3;
+  homePage.data.quizByLevel = [
+    { level: 3, done: 8, total: 30 },
+    { level: 4, done: 2, total: 15 }
+  ];
+  homePage.data.quiz = homePage.pickQuiz(3);
+  eq('切等级前按钮是 3 级的进度', homePage.data.quiz.done, 8);
+
+  homePage.onTapLevel({ currentTarget: { dataset: { level: 4 } } });
+  eq('切到 4 级后 activeLevel 更新', homePage.data.activeLevel, 4);
+  eq('切换后记住选择', homePage.data.selectedLevel, 4);
+  eq('卡片换成 4 级', homePage.data.currentBook.level, 4);
+  eq('按钮改成 4 级的进度（不再显示 3 级残留）', homePage.data.quiz.done, 2);
+
+  let lvNavUrl = '';
+  let lvModalTitle = '';
+  global.wx.navigateTo = (o) => { lvNavUrl = o.url; };
+  global.wx.showModal = (o) => { lvModalTitle = o.title; o.success({ confirm: true }); };
+  homePage.goQuiz();
+  eq('继续时弹出该等级的确认', lvModalTitle, '继续上次测试');
+  ok('跳转地址带 4 级', lvNavUrl.indexOf('level=4') > 0, lvNavUrl);
+
+  // 该等级没有进行中测试：直接开新的一轮
+  homePage.data.quiz = null;
+  homePage.data.quizByLevel = homePage.data.quizByLevel.filter((q) => q.level !== 4);
+  lvNavUrl = '';
+  lvModalTitle = '';
+  homePage.goQuiz();
+  eq('没有进度时不弹确认', lvModalTitle, '');
+  ok('直接进入 4 级新测', lvNavUrl.indexOf('level=4') > 0 && lvNavUrl.indexOf('resume') < 0, lvNavUrl);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

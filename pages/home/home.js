@@ -15,8 +15,13 @@ Page({
     activeLevel: 0,
     cloudWords: [],
     cloudTip: '',
+    cloudLevel: 0,
     plan: null,
     quiz: null,
+    // 各等级各自的进行中测试（切等级时按钮跟着变，而不是永远显示上次那条）
+    quizByLevel: [],
+    // 用户手动选中的等级：回到首页 / 重新拉数据时沿用，不被「学生当前级别」覆盖
+    selectedLevel: 0,
     streak: 0,
     // 微信头像加载失败时回退为首字母头像（避免出现空白的圆圈）
     avatarBroken: false,
@@ -144,13 +149,19 @@ Page({
   },
 
   load() {
-    api.getHome().then((res) => {
+    const lv = Number(this.data.selectedLevel) || 0;
+    api.getHome(lv ? { level: lv } : {}).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false, error: res.message || '数据加载失败，请稍后重试' });
         return;
       }
       const d = res.data;
       const changedAvatar = (this.data.user && this.data.user.avatarUrl) !== d.user.avatarUrl;
+      // 选中等级优先（用户手动切过就沿用），否则用学生当前级别
+      const keepLevel = Number(this.data.selectedLevel) || 0;
+      const activeLevel = keepLevel || (d.currentBook ? d.currentBook.level : d.user.level);
+      const activeBook = (d.books || []).filter((b) => b.level === activeLevel)[0] || d.currentBook;
+      const activeQuiz = (d.quizByLevel || []).filter((q) => q.level === activeLevel)[0] || null;
       this.setData({
         loading: false,
         error: '',
@@ -162,12 +173,15 @@ Page({
         books: d.books.map((b) => Object.assign({}, b, {
           label: b.level < 10 ? '0' + b.level : String(b.level)
         })),
-        currentBook: d.currentBook,
-        activeLevel: d.currentBook ? d.currentBook.level : d.user.level,
+        currentBook: activeBook,
+        activeLevel,
+        selectedLevel: activeLevel,
         cloudWords: d.cloudWords,
         cloudTip: d.cloudTip || '',
+        cloudLevel: d.cloudLevel || activeLevel,
         plan: d.plan,
-        quiz: d.quiz,
+        quiz: activeQuiz,
+        quizByLevel: d.quizByLevel || [],
         streak: d.streak || 0
       });
       const app = getApp();
@@ -192,6 +206,31 @@ Page({
     this.load();
   },
 
+  /** 取某个等级的进行中测试（首页按钮状态用） */
+  pickQuiz(level) {
+    const list = this.data.quizByLevel || [];
+    return list.filter((q) => q.level === level)[0] || null;
+  },
+
+  /**
+   * 切换等级后重新取该等级的星云词
+   *
+   * 星云展示的是「当前选中等级」的词：不重新取的话，切到 4 级还挂着 3 级的词，
+   * 点进去学的是别的等级内容。只更新星云相关字段，不动进度/任务卡，避免整页闪。
+   */
+  loadCloud(level) {
+    api.getHome({ level }).then((res) => {
+      if (res.code !== 0) return;
+      const d = res.data;
+      if (this.data.activeLevel !== level) return; // 期间又切了别的等级，丢弃旧结果
+      this.setData({ cloudWords: d.cloudWords || [], cloudTip: d.cloudTip || '', cloudLevel: d.cloudLevel || level });
+      if (this.globe) {
+        this._globeKey = (d.cloudWords || []).map((w) => w.id).join(',');
+        this.globe.mount(d.cloudWords || []);
+      }
+    });
+  },
+
   /** 微信头像加载失败（链接过期 / 网络问题）：本页直接回退首字母头像，不显示破图 */
   onAvatarError() {
     this.setData({ avatarBroken: true });
@@ -205,15 +244,25 @@ Page({
       wx.showToast({ title: '通过本级测试后可解锁', icon: 'none' });
       return;
     }
-    this.setData({ activeLevel: level, currentBook: book });
+    if (level === this.data.activeLevel) return;
+    // 切等级：卡片、按钮文案（有无该等级的进行中测试）、星云词一起跟着换
+    this.setData({
+      activeLevel: level,
+      selectedLevel: level,
+      currentBook: book,
+      quiz: this.pickQuiz(level)
+    });
+    this.loadCloud(level);
   },
 
   goQuiz() {
-    const level = this.data.stats.level;
-    if (this.data.quiz) {
+    // 必须用「选中等级」：原来取 stats.level（学生当前级别），切到别的等级也只会进上次那个级别
+    const level = Number(this.data.activeLevel) || Number(this.data.stats.level) || 3;
+    const pending = this.pickQuiz(level);
+    if (pending) {
       wx.showModal({
         title: '继续上次测试',
-        content: '已作答 ' + this.data.quiz.done + '/' + this.data.quiz.total + ' 题，是否继续？',
+        content: level + ' 级已作答 ' + pending.done + '/' + pending.total + ' 题，是否继续？',
         confirmText: '继续',
         cancelText: '重新开始',
         success: (r) => {

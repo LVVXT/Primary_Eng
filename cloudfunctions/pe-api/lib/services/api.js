@@ -472,8 +472,11 @@ function startSession(state, mode, level, questions, extra) {
     startTime: Date.now(),
     finishTime: null
   }, extra || {});
-  // 同模式只保留一个进行中的会话（新会话替换旧的）；其他模式的历史会话保留
-  state.sessions = state.sessions.filter((s) => s.mode !== mode || s.status !== 1);
+  // 同模式只保留一个进行中的会话（新会话替换旧的）；其他模式的历史会话保留。
+  // 分级测试例外：每个等级各自保留一个进行中的会话 —— 切到别的等级开测，
+  // 不应该把原等级「继续上次测试」的进度冲掉（这是等级切换失效的根源之一）。
+  state.sessions = state.sessions.filter((s) => s.mode !== mode || s.status !== 1
+    || (mode === 'quiz' && s.level !== level));
   state.sessions.push(session);
   if (state.sessions.length > 12) {
     // 淘汰顺序：先清已结束的最旧会话，保证进行中的会话不会被挤出缓存
@@ -484,9 +487,35 @@ function startSession(state, mode, level, questions, extra) {
   return session;
 }
 
-function activeSession(state, mode) {
+function activeSession(state, mode, level) {
   const limit = Date.now() - (state.rules.sessionHours || 24) * 3600000;
-  return state.sessions.find((s) => s.mode === mode && s.status === 1 && s.startTime >= limit) || null;
+  const lv = Number(level) || 0;
+  return state.sessions.find((s) => s.mode === mode && s.status === 1 && s.startTime >= limit
+    && (!lv || s.level === lv)) || null;
+}
+
+/** 每个等级各自的进行中测试（首页按等级展示「继续上次测试」用） */
+function pendingQuizzes(state) {
+  const limit = Date.now() - (state.rules.sessionHours || 24) * 3600000;
+  const map = {};
+  state.sessions.forEach((s) => {
+    if (s.mode !== 'quiz' || s.status !== 1 || s.startTime < limit) return;
+    const old = map[s.level];
+    if (!old || s.startTime > old.startTime) map[s.level] = s;
+  });
+  return Object.keys(map).map((k) => map[k]).sort((a, b) => a.level - b.level);
+}
+
+/** 进行中测试的展示字段（首页卡片 / 首页数据共用一份口径） */
+function quizBrief(session) {
+  if (!session) return null;
+  const att = session.attempts || {};
+  return {
+    sessionId: session.id,
+    level: session.level,
+    done: Object.keys(att).filter((k) => att[k].resolved).length,
+    total: session.questions.length
+  };
 }
 
 /** 本次练习里「首次作答就错」的词（按题目顺序去重） */
@@ -1073,9 +1102,12 @@ function quizProgress(pool, hist, count) {
 
 function quizStart(payload) {
   return request((state) => {
-    const asked = Number(payload && payload.level) || state.user.level;
-    // 分级测试只测当前级别（PRD 6.4：按学生当前级别抽题）
-    const level = Math.min(asked, studentLevel(state));
+    const cap = studentLevel(state);
+    const asked = Number(payload && payload.level) || cap;
+    // 分级测试测「选中的等级」，不再一律夹到学生当前级别。
+    // 解锁范围仍是「当前级别 + 1」（与首页 locked 规则一致），越界的请求回落到当前级别，
+    // 防止前端传个 6 就绕过锁定。
+    const level = asked >= 1 && asked <= cap + 1 ? asked : cap;
     const count = Number(payload && payload.count) || state.rules.quizCount;
     const all = published(state);
     if (!all.length) throw bizError(1002, '题库不足，请联系老师');
@@ -1145,14 +1177,20 @@ function sessionSummary(session) {
   return summary;
 }
 
-function quizResume() {
+function quizResume(payload) {
+  const level = Number(payload && payload.level) || 0;
   return request((state) => {
-    const session = activeSession(state, 'quiz');
-    if (!session) return { session: null };
+    // 只恢复「这个等级」的会话：切到 5 级再点继续，不能把 4 级的题带过来
+    const session = activeSession(state, 'quiz', level);
+    if (!session) {
+      const other = activeSession(state, 'quiz');
+      return { session: null, level, sessionLevel: other ? other.level : 0 };
+    }
     const summary = sessionSummary(session);
     return {
       session: {
         sessionId: session.id,
+        level: session.level,
         total: session.questions.length,
         questions: stripQuestions(session.questions),
         summary
@@ -1286,10 +1324,16 @@ function finishSession(payload) {
     let upgraded = false;
 
     if (session.mode === 'quiz') {
-      if (rate >= state.rules.upgradeLine && oldLevel < 6) {
-        newLevel = oldLevel + 1;
-        upgraded = true;
-        state.user.level = newLevel;
+      // 通过本级测试解锁下一级。等级不再固定等于当前级别（可以选择已解锁的下一级来测），
+      // 所以升级目标取「当前级别 + 1」与「本次测试等级」的较大值 ——
+      // 测 3 级通过 → 4；测 4 级通过 → 4（已到），不会因为测了低级别反而卡住。
+      if (rate >= state.rules.upgradeLine) {
+        const target = Math.min(6, Math.max(oldLevel + 1, Number(session.level) || oldLevel));
+        if (target > oldLevel) {
+          newLevel = target;
+          upgraded = true;
+          state.user.level = newLevel;
+        }
       }
     }
     if (session.mode === 'train' && session.planId) {
@@ -2258,11 +2302,15 @@ function saveGradeConfig(payload) {
 
 /* ============================ 其他 ============================ */
 
-function getHome() {
+function getHome(payload) {
   return request((state) => {
     const stats = buildStats(state);
     const plan = state.plans.slice().sort((a, b) => b.createdAt - a.createdAt)[0];
-    const quiz = activeSession(state, 'quiz');
+    // 首页选中的等级（payload.level）：星云与「继续上次测试」都按这个等级取，
+    // 不传时退回学生当前级别，保持原行为（首次进入 / 其他页面调用都走这条）
+    const askLevel = Number(payload && payload.level) || 0;
+    const viewLevel = askLevel > 0 && askLevel <= state.user.level + 1 ? askLevel : state.user.level;
+    const quiz = activeSession(state, 'quiz', viewLevel);
     const books = LEVELS.map((b) => {
       const all = published(state).filter((w) => w.level === b.level);
       const done = all.filter((w) => (state.wordStates[w.id] || {}).state === 3).length;
@@ -2274,24 +2322,29 @@ function getHome() {
       });
     });
     const currentBook = books.find((b) => b.level === state.user.level) || books[0];
-    // 星云取词（design.md 4.10）：待复习优先 → 待学词补齐 → 本级其它词兜底，固定 10 个
+    // 星云取词（design.md 4.10）：待复习优先 → 待学词补齐 → 本级其它词兜底，固定 10 个。
+    // 以「当前选中等级」为准；该级词不足 10 个时才用相邻级别补齐，避免星云空着。
     const now = Date.now();
-    const cap = state.user.level;
-    const rows = published(state)
-      .filter((w) => w.level <= cap)
+    const ownRows = published(state)
+      .filter((w) => w.level === viewLevel)
       .map((w) => ({ w, st: stateOf(state, w.id, now) }));
-    const reviewRows = rows
+    const reviewRows = ownRows
       .filter((r) => r.st.state === 2)
       .sort((a, b) => (a.st.nextReviewAt || 0) - (b.st.nextReviewAt || 0));
-    const newRows = rows
+    const newRows = ownRows
       .filter((r) => r.st.state === 0 || r.st.state === 1)
       .sort((a, b) => (a.st.state - b.st.state)
         || ((a.st.lastStudyTime || 0) - (b.st.lastStudyTime || 0))
-        || (a.w.level - b.w.level));
-    const restRows = rows
+        || (a.w.id < b.w.id ? -1 : 1));
+    const restRows = ownRows
       .filter((r) => r.st.state === 3)
-      .sort((a, b) => a.w.level - b.w.level);
-    const cloudWords = reviewRows.concat(newRows, restRows).slice(0, 10).map((r) => ({
+      .sort((a, b) => (a.w.id < b.w.id ? -1 : 1));
+    // 本级不足 10 个：用更低级别补齐（不越过选中等级，避免看到「更高级」的词）
+    const fillRows = ownRows.length >= 10 ? [] : published(state)
+      .filter((w) => w.level < viewLevel)
+      .map((w) => ({ w, st: stateOf(state, w.id, now) }))
+      .sort((a, b) => (b.w.level - a.w.level) || (a.st.state - b.st.state));
+    const cloudWords = reviewRows.concat(newRows, restRows, fillRows).slice(0, 10).map((r) => ({
       id: r.w.id,
       word: r.w.word,
       level: r.w.level,
@@ -2308,6 +2361,7 @@ function getHome() {
       books,
       currentBook,
       cloudWords,
+      cloudLevel: viewLevel,
       cloudTip: reviewRows.length
         ? '待复习 ' + reviewRows.length + ' 个 · 先复习再学新词'
         : '今日待学 ' + Math.min(10, newRows.length) + ' 个',
@@ -2318,11 +2372,9 @@ function getHome() {
         status: plan.status,
         estimatedMin: plan.estimatedMin || 10
       } : null,
-      quiz: quiz ? {
-        sessionId: quiz.id,
-        done: Object.keys(quiz.attempts || {}).filter((k) => quiz.attempts[k].resolved).length,
-        total: quiz.questions.length
-      } : null,
+      // quiz：选中等级的进行中测试；quizByLevel：各等级各自的进度（切等级时不串）
+      quiz: quizBrief(quiz),
+      quizByLevel: pendingQuizzes(state).map(quizBrief),
       notifications: notificationsOf(state, state.user.role),
       unread: notificationsOf(state, state.user.role).filter((n) => !n.read).length,
       config: { normalize: state.config.normalize }
