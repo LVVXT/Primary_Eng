@@ -85,7 +85,7 @@ Page({
         success: () => {
           wx.showModal({
             title: '已生成 ' + res.data.fileName,
-            content: '共 ' + res.data.count + ' 名学生，字段与页面一致。演示环境已将 CSV 内容复制到剪贴板，真实环境返回 ' + res.data.expiresIn + ' 签名下载地址。',
+            content: '共 ' + res.data.count + ' 名学生，字段与页面一致。CSV 内容已复制到剪贴板，也可用签名地址下载（' + res.data.expiresIn + '）。',
             showCancel: false,
             confirmText: '好'
           });

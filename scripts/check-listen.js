@@ -234,7 +234,7 @@ function resetState() {
   eq('metaOnly 不返回题目内容', metaOnly.data.groups.length, 0);
   ok('metaOnly 仍返回题型题量', metaOnly.data.subtypes.length === 6 && metaOnly.data.subtypes[0].count > 0);
 
-  await api.switchRole(1);
+  await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   const sBank = await api.listListenBank({});
   ok('学生侧题库不下发答案', sBank.code === 0 && sBank.data.groups[0].items[0].answerText === undefined);
   ok('学生侧题库不下发解析', sBank.data.groups[0].items[0].explain === undefined);

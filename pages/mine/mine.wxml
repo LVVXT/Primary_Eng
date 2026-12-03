@@ -98,25 +98,4 @@
 
   <tab-bar wx:if="{{role !== 1}}" role="{{role}}" active="mine" />
 
-  <sheet visible="{{switchVisible}}" title="切换演示角色" desc="真实环境角色不可自行修改，此处仅用于体验三种视角" bind:close="closeSwitch">
-    <view class="role-list">
-      <view
-        wx:for="{{roles}}"
-        wx:key="role"
-        class="role-item"
-        hover-class="press"
-        data-role="{{item.role}}"
-        bindtap="pickRole"
-      >
-        <view class="role-item__icon">
-          <w-icon name="{{item.icon}}" size="34" color="#1F61FE" />
-        </view>
-        <view class="grow">
-          <text class="role-item__name">{{item.name}}</text>
-          <text class="role-item__desc">{{item.desc}}</text>
-        </view>
-        <w-icon name="chevron-right" size="26" color="#B4C6D8" />
-      </view>
-    </view>
-  </sheet>
 </view>

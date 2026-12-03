@@ -18,8 +18,6 @@ Page({
     accountId: '',
     password: '',
     pwdVisible: false,
-    testAccounts: [],
-    testVisible: false,
 
     // 绑定码登录（本地演示形态）
     roles: [],
@@ -27,8 +25,7 @@ Page({
     currentRole: {},
     codeLabel: CODE_LABEL[1],
     codePlaceholder: CODE_PLACEHOLDER[1],
-    bindCode: '',
-    demoCodes: {}
+    bindCode: ''
   },
 
   onLoad(options) {
@@ -53,8 +50,6 @@ Page({
       const d = res.data;
       this.setData({
         roles: d.roles || [],
-        demoCodes: d.demoCodes || {},
-        testAccounts: d.testAccounts || [],
         currentRole: (d.roles || [])[0] || {}
       });
     });
@@ -72,21 +67,6 @@ Page({
 
   togglePwd() {
     this.setData({ pwdVisible: !this.data.pwdVisible });
-  },
-
-  toggleTest() {
-    this.setData({ testVisible: !this.data.testVisible });
-  },
-
-  fillAccount(e) {
-    const idx = Number(e.currentTarget.dataset.index);
-    const item = this.data.testAccounts[idx];
-    if (!item) return;
-    this.setData({
-      accountId: item.accountId,
-      password: item.password || '',
-      errMsg: ''
-    });
   },
 
   onLogin() {
@@ -163,10 +143,6 @@ Page({
 
   onCodeInput(e) {
     this.setData({ bindCode: e.detail.value });
-  },
-
-  fillDemo() {
-    this.setData({ bindCode: this.data.demoCodes[this.data.role] || '' });
   },
 
   onLocalLogin() {

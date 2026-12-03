@@ -19,13 +19,7 @@ Page({
     avatarBroken: false,
     avatarSaving: false,
     notifications: [],
-    unread: 0,
-    switchVisible: false,
-    roles: [
-      { role: 1, name: '学生', desc: '林小满 · 三（2）班', icon: 'book' },
-      { role: 2, name: '教师', desc: '王雅静 · 三（2）班', icon: 'chart' },
-      { role: 3, name: '家长', desc: '林女士 · 林小满家长', icon: 'user' }
-    ]
+    unread: 0
   },
 
   onShow() {
@@ -91,16 +85,14 @@ Page({
     ];
   },
 
-  /** 单入口原则：个人中心只放设置项；线上形态不再提供「切换角色」（要用对应账号登录） */
-  buildGroups(d) {
-    const items = [
-      { key: 'privacy', icon: 'lock', label: '儿童个人信息保护', value: '已授权' }
-    ];
-    if (!this.data.cloud) {
-      items.push({ key: 'switch', icon: 'user', label: '切换角色（演示）', value: d.roleLabel });
-    }
-    items.push({ key: 'reset', icon: 'trash', label: '重置演示数据', value: '' });
-    return [{ title: '设置', items }];
+  /** 单入口原则：个人中心只放设置项；角色由登录账号决定，不提供切换 */
+  buildGroups() {
+    return [{
+      title: '设置',
+      items: [
+        { key: 'privacy', icon: 'lock', label: '儿童个人信息保护', value: '已授权' }
+      ]
+    }];
   },
 
   onAction(e) {
@@ -113,23 +105,6 @@ Page({
         confirmText: '我知道了'
       });
       return;
-    }
-    if (key === 'switch') {
-      this.setData({ switchVisible: true });
-      return;
-    }
-    if (key === 'reset') {
-      wx.showModal({
-        title: '重置演示数据',
-        content: '将清空学习记录并恢复到初始状态（登录账号不受影响），是否继续？',
-        success: (r) => {
-          if (!r.confirm) return;
-          api.resetDemo().then(() => {
-            wx.showToast({ title: '已重置', icon: 'none' });
-            this.load();
-          });
-        }
-      });
     }
   },
 
@@ -196,21 +171,6 @@ Page({
         notifications: this.data.notifications.map((n) => Object.assign({}, n, { read: true })),
         unread: res.data.unread || 0
       });
-    });
-  },
-
-  closeSwitch() {
-    this.setData({ switchVisible: false });
-  },
-
-  pickRole(e) {
-    const role = Number(e.currentTarget.dataset.role);
-    this.setData({ switchVisible: false });
-    api.switchRole(role).then((res) => {
-      if (res.code !== 0) return;
-      const app = getApp();
-      app.setRole(res.data.role, res.data.user);
-      wx.reLaunch({ url: res.data.route });
     });
   },
 

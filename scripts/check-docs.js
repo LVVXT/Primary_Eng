@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.19', prd.indexOf('version: v1.9.19') >= 0);
+ok('PRD 存在且为 v1.9.20', prd.indexOf('version: v1.9.20') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -66,7 +66,7 @@ ok('代码表定义与说明书一致（8 张核心表）', (() => {
 ok('数据映射文档存在', fs.existsSync(path.join(ROOT, 'docs', 'db-mapping.md')) && read(path.join(ROOT, 'docs', 'db-mapping.md')).indexOf('db-design-v1.0') >= 0);
 const methodCount = Object.keys(api).filter((k) => typeof api[k] === 'function').length;
 const actionCount = methodCount - 1; // quizFinish 与 finishSession 同一 action
-ok('PRD action 数与代码一致（' + actionCount + ' action / ' + methodCount + ' 方法）', prd.indexOf(actionCount + ' 个 action') >= 0 && methodCount === 49);
+ok('PRD action 数与代码一致（' + actionCount + ' action / ' + methodCount + ' 方法）', prd.indexOf(actionCount + ' 个 action') >= 0 && methodCount === 47);
 ok('README 含听力题库与听力专练说明', readme.indexOf('mock/listen.js') >= 0 && readme.indexOf('listenStart') >= 0 && readme.indexOf('audioSentenceBase') >= 0);
 ok('PRD 含听力题库与听力专练章节', prd.indexOf('F2.1.2 听力题库') >= 0 && prd.indexOf('F3.5 听力专练') >= 0 && prd.indexOf('AC-42') >= 0);
 ok('design.md 含听音题规范', design.indexOf('5.6 听力题库与听音题') >= 0 && design.indexOf('minimum') < 0);
@@ -122,6 +122,7 @@ ok('PRD 含星云限定范围', prd.indexOf('D48') >= 0 && prd.indexOf('AC-77') 
 ok('README 含首页等级切换说明', readme.indexOf('### 6.21 首页等级切换与按等级恢复') >= 0 && readme.indexOf('quizByLevel') >= 0);
 ok('design.md 含等级选择规范', design.indexOf('5.23 等级选择与会话归属') >= 0);
 ok('PRD 含等级切换差异与验收', prd.indexOf('D49') >= 0 && prd.indexOf('AC-78') >= 0);
+ok('PRD 含测试入口移除记录', prd.indexOf('D50') >= 0 && prd.indexOf('AC-79') >= 0);
 ok('word-view 模块存在且导出 prepare', (() => {
   const p2 = path.join(ROOT, 'utils', 'word-view.js');
   if (!fs.existsSync(p2)) return false;
@@ -173,7 +174,28 @@ ok('README 含本地/云端切换说明', readme.indexOf('useCloud') >= 0);
   ok('README 含手机端使用说明', readme.indexOf('## 八、手机上使用') >= 0 && readme.indexOf('选为体验版') >= 0);
   ok('README 含内置题库与发音说明', readme.indexOf('## 七、内置题库与单词发音') >= 0 && readme.indexOf('importBankWords') >= 0 && readme.indexOf('audioBase') >= 0);
   ok('PRD 含内置题库与发音口径', prd.indexOf('F2.1.1 内置题库') >= 0 && prd.indexOf('audioBase') >= 0 && prd.indexOf('AC-35') >= 0);
-  ok('README 含登录与测试账号章节', readme.indexOf('## 六、登录与测试账号') >= 0 && readme.indexOf('stu001') >= 0 && readme.indexOf('Stu@2026') >= 0);
+  ok('README 指向测试账号文档', readme.indexOf('## 六、登录与测试账号') >= 0
+    && readme.indexOf('docs/test-accounts.md') >= 0);
+  ok('测试账号文档齐全（4 个种子账号 + 绑定码）', (() => {
+    const p2 = path.join(ROOT, 'docs', 'test-accounts.md');
+    if (!fs.existsSync(p2)) return false;
+    const t = fs.readFileSync(p2, 'utf8');
+    return ['stu001', 'tea001', 'par001', 'stu999', 'A7K2P9QX', 'TCH-3021', 'STU-8821']
+      .every((k) => t.indexOf(k) >= 0);
+  })());
+  ok('登录/注册页不再内置测试账号与演示码', (() => {
+    const loginWxml = fs.readFileSync(path.join(ROOT, 'pages', 'login', 'login.wxml'), 'utf8');
+    const regWxml = fs.readFileSync(path.join(ROOT, 'pages', 'register', 'register.wxml'), 'utf8');
+    const loginJs = fs.readFileSync(path.join(ROOT, 'pages', 'login', 'login.js'), 'utf8');
+    return loginWxml.indexOf('testAccounts') < 0 && loginWxml.indexOf('填入演示码') < 0
+      && regWxml.indexOf('填入演示码') < 0 && loginJs.indexOf('testVisible') < 0;
+  })());
+  ok('我的页不再提供切换角色 / 重置演示数据', (() => {
+    const mineJs = fs.readFileSync(path.join(ROOT, 'pages', 'mine', 'mine.js'), 'utf8');
+    const mineWxml = fs.readFileSync(path.join(ROOT, 'pages', 'mine', 'mine.wxml'), 'utf8');
+    return mineJs.indexOf('switchRole') < 0 && mineJs.indexOf('resetDemo') < 0
+      && mineWxml.indexOf('切换演示角色') < 0;
+  })());
   ok('PRD 登录章节与实现对齐', prd.indexOf('loginByPassword') >= 0 && prd.indexOf('3004') >= 0 && prd.indexOf('USER') >= 0);
 ok('PRD 注册章节与实现对齐', prd.indexOf('register') >= 0 && prd.indexOf('3006') >= 0 && prd.indexOf('3007') >= 0);
 ok('README 含自助注册说明', readme.indexOf('### 6.6 自助注册') >= 0 && readme.indexOf('checkAvailability') >= 0);

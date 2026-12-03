@@ -22,13 +22,12 @@
         <view class="field {{errors.bindCode ? 'is-bad' : ''}}">
           <view class="field__head">
             <text class="field__label">{{role === 3 ? '孩子绑定码' : '班级邀请码'}}</text>
-            <text class="field__hint" bindtap="fillDemoCode">填入演示码</text>
           </view>
           <input
             class="field__input"
             value="{{form.bindCode}}"
             maxlength="20"
-            placeholder="{{role === 3 ? '如 STU-8821' : '如 A7K2P9QX'}}"
+            placeholder="{{role === 3 ? '请输入孩子的绑定码' : '请输入班级邀请码'}}"
             placeholder-class="field__ph"
             data-field="bindCode"
             bindinput="onInput"

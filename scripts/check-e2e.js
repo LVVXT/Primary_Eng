@@ -207,8 +207,8 @@ async function main() {
 
   let r = await api.getRoleOptions();
   eq('登录页角色卡可取', r.code, 0, '角色 ' + (r.data.roles || []).length + ' 个');
-  eq('下发 4 个测试账号', (r.data.testAccounts || []).length, 4);
-  ok('测试账号带口令便于一键填入', r.data.testAccounts[0].password === 'Stu@2026');
+  ok('不再下发测试账号与演示码', r.data.testAccounts === undefined && r.data.demoCodes === undefined,
+    Object.keys(r.data).join(','));
 
   r = await login('stu001', 'bad');
   eq('错误口令被拒', r.code, 3004);

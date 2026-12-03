@@ -31,7 +31,7 @@ const KEY_LEN = 32;
 const DIGEST = 'sha256';
 
 /**
- * 测试账号（首次调用自动写入 pe_accounts，已存在则跳过）
+ * 种子账号（首次调用自动写入 USER 表，已存在则跳过；清单见 docs/test-accounts.md）
  * 口令只在这里出现，落库前一律转成盐 + 摘要。
  */
 const SEED_ACCOUNTS = [
@@ -164,7 +164,7 @@ function buildAccount(item) {
   };
 }
 
-/** 首次调用时写入测试账号（USER 表），已存在则跳过 */
+/** 首次调用时写入种子账号（USER 表），已存在则跳过 */
 async function ensureSeed(db) {
   await users.ensureCollection(db);
   const total = await users.count(db);
@@ -558,18 +558,6 @@ async function revoke(db, account) {
   return next;
 }
 
-/** 登录页展示的测试账号（仅在示范模式下返回口令） */
-function testAccounts(demoMode) {
-  return SEED_ACCOUNTS.map((a) => ({
-    accountId: a.accountId,
-    name: a.name,
-    role: a.role,
-    tag: a.tag,
-    status: a.status,
-    password: demoMode === false ? '' : a.password
-  }));
-}
-
 module.exports = {
   ROLE_RULES,
   canAccess,
@@ -595,6 +583,5 @@ module.exports = {
   registerAccount,
   bindOpenid,
   revoke,
-  testAccounts,
   bizError
 };

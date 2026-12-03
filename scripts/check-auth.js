@@ -219,16 +219,13 @@ async function main() {
   eq('换绑后一键登录到新账号', (await auth.loginWithOpenid(db, 'openid_A')).accountId, 'par001');
   await auth.bindOpenid(db, 'stu001', 'openid_A');
 
-  console.log('\n【F】对外字段与演示开关');
+  console.log('\n【F】对外字段与凭据');
 
   const pub = auth.sanitize(await auth.findByAccountId(db, 'stu001'));
   ok('对外字段不含盐与摘要', pub && pub.salt === undefined && pub.hash === undefined && pub.accountId === 'stu001');
   ok('对外字段标记微信已绑定', pub.wxBound === true);
-  const demoList = auth.testAccounts(true);
-  const prodList = auth.testAccounts(false);
-  eq('示范模式返回 4 个测试账号', demoList.length, 4);
-  ok('示范模式带口令', demoList[0].password === 'Stu@2026');
-  ok('非示范模式隐藏口令', prodList.every((x) => !x.password));
+  ok('对外字段不含口令', pub.password === undefined && pub.hash === undefined);
+  ok('不再提供「下发测试账号」能力', auth.testAccounts === undefined);
 
   console.log('\n【G】角色访问白名单');
 

@@ -599,16 +599,9 @@ function getSessionInfo() {
   }), { latency: false });
 }
 
-/** 登录页角色卡与演示码（P01） */
+/** 登录页角色卡（P01）：只给角色展示信息，不下发任何测试凭据 */
 function getRoleOptions() {
-  return request(() => ({
-    roles: users.ROLE_OPTIONS,
-    demoCodes: {
-      1: users.BIND_CODES[1],
-      2: users.BIND_CODES[2],
-      3: users.BIND_CODES[3]
-    }
-  }), { latency: false });
+  return request(() => ({ roles: users.ROLE_OPTIONS }), { latency: false });
 }
 
 /* ---------------- 账号登录（线上形态，PRD F1.1） ----------------
@@ -719,21 +712,6 @@ function logout() {
     store.save();
     return { ok: true };
   }, { latency: false });
-}
-
-/** 演示用：切换角色账号（真实环境角色不可自行修改，PRD F1.2） */
-function switchRole(role) {
-  return request((state) => {
-    state.role = Number(role);
-    const base = role === 1 ? (state.savedStudent || users.STUDENT) : role === 2 ? users.TEACHER : users.PARENT;
-    if (state.user && state.user.role === 1) state.savedStudent = state.user;
-    state.user = Object.assign({}, base);
-    const klass = (state.classes && state.classes[0]) || state.classInfo || null;
-    state.classInfo = klass;
-    state.user.className = klass ? klass.name : (Number(role) === 1 ? '未加入班级' : '尚未接管班级');
-    store.save();
-    return { role: Number(role), route: ROUTE[role], user: state.user };
-  });
 }
 
 function getProfile() {
@@ -2464,10 +2442,6 @@ function getCalendar(payload) {
   });
 }
 
-function resetDemo() {
-  return Promise.resolve(store.reset()).then(() => ({ code: 0, message: 'ok', data: { ok: true } }));
-}
-
 const api = {
   ROLE_LABEL,
   ROUTE,
@@ -2484,7 +2458,6 @@ const api = {
   getSessionInfo,
   getRoleOptions,
   logout,
-  switchRole,
   getProfile,
   getHome,
   getWordBooks,
@@ -2519,8 +2492,7 @@ const api = {
   listAudit,
   getGradeConfig,
   previewGrade,
-  saveGradeConfig,
-  resetDemo
+  saveGradeConfig
 };
 
 /**
@@ -2549,7 +2521,6 @@ if (isMiniProgram) {
         return res;
       });
     });
-    // 云端模式下只有账号登录可用，「切换角色」是演示能力，已在服务端拒绝
     api.SWITCH_ROLE_ENABLED = false;
   }
 }

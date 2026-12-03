@@ -23,10 +23,9 @@ const users = require('./lib/mock/users');
 const auth = require('./server/auth');
 const logger = require('./server/logger');
 
-const VERSION = '1.9.19';
+const VERSION = '1.9.20';
 // 云函数运行时里 TCB_ENV 可能为空，SCF_NAMESPACE 一定带当前环境 ID
 const ENV_ID = process.env.TCB_ENV || process.env.SCF_NAMESPACE || '';
-const DEMO = process.env.PE_DEMO_MODE !== '0';
 
 const ACTIONS = Object.keys(api).filter((k) => typeof api[k] === 'function');
 
@@ -135,7 +134,6 @@ async function dispatch(event, context) {
       version: VERSION,
       schemaVersion: 'db-design-v1.0',
       actionCount: ACTIONS.length,
-      demoMode: DEMO,
       publicActions: PUBLIC,
       serverTime: new Date().toISOString(),
       requestId: (context && context.request_id) || ''
@@ -195,10 +193,7 @@ async function dispatch(event, context) {
     if (action === 'getRoleOptions') {
       await store.load(db);
       const base = await api.getRoleOptions({});
-      return ok(Object.assign({}, base.data, {
-        testAccounts: DEMO ? auth.testAccounts(DEMO) : [],
-        demoMode: DEMO
-      }), action, started);
+      return ok(base.data, action, started);
     }
 
     if (action === 'getSessionInfo') {
@@ -228,10 +223,6 @@ async function dispatch(event, context) {
 
     const account = await auth.authenticate(db, token);
     lap('auth');
-
-    if (action === 'switchRole') {
-      return fail(3002, '线上版本请使用对应角色账号登录', action, started);
-    }
 
     if (!auth.canAccess(account.role, action)) {
       return fail(3002, '当前账号无权访问该功能', action, started);

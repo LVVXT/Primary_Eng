@@ -20,7 +20,7 @@
           <input
             class="field__input"
             value="{{accountId}}"
-            placeholder="学生 stu001 / 教师 tea001 / 家长 par001"
+            placeholder="请输入账号"
             placeholder-class="field__placeholder"
             maxlength="24"
             bindinput="onAccountInput"
@@ -57,30 +57,6 @@
           <text class="alt__text">微信一键登录</text>
         </view>
 
-        <view class="test-toggle" bindtap="toggleTest">
-          <text class="test-toggle__text">测试账号{{testVisible ? '（点击收起）' : '（点击查看）'}}</text>
-        </view>
-
-        <view wx:if="{{testVisible}}" class="test-panel">
-          <view
-            wx:for="{{testAccounts}}"
-            wx:key="accountId"
-            class="test-row {{item.status === 0 ? 'is-off' : ''}}"
-            data-index="{{index}}"
-            hover-class="press"
-            bindtap="fillAccount"
-          >
-            <view class="grow">
-              <view class="test-row__top">
-                <text class="test-row__id">{{item.accountId}}</text>
-                <text class="test-row__tag">{{item.tag}}</text>
-              </view>
-              <text class="test-row__pwd">密码 {{item.password}}</text>
-            </view>
-            <text class="test-row__use">填入</text>
-          </view>
-          <view class="test-panel__note">停用账号用于验证「3003 账号已停用」，填入后会提示停用</view>
-        </view>
       </block>
 
       <!-- 本地演示形态：绑定码 -->
@@ -106,7 +82,6 @@
         <view class="field">
           <view class="field__head">
             <text class="field__label">{{codeLabel}}</text>
-            <text class="field__fill" bindtap="fillDemo">填入演示码</text>
           </view>
           <input
             class="field__input"
@@ -119,7 +94,7 @@
         </view>
 
         <view class="btn btn--primary btn--block {{loading ? 'btn--disabled' : ''}}" hover-class="press" bindtap="onLocalLogin">
-          <text>{{loading ? '登录中…' : '进入演示'}}</text>
+          <text>{{loading ? '登录中…' : '进入离线模式'}}</text>
         </view>
       </block>
 
@@ -136,7 +111,7 @@
       </view>
 
       <view class="login__foot">
-        <text>{{cloud ? '登录状态 7 天有效，可在「我的」随时退出' : '本地演示：三张角色卡共用同一份数据'}}</text>
+        <text>{{cloud ? '登录状态 7 天有效，可在「我的」随时退出' : '离线开发模式：三张角色卡共用同一份数据，线上构建不走这里'}}</text>
       </view>
     </view>
   </scroll-view>

@@ -16,7 +16,6 @@ Page({
       { value: 3, label: '家长', hint: '填写孩子的绑定码，注册后可查看孩子学情' }
     ],
     role: 1,
-    demoCodes: { 1: 'A7K2P9QX', 2: 'A7K2P9QX', 3: 'STU-8821' },
     bindHint: '填写班级邀请码，可留空先建立独立账号',
     form: { username: '', email: '', password: '', confirm: '', bindCode: '' },
     errors: {},
@@ -39,13 +38,6 @@ Page({
       'errors.bindCode': '',
       serverError: ''
     });
-    this.updateCanSubmit();
-  },
-
-  /** 一键填入演示邀请码（说明书 3.7 的绑定校验需要有效码） */
-  fillDemoCode() {
-    const code = this.data.demoCodes[this.data.role] || '';
-    this.setData({ 'form.bindCode': code, 'errors.bindCode': '' });
     this.updateCanSubmit();
   },
 
