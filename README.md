@@ -691,7 +691,7 @@ node scripts/check-auth.js
 
 **不改的**：判题仍按选项 id 比对，`fp` 指纹只对选项 id 取哈希，加字段不影响本地即时判题与服务端结论。
 
-自检：`check-ui.js`【M】28 项（两面字段、题面对齐、听音题反查、下发保留、计时/取消/恢复、tap 抑制、换题复位、WXML 接线与样式）。预览：`docs/preview-option-hint.png`。
+自检：`check.js`【D】4 项（组卷下发的选项两面齐全、题面词只对应一个选项）；`check-ui.js`【M】28 项（两面字段、题面对齐、听音题反查、下发保留、计时/取消/恢复、tap 抑制、换题复位、WXML 接线与样式）。预览：`docs/preview-option-hint.png`。
 
 ## 七、内置题库与单词发音
 

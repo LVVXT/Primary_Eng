@@ -175,6 +175,18 @@ async function testQuizFlow() {
   const questions = start.data.questions;
   eq('组卷 30 题', questions.length, 30);
 
+  // v1.9.23 长按提示：选项两面都要随题目下发（无数据则长按行为空）
+  const c1 = questions.filter((q) => q.type === 1)[0];
+  const c4 = questions.filter((q) => q.type === 4)[0];
+  ok('中→英的每个选项都带英文与中文', !!c1 && c1.options.every((o) => o.en && o.cn),
+    c1 ? JSON.stringify(c1.options[0]) : '无中→英题');
+  ok('英→中的每个选项都带英文与中文', !!c4 && c4.options.every((o) => o.en && o.cn),
+    c4 ? JSON.stringify(c4.options[0]) : '无英→中题');
+  ok('中→英题面的中文只对应一个选项（提示不误导）',
+    !!c1 && c1.options.filter((o) => o.cn === c1.cn).length === 1);
+  ok('英→中题面的单词只对应一个选项',
+    !!c4 && c4.options.filter((o) => o.en === c4.word).length === 1);
+
   let duplicateChecked = false;
   let wrongCount = 0;
   for (let i = 0; i < questions.length; i += 1) {
