@@ -4,6 +4,27 @@ const levelUtil = require('../../utils/level');
 // 与首页星云的单词卡共用同一份视图计算，避免两边信息不一致
 const wordView = require('../../utils/word-view');
 
+/** 筛选胶囊：计数由接口回填，胶囊文案与 listWords 的分档一一对应 */
+function buildStateChips(counts) {
+  const c = counts || {};
+  return [
+    { key: '', label: '全部', count: c.all || 0 },
+    { key: 'learn', label: '待学习', count: c.learn || 0 },
+    { key: 'review', label: '待复习', count: c.review || 0 },
+    { key: 'mastered', label: '已掌握', count: c.mastered || 0 }
+  ];
+}
+
+function buildFreqChips(counts) {
+  const c = counts || {};
+  return [
+    { key: '', label: '全部', count: c.all || 0 },
+    { key: 'high', label: '高频', count: c.high || 0 },
+    { key: 'mid', label: '中频', count: c.mid || 0 },
+    { key: 'low', label: '低频', count: c.low || 0 }
+  ];
+}
+
 Page({
   data: {
     role: 1,
@@ -19,6 +40,13 @@ Page({
     keyword: '',
     results: [],
     searching: false,
+    // 搜索浮层内的筛选（v1.9.25）：状态 learn/review/mastered、词频 high/mid/low，空串 = 全部
+    filterState: '',
+    filterFreq: '',
+    filterCounts: { all: 0, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 },
+    stateChips: [],
+    freqChips: [],
+    baseTotal: 0,
     masteredVisible: false,
     mastered: [],
     masteredTotal: 0,
@@ -69,6 +97,8 @@ Page({
     this.setData({ loading: !this.data.list.length });
     const params = { level, page: 1, size: 50 };
     if (scoped.length) params.ids = scoped;
+    if (this.data.filterState) params.state = this.data.filterState;
+    if (this.data.filterFreq) params.freq = this.data.filterFreq;
     api.listWords(params).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false, empty: true, list: [] });
@@ -80,6 +110,7 @@ Page({
         const found = list.findIndex((w) => w.id === focusId);
         index = found >= 0 ? found : 0;
       }
+      const counts = res.data.filterCounts || this.data.filterCounts;
       this.setData({
         list,
         index,
@@ -89,7 +120,11 @@ Page({
         empty: !list.length,
         cloudMode: !!res.data.scoped,
         cloudTotal: res.data.total,
-        masteredTotal: res.data.masteredTotal || 0
+        masteredTotal: res.data.masteredTotal || 0,
+        filterCounts: counts,
+        baseTotal: res.data.baseTotal === undefined ? res.data.total : res.data.baseTotal,
+        stateChips: buildStateChips(counts),
+        freqChips: buildFreqChips(counts)
       });
       if (list.length) {
         this.markStudy(list[index].id);
@@ -235,6 +270,31 @@ Page({
     this.setData({ keyword: '', results: [], searching: false });
   },
 
+  /* —— 筛选（与查词同一个浮层）：点选即重拉学词列表，面板保持打开 —— */
+  pickFilterState(e) {
+    const key = e.currentTarget.dataset.key || '';
+    const next = key === this.data.filterState ? '' : key;
+    if (next === this.data.filterState) return;
+    this.setData({ filterState: next }, () => this.loadWords(this.data.activeLevel, ''));
+  },
+
+  pickFilterFreq(e) {
+    const key = e.currentTarget.dataset.key || '';
+    const next = key === this.data.filterFreq ? '' : key;
+    if (next === this.data.filterFreq) return;
+    this.setData({ filterFreq: next }, () => this.loadWords(this.data.activeLevel, ''));
+  },
+
+  clearFilters() {
+    if (!this.data.filterState && !this.data.filterFreq) return;
+    this.setData({ filterState: '', filterFreq: '' }, () => this.loadWords(this.data.activeLevel, ''));
+  },
+
+  /** 空态里的「调整筛选」：重新打开同一个浮层 */
+  openFilter() {
+    this.setData({ masteredVisible: false, searchVisible: true, keyword: '', results: [] });
+  },
+
   pickResult(e) {
     const id = e.currentTarget.dataset.id;
     const level = Number(e.currentTarget.dataset.level);
@@ -247,7 +307,8 @@ Page({
         return;
       }
     }
-    this.loadWords(level, id);
+    // 搜索命中但当前筛选把它挡在外面：先清筛选再定位，保证「点结果一定跳到该词」
+    this.setData({ filterState: '', filterFreq: '' }, () => this.loadWords(level, id));
   },
 
   /* —— 已掌握列表（design.md 5.5：掌握只能由复习节奏产生，可手动取消）—— */

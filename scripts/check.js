@@ -90,12 +90,16 @@ console.log('\n【A】复习节奏（utils/review.js）');
   ok('取消掌握回到未学习', st.state === 0 && !st.learnedAt && !st.nextReviewAt && !st.masteredAt);
 
   // 10. 自然日到期
+  // 用当天 10:00 作基准：直接拿 Date.now() 的话，晚上 23 点后「+1 小时」已经跨天，用例会假失败
+  const dayBase = new Date();
+  dayBase.setHours(10, 0, 0, 0);
+  const noon = dayBase.getTime();
   const stDue = review.create();
-  review.markLearned(stDue, now);
-  stDue.nextReviewAt = now + 3600000; // 今天晚些时候
-  ok('当天到期即视为可复习', review.isDue(stDue, now) === true);
-  stDue.nextReviewAt = now + 2 * DAY;
-  ok('未到自然日不算到期', review.isDue(stDue, now) === false);
+  review.markLearned(stDue, noon);
+  stDue.nextReviewAt = noon + 3600000; // 今天晚些时候
+  ok('当天到期即视为可复习', review.isDue(stDue, noon) === true);
+  stDue.nextReviewAt = noon + 2 * DAY;
+  ok('未到自然日不算到期', review.isDue(stDue, noon) === false);
 
   // 11. 文案
   const st3 = review.create();
@@ -791,6 +795,52 @@ async function testChoiceSentence() {
 }
 
 /* ============================ 运行 ============================ */
+async function testWordFilter() {
+  console.log('\n【D12】学词列表的状态 / 词频筛选');
+  const lg = await api.login({ role: 1, bindCode: 'A7K2P9QX' });
+  eq('回到学生视角', lg.code, 0);
+
+  const base = await api.listWords({ level: 3, size: 50 });
+  const c = base.data.filterCounts;
+  eq('三档状态计数之和 = 总数', c.learn + c.review + c.mastered, c.all);
+  eq('三档词频计数之和 = 总数', c.high + c.mid + c.low, c.all);
+  eq('baseTotal 等于未筛选总数', base.data.baseTotal, c.all);
+
+  const learn = await api.listWords({ level: 3, state: 'learn', size: 50 });
+  ok('待学习 = 未学习 + 学习中', learn.data.list.every((w) => w.state <= 1), learn.data.total + ' 个');
+  eq('待学习条数 = 计数', learn.data.total, c.learn);
+
+  const review = await api.listWords({ level: 3, state: 'review', size: 50 });
+  ok('待复习只含 state=2', review.data.list.every((w) => w.state === 2));
+  eq('待复习条数 = 计数', review.data.total, c.review);
+
+  const mastered = await api.listWords({ level: 3, state: 'mastered', size: 50 });
+  ok('已掌握只含 state=3', mastered.data.list.every((w) => w.state === 3));
+  eq('已掌握条数 = 计数', mastered.data.total, c.mastered);
+
+  const high = await api.listWords({ level: 3, freq: 'high', size: 50 });
+  ok('高频只含 freq=high', high.data.list.every((w) => w.freq === 'high'));
+  eq('高频条数 = 计数', high.data.total, c.high);
+
+  // 组合：状态 + 词频 同时生效，结果一定 ≤ 两者中较小的那个
+  const combo = await api.listWords({ level: 3, state: 'learn', freq: 'high', size: 50 });
+  ok('状态 + 词频同时生效',
+    combo.data.list.every((w) => w.state <= 1 && w.freq === 'high'),
+    combo.data.total + ' 个');
+  ok('组合结果不超过任一单条件的条数',
+    combo.data.total <= Math.min(learn.data.total, high.data.total));
+
+  eq('筛选不改变计数口径（计数仍在过滤前统计）', combo.data.filterCounts.all, c.all);
+  eq('筛选后 baseTotal 仍是未筛选总数', combo.data.baseTotal, c.all);
+  eq('回填生效的筛选条件', combo.data.appliedFilters.state + '/' + combo.data.appliedFilters.freq, 'learn/high');
+
+  const unknown = await api.listWords({ level: 3, state: 'hack', freq: 'nope', size: 50 });
+  eq('非法筛选值按不筛选处理', unknown.data.total, c.all);
+
+  const todo = await api.listWords({ level: 3, scope: 'todo', size: 50 });
+  ok('原有 scope=todo 行为不变', todo.data.list.every((w) => w.state !== 3), todo.data.total + ' 个');
+}
+
 async function testWordListFilterSort() {
   console.log('\n【D11】教师词库的级别筛选与字母排序');
   const lg = await api.login({ role: 2, bindCode: 'TCH-3021' });
@@ -848,6 +898,7 @@ async function testWordListFilterSort() {
   await testListWordsByIds();
   await testLevelSwitch();
   await testChoiceSentence();
+  await testWordFilter();
   await testUnmaster();
   await testFallback();
   await testCalendar();

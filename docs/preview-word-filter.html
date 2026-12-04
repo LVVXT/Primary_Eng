@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>学词页 · 查词与筛选浮层预览</title>
+<style>
+  :root {
+    --c-ink: #16233A;
+    --c-ink-2: #3C4A61;
+    --c-ink-3: #8494AC;
+    --c-primary: #1F61FE;
+    --c-primary-ghost: #F1F8FF;
+    --r-pill: 999px;
+    --sh-card: 0 3px 10px rgba(22, 35, 58, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 0 0;
+    background: #DCE6F5;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; justify-content: center;
+  }
+  .phone {
+    width: 375px; height: 740px; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, #EAF3FF 0%, #F3F8FF 46%, #F7FAFF 100%);
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -8px 40px rgba(22, 35, 58, 0.18);
+  }
+  /* —— 背后的学词页（压暗示意） —— */
+  .behind { padding: 14px 16px; opacity: .55; }
+  .nav { text-align: center; font-size: 17px; font-weight: 700; color: var(--c-ink); margin-bottom: 14px; }
+  .levelbar { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .lchip {
+    width: 34px; height: 34px; border-radius: 50%; background: #fff; display: flex;
+    align-items: center; justify-content: center; font-size: 12px; color: var(--c-ink-2);
+    box-shadow: var(--sh-card);
+  }
+  .lchip.on { background: var(--c-primary); color: #fff; font-weight: 700; }
+  .searchbtn {
+    width: 36px; height: 36px; border-radius: 50%; background: #fff; margin-left: auto;
+    box-shadow: var(--sh-card); display: flex; align-items: center; justify-content: center;
+    position: relative; font-size: 15px; color: var(--c-primary);
+  }
+  .searchbtn.has-filter::after {
+    content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px;
+    border-radius: 50%; background: #F09A2B; border: 1px solid #fff;
+  }
+  .card {
+    background: #fff; border-radius: 18px; padding: 16px; box-shadow: var(--sh-card);
+  }
+  .card__word { font-size: 30px; font-weight: 800; color: var(--c-ink); margin: 10px 0 6px; }
+  .card__cn { font-size: 15px; color: var(--c-ink-2); }
+  .card__meta { font-size: 11px; color: var(--c-ink-3); margin-top: 10px; }
+
+  /* —— 浮层 —— */
+  .mask { position: absolute; inset: 0; background: rgba(16,36,60,.35); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #fff; border-radius: 22px 22px 0 0; padding: 8px 16px 26px;
+  }
+  .handle { width: 36px; height: 4px; border-radius: 999px; background: rgba(16,36,60,.15); margin: 0 auto 10px; }
+  .sheet__head { display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 12px; }
+  .sheet__title { font-size: 18px; font-weight: 700; color: var(--c-ink); }
+  .sheet__desc { display: block; font-size: 12px; color: var(--c-ink-3); margin-top: 4px; }
+  .sheet__close {
+    width: 30px; height: 30px; border-radius: 50%; background: rgba(31,97,254,.06);
+    display: flex; align-items: center; justify-content: center; color: #7C97B4; font-size: 13px;
+  }
+  .search__box {
+    display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px;
+    border-radius: var(--r-pill); background: var(--c-primary-ghost);
+    color: #B4C6D8; font-size: 13px;
+  }
+  .fline { display: flex; align-items: center; padding-top: 9px; }
+  .fline__k { flex-shrink: 0; width: 32px; font-size: 11px; color: var(--c-ink-3); letter-spacing: 1px; }
+  .fline__scroll { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .fchip {
+    display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 11px;
+    margin-right: 6px; border-radius: var(--r-pill); background: var(--c-primary-ghost);
+    color: var(--c-ink-2); font-size: 12px; line-height: 1; white-space: nowrap;
+  }
+  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(31,97,254,.24); }
+  .fchip__num { font-size: 10px; color: var(--c-ink-3); }
+  .fchip.is-on .fchip__num { color: rgba(255,255,255,.82); }
+  .fsum { display: flex; align-items: center; margin-top: 10px; font-size: 11px; color: var(--c-ink-3); }
+  .fsum__text { flex: 1; }
+  .fsum__clear { color: var(--c-primary); font-weight: 600; padding-left: 8px; }
+  .search-tip { text-align: center; font-size: 12px; color: var(--c-ink-3); margin-top: 12px; }
+  .cap { position: absolute; left: 16px; top: 6px; font-size: 11px; color: #6F86A6; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="behind">
+    <div class="nav">学词</div>
+    <div class="levelbar">
+      <div class="lchip">01</div><div class="lchip">02</div><div class="lchip">03</div>
+      <div class="lchip">04</div><div class="lchip on">05</div><div class="lchip">06</div>
+      <div class="searchbtn has-filter">🔍</div>
+    </div>
+    <div class="card">
+      <div class="card__word">celebrate</div>
+      <div class="card__cn">v. 庆祝</div>
+      <div class="card__meta">六上 U1 · 中频 · 已复习 0/3 · 5 天后复习</div>
+    </div>
+  </div>
+
+  <div class="mask"></div>
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sheet__head">
+      <div>
+        <div class="sheet__title">查词与筛选</div>
+        <span class="sheet__desc">输入即搜；也可按学习状态 / 词频筛选本级别</span>
+      </div>
+      <div class="sheet__close">✕</div>
+    </div>
+
+    <div class="search__box">🔍　输入单词或中文，如 apple / 苹果</div>
+
+    <div class="fline">
+      <div class="fline__k">状态</div>
+      <div class="fline__scroll">
+        <div class="fchip">全部 <span class="fchip__num">18</span></div>
+        <div class="fchip is-on">待学习 <span class="fchip__num">7</span></div>
+        <div class="fchip">待复习 <span class="fchip__num">9</span></div>
+        <div class="fchip">已掌握 <span class="fchip__num">2</span></div>
+      </div>
+    </div>
+
+    <div class="fline">
+      <div class="fline__k">词频</div>
+      <div class="fline__scroll">
+        <div class="fchip">全部 <span class="fchip__num">18</span></div>
+        <div class="fchip is-on">高频 <span class="fchip__num">6</span></div>
+        <div class="fchip">中频 <span class="fchip__num">8</span></div>
+        <div class="fchip">低频 <span class="fchip__num">4</span></div>
+      </div>
+    </div>
+
+    <div class="fsum">
+      <div class="fsum__text">已筛选 3 / 18 个词</div>
+      <div class="fsum__clear">清除筛选</div>
+    </div>
+
+    <div class="search-tip">筛选后关掉面板，即可按条件左右滑动学词</div>
+  </div>
+</div>
+</body>
+</html>

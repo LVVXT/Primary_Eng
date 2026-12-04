@@ -38,6 +38,7 @@
 }
 
 .search-trigger {
+  position: relative;
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
@@ -79,6 +80,92 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* —— 查词浮层内的筛选（v1.9.25）—— */
+.fline {
+  display: flex;
+  align-items: center;
+  padding: 18rpx 0 0;
+}
+
+.fline__k {
+  flex-shrink: 0;
+  width: 64rpx;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  letter-spacing: 1rpx;
+}
+
+.fline__scroll {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  height: 56rpx;
+  padding: 0 22rpx;
+  margin-right: 12rpx;
+  border-radius: var(--r-pill);
+  background: var(--c-primary-ghost);
+  color: var(--c-ink-2);
+  font-size: 24rpx;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 120ms ease-out;
+}
+
+.fchip.is-on {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.24);
+}
+
+.fchip__num {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.fchip.is-on .fchip__num {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.fsum {
+  display: flex;
+  align-items: center;
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.fsum__text {
+  flex: 1;
+}
+
+.fsum__clear {
+  flex-shrink: 0;
+  padding-left: 16rpx;
+  color: var(--c-primary);
+  font-weight: 600;
+}
+
+/* 有筛选时，搜索按钮右上角点一颗小圆点，关闭面板也能看出列表被筛过 */
+.search-trigger.has-filter::after {
+  content: '';
+  position: absolute;
+  top: 8rpx;
+  right: 10rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #F09A2B;
+  border: 2rpx solid #FFFFFF;
 }
 
 .results {

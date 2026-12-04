@@ -818,9 +818,17 @@ function wordView(state, w, now) {
  *
  * 传 ids 时只返回这些词（首页星云点词进学词页用）：不按级别取全量、不按掌握状态重排，
  * 顺序与传入一致 —— 否则「学词页只显示星云里的词」这条就守不住。
+ *
+ * v1.9.25 起支持筛选（学词页搜索浮层内使用）：
+ *   state = 'learn' 待学习（未学习 + 学习中）/ 'review' 待复习 / 'mastered' 已掌握
+ *   freq  = 'high' / 'mid' / 'low'
+ * 计数（filterCounts）在状态、词频过滤之前统计，面板每个胶囊显示「选它会有多少词」。
  */
 function listWords(payload) {
-  const { level, scope, ids } = payload || {};
+  const { level, scope, ids, state: rawState, freq: rawFreq } = payload || {};
+  // 只认约定的值：非法值按「不筛选」处理，避免一个拼错的参数把列表清空
+  const stateFilter = ['learn', 'review', 'mastered'].indexOf(rawState) >= 0 ? rawState : '';
+  const freq = ['high', 'mid', 'low'].indexOf(rawFreq) >= 0 ? rawFreq : '';
   const wants = Array.isArray(ids) ? ids.map((x) => String(x)).filter(Boolean) : [];
   return request((state) => {
     const now = Date.now();
@@ -838,6 +846,24 @@ function listWords(payload) {
 
     if (scope === 'todo') all = all.filter((w) => stateOf(state, w.id, now).state !== 3);
     if (scope === 'mastered') all = all.filter((w) => stateOf(state, w.id, now).state === 3);
+
+    // 筛选计数（v1.9.25）：在状态 / 词频过滤之前统计，面板胶囊直接显示「选它会有多少词」
+    const filterCounts = { all: all.length, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
+    all.forEach((w) => {
+      const st = stateOf(state, w.id, now).state;
+      if (st === 3) filterCounts.mastered += 1;
+      else if (st === 2) filterCounts.review += 1;
+      else filterCounts.learn += 1;
+      const f = w.freq || 'mid';
+      if (f === 'high') filterCounts.high += 1;
+      else if (f === 'low') filterCounts.low += 1;
+      else filterCounts.mid += 1;
+    });
+
+    if (stateFilter === 'learn') all = all.filter((w) => stateOf(state, w.id, now).state <= 1);
+    else if (stateFilter === 'review') all = all.filter((w) => stateOf(state, w.id, now).state === 2);
+    else if (stateFilter === 'mastered') all = all.filter((w) => stateOf(state, w.id, now).state === 3);
+    if (freq) all = all.filter((w) => (w.freq || 'mid') === freq);
 
     // 排序：待学 → 待复习 → 已掌握（取消掌握的词会自动回到列表前部）
     // 指定 id 时保留传入顺序，不打乱星云的展示次序
@@ -859,6 +885,9 @@ function listWords(payload) {
       level: wants.length ? 0 : lv,
       levelName: wants.length ? '单词星云' : ((LEVELS.find((x) => x.level === lv) || {}).title || ''),
       scoped: !!wants.length,
+      filterCounts,
+      baseTotal: filterCounts.all,
+      appliedFilters: { state: stateFilter || '', freq: freq || '' },
       masteredTotal: published(state).filter((w) => w.level <= cap && stateOf(state, w.id, now).state === 3).length
     };
   });
