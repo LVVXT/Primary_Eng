@@ -23,7 +23,7 @@ const users = require('./lib/mock/users');
 const auth = require('./server/auth');
 const logger = require('./server/logger');
 
-const VERSION = '1.9.21';
+const VERSION = '1.9.22';
 // 云函数运行时里 TCB_ENV 可能为空，SCF_NAMESPACE 一定带当前环境 ID
 const ENV_ID = process.env.TCB_ENV || process.env.SCF_NAMESPACE || '';
 

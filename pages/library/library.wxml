@@ -325,7 +325,7 @@
               >
                 <w-icon
                   name="{{listenPlaying === it.id ? 'pause' : 'audio'}}"
-                  size="30"
+                  size="44"
                   color="{{listenPlaying === it.id ? '#FFFFFF' : '#1F61FE'}}"
                 />
               </view>
@@ -533,7 +533,7 @@
             <view class="dlg-line__en">{{item.text}}</view>
             <view class="dlg-line__cn">{{item.cn}}</view>
           </view>
-          <w-icon name="audio" size="28" color="{{listenLine === index ? '#1F61FE' : '#9FB4CB'}}" />
+          <w-icon name="audio" size="32" color="{{listenLine === index ? '#1F61FE' : '#9FB4CB'}}" />
         </view>
       </view>
 

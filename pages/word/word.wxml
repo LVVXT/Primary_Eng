@@ -23,7 +23,7 @@
     </view>
     <view class="grow"></view>
     <view class="search-trigger" hover-class="press" bindtap="goListen">
-      <w-icon name="audio" size="30" color="#1F61FE" />
+      <w-icon name="audio" size="44" color="#1F61FE" />
     </view>
     <view class="search-trigger" hover-class="press" bindtap="openSearch">
       <w-icon name="search" size="30" color="#1F61FE" />
@@ -83,7 +83,7 @@
             <text class="sentence__en">{{item.sentence.before}}<text class="sentence__hit">{{item.sentence.hit}}</text>{{item.sentence.after}}</text>
             <text class="sentence__cn">{{item.cnS}}</text>
             <view class="sentence__play" hover-class="press" bindtap="playWord">
-              <w-icon name="audio" size="30" color="#1F61FE" />
+              <w-icon name="audio" size="44" color="#1F61FE" />
             </view>
           </view>
 
@@ -143,7 +143,7 @@
       <w-icon name="chevron" size="34" color="#3A5878" />
     </view>
     <view class="tool tool--main {{list[index].playing ? 'is-playing' : ''}}" hover-class="press" bindtap="playWord">
-      <w-icon name="audio" size="46" color="#FFFFFF" />
+      <w-icon name="audio" size="72" color="#FFFFFF" />
     </view>
     <view class="tool" hover-class="press" bindtap="onNext">
       <w-icon name="chevron-right" size="34" color="#3A5878" />

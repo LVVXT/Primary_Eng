@@ -436,6 +436,26 @@ function loadPage(rel, apiStub) {
     && /\.prompt\s*\{[\s\S]*?flex-direction:\s*row/.test(quizPanelWxss));
   ok('喇叭有加载 / 播放两种状态', quizPanelWxss.indexOf('.wordplay.is-playing') > 0
     && quizPanelWxss.indexOf('.wordplay__spin') > 0);
+  // 图标本身：图形要够大且朝向正确（v1.9.22 修过「缩成一个小点」）
+  const iconWxss = fs.readFileSync(path.join(ROOT, 'components', 'icon', 'icon.wxss'), 'utf8');
+  ok('喇叭图形高度 ≥ 0.5em（小尺寸下不会缩成小点）',
+    iconWxss.indexOf('border-top: 0.26em solid transparent') > 0
+    && iconWxss.indexOf('border-bottom: 0.26em solid transparent') > 0);
+  ok('锥形开口朝右（border-right 画三角）',
+    iconWxss.indexOf('border-right: 0.34em solid currentColor') > 0);
+  ok('只有一道声波，不再叠 ::after 造成糊块',
+    iconWxss.indexOf('.ic--audio .c::after') < 0
+    && iconWxss.indexOf('border-right: 0.085em solid currentColor') > 0);
+  ok('答题卡小喇叭 48rpx、听力大按钮 96rpx',
+    quizPanelWxml.indexOf('size="48"') > 0 && quizPanelWxml.indexOf('size="96"') > 0);
+  const quizLibWxml = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxml'), 'utf8');
+  const quizCardWxml = fs.readFileSync(path.join(ROOT, 'components', 'word-card', 'word-card.wxml'), 'utf8');
+  const wordWxml2 = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
+  ok('题库 / 单词卡 / 学词页的喇叭统一 ≥ 44rpx',
+    quizLibWxml.indexOf('size="44"') > 0
+    && quizCardWxml.indexOf('size="44"') > 0
+    && (wordWxml2.match(/size="44"/g) || []).length >= 2
+    && wordWxml2.indexOf('size="72"') > 0);
   ok('答题过程中展示例句（1/4 题型）', quizPanelWxml.indexOf('class="eg"') > 0
     && quizPanelWxml.indexOf('sentenceBefore') > 0 && quizPanelWxml.indexOf('sentenceAfter') > 0
     && quizPanelWxml.indexOf('sentenceCn') > 0);

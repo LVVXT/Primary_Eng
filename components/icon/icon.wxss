@@ -6,6 +6,7 @@
   height: 1em;
   flex-shrink: 0;
   vertical-align: middle;
+  line-height: 1;
 }
 
 .p {
@@ -256,49 +257,43 @@
 }
 
 /* 喇叭 */
+/*
+ * 喇叭（v1.9.22 重画）
+ *
+ * 旧版图形只占 0.38em 高、0.76em 宽，在 30rpx 的小圆里只有 6px 高，
+ * 缩略后糊成一个小点（答题卡右上角那颗就是这样）。
+ * 现在整体占 0.76em × 0.60em 且严格居中：箱体 → 向右张开的锥形 → 一道声波。
+ */
 .ic--audio .a {
-  width: 0.14em;
-  height: 0.24em;
+  width: 0.18em;
+  height: 0.30em;
   background: currentColor;
-  left: 0.08em;
-  top: 0.38em;
-  border-radius: 0.04em;
+  left: 0.10em;
+  top: 0.34em;
+  border-radius: 0.03em;
 }
 
+/* 锥形：顶点贴住箱体（左），宽口朝右 */
 .ic--audio .b {
   width: 0;
   height: 0;
-  border-right: 0.26em solid currentColor;
-  border-top: 0.19em solid transparent;
-  border-bottom: 0.19em solid transparent;
-  left: 0.19em;
-  top: 0.31em;
+  border-right: 0.34em solid currentColor;
+  border-top: 0.26em solid transparent;
+  border-bottom: 0.26em solid transparent;
+  left: 0.26em;
+  top: 0.24em;
 }
 
+/* 声波：一道右侧弧线，开口朝左；与锥形留 0.03em 间隙，小尺寸下不会糊成一块 */
 .ic--audio .c {
-  width: 0.36em;
-  height: 0.36em;
-  border: 0.07em solid currentColor;
-  border-left-color: transparent;
-  border-top-color: transparent;
-  border-bottom-color: transparent;
+  width: 0.27em;
+  height: 0.46em;
+  border-right: 0.085em solid currentColor;
+  border-top: 0.085em solid transparent;
+  border-bottom: 0.085em solid transparent;
   border-radius: 50%;
-  left: 0.48em;
-  top: 0.32em;
-}
-
-.ic--audio .c::after {
-  content: '';
-  position: absolute;
-  width: 0.17em;
-  height: 0.17em;
-  border: 0.07em solid currentColor;
-  border-left-color: transparent;
-  border-top-color: transparent;
-  border-bottom-color: transparent;
-  border-radius: 50%;
-  right: -0.02em;
-  top: 0.08em;
+  left: 0.62em;
+  top: 0.27em;
 }
 
 /* 星标 */

@@ -14,7 +14,7 @@
       catchtap="playAudio"
     >
       <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
-      <w-icon wx:else name="audio" size="30" color="#1F61FE" />
+      <w-icon wx:else name="audio" size="48" color="#1F61FE" />
     </view>
   </view>
 
@@ -30,7 +30,7 @@
       catchtap="playAudio"
     >
       <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
-      <w-icon wx:else name="audio" size="30" color="#1F61FE" />
+      <w-icon wx:else name="audio" size="48" color="#1F61FE" />
     </view>
   </view>
 
@@ -75,7 +75,7 @@
       >
         <view wx:if="{{audioState === 'loading'}}" class="listen__spin"></view>
         <block wx:else>
-          <w-icon name="audio" size="52" color="#FFFFFF" />
+          <w-icon name="audio" size="96" color="#FFFFFF" />
           <view wx:if="{{audioState === 'playing'}}" class="listen__ripple"></view>
           <view wx:if="{{audioState === 'playing'}}" class="listen__ripple listen__ripple--late"></view>
         </block>

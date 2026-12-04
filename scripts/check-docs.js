@@ -47,7 +47,7 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.21', prd.indexOf('version: v1.9.21') >= 0);
+ok('PRD 存在且为 v1.9.22', prd.indexOf('version: v1.9.22') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
 ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
@@ -126,6 +126,9 @@ ok('PRD 含测试入口移除记录', prd.indexOf('D50') >= 0 && prd.indexOf('AC
 ok('README 含中→英题面与例句说明', readme.indexOf('### 6.22 中→英题面统一与例句') >= 0 && readme.indexOf('sentenceBefore') >= 0);
 ok('design.md 含选择题题面规范', design.indexOf('5.24 选择题题面与例句') >= 0);
 ok('PRD 含题面统一差异与验收', prd.indexOf('D51') >= 0 && prd.indexOf('AC-80') >= 0);
+ok('README 含音频图标规格', readme.indexOf('### 6.23 音频图标规格') >= 0 && readme.indexOf('0.80em') >= 0);
+ok('design.md 含图标规范', design.indexOf('5.25 音频图标规格') >= 0);
+ok('PRD 含图标修复记录', prd.indexOf('D52') >= 0 && prd.indexOf('AC-81') >= 0);
 ok('word-view 模块存在且导出 prepare', (() => {
   const p2 = path.join(ROOT, 'utils', 'word-view.js');
   if (!fs.existsSync(p2)) return false;
