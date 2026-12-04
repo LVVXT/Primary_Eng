@@ -12,6 +12,7 @@
  */
 
 const listenBank = require('../mock/listen');
+const bank = require('../mock/bank');
 
 const TYPE = { CHOICE: 1, SPELL: 2, LISTEN: 3, EN2CN: 4 };
 const TYPE_LABEL = { 1: '选择', 2: '拼写', 3: '听音', 4: '英译中' };
@@ -48,6 +49,10 @@ function pickDistractors(word, pool, count, salt) {
 
 /**
  * 生成选项
+ *
+ * v1.9.23 起每个选项额外带 `en` / `cn`：答题页长按选项时，在选项框内显示「另一面」
+ * （英文选项给中文、中文选项给英文），作为不跳转、不弹窗的记忆提示。
+ *
  * @param {object} correctWord 正确词
  * @param {Array} distractors 干扰词
  * @param {string} salt 打乱种子
@@ -55,13 +60,23 @@ function pickDistractors(word, pool, count, salt) {
  */
 function buildOptions(correctWord, distractors, salt, field) {
   const f = field || 'word';
-  const raw = [{ id: 'o1', text: correctWord[f], correct: true }].concat(
-    distractors.map((w, i) => ({ id: 'o' + (i + 2), text: w[f], correct: false }))
+  const pack = (w, id, isCorrect) => ({
+    id,
+    text: w[f],
+    correct: isCorrect,
+    en: w.word || '',
+    cn: w.cn || ''
+  });
+  const raw = [pack(correctWord, 'o1', true)].concat(
+    distractors.map((w, i) => pack(w, 'o' + (i + 2), false))
   );
   const rotated = rotate(raw, hash(salt) % raw.length);
   return rotated.map((item, i) => ({
     id: 'o' + (i + 1),
     text: item.text,
+    // 长按提示用：与 text 互补的另一面（中→英给中文、英→中给英文）
+    en: item.en,
+    cn: item.cn,
     correct: !!item.correct,
     letter: 'ABCD'.charAt(i)
   }));
@@ -264,14 +279,45 @@ function listenLines(item) {
   return dialogScript(item).map((l) => ({ who: l.who, text: l.text, per: l.per }));
 }
 
+/**
+ * 听力题的选项不在词库表里（是题干素材直接写的文本），长按提示只能尽力而为：
+ * 能对上内置词库的补 en/cn，对不上就留空，由前端自动隐藏提示（不出现空长按）。
+ *
+ * 中文释义按「；/、」拆开建索引：bank 里 `grandpa` 的 cn 是「爷爷；外公」，
+ * 听力题的干扰项可能只写了其中一个义项，精确整串匹配会漏。
+ */
+const BANK_BY_WORD = {};
+const BANK_BY_CN = {};
+(bank.WORDS || []).forEach((w) => {
+  const key = String(w.word || '').trim().toLowerCase();
+  if (key && !BANK_BY_WORD[key]) BANK_BY_WORD[key] = w;
+  String(w.cn || '').split(/[；;、/]/).forEach((s) => {
+    const cn = s.trim();
+    if (cn && !BANK_BY_CN[cn]) BANK_BY_CN[cn] = w;
+  });
+});
+
+/** 选项文本 → 词库条目（英文按词形、中文按义项），取不到返回 null */
+function faceOf(text) {
+  const t = String(text || '').trim();
+  if (!t) return null;
+  return BANK_BY_WORD[t.toLowerCase()] || BANK_BY_CN[t] || null;
+}
+
 function buildListen(item, index) {
   const list = item.options || [];
-  const options = list.map((o, i) => ({
-    id: 'o' + (i + 1),
-    text: o.text,
-    correct: !!o.correct,
-    letter: 'ABCD'.charAt(i)
-  }));
+  const options = list.map((o, i) => {
+    const hit = faceOf(o.text);
+    return {
+      id: 'o' + (i + 1),
+      text: o.text,
+      // 长按提示：能对上词库才有，前端据此决定是否可长按
+      en: hit ? hit.word : '',
+      cn: hit ? hit.cn : '',
+      correct: !!o.correct,
+      letter: 'ABCD'.charAt(i)
+    };
+  });
   const correct = options.filter((o) => o.correct)[0];
   return {
     id: item.id || 'L' + String((index || 0) + 1).padStart(3, '0'),

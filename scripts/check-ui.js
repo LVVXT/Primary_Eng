@@ -817,6 +817,142 @@ function loadPage(rel, apiStub) {
   eq('没有进度时不弹确认', lvModalTitle, '');
   ok('直接进入 4 级新测', lvNavUrl.indexOf('level=4') > 0 && lvNavUrl.indexOf('resume') < 0, lvNavUrl);
 
+  /* -------------------- M 选项长按看提示（v1.9.23） -------------------- */
+  console.log('\n【M】选项长按看提示');
+
+  const questionSvc = require(path.join(ROOT, 'services', 'question.js'));
+  const wordsMock = require(path.join(ROOT, 'mock', 'words.js')).WORDS.filter((w) => w.status === 1);
+  const w1 = wordsMock[0];
+  const pool = wordsMock.slice(0, 8);
+
+  const q1 = questionSvc.buildQuestion(w1, pool, 1, 1);
+  const q1Right = q1.options.filter((o) => o.id === q1.answer)[0];
+  ok('中→英的每个选项都带 en / cn 两面',
+    q1.options.every((o) => o.en && o.cn), JSON.stringify(q1.options[0]));
+  eq('中→英正确选项的中文就是题面的中文', q1Right.cn, q1.cn);
+  ok('中→英干扰项的中文与文本不同（长按才有意义）',
+    q1.options.filter((o) => o.id !== q1.answer).every((o) => o.cn !== o.text));
+
+  const q4 = questionSvc.buildQuestion(w1, pool, 4, 2);
+  const q4Right = q4.options.filter((o) => o.id === q4.answer)[0];
+  ok('英→中的每个选项都带 en / cn 两面', q4.options.every((o) => o.en && o.cn));
+  eq('英→中正确选项的英文就是题面的单词', q4Right.en, q4.word);
+
+  const listenQt = questionSvc.buildListenSet(require(path.join(ROOT, 'mock', 'listen.js')).ITEMS)[0];
+  ok('听音题选项尽量补上另一面（能对上词库的）',
+    listenQt.options.some((o) => o.en && o.cn), JSON.stringify(listenQt.options));
+
+  const stripSrc = fs.readFileSync(path.join(ROOT, 'services', 'api.js'), 'utf8');
+  ok('下发题目保留选项的 en / cn（长按提示的数据来源）',
+    stripSrc.indexOf('en: o.en || \'\'') > 0 && stripSrc.indexOf('cn: o.cn || \'\'') > 0);
+
+  const panelFile = path.join(ROOT, 'components', 'answer-panel', 'answer-panel.js');
+  let panelCfg = null;
+  global.Component = (cfg) => {
+    panelCfg = cfg;
+  };
+  delete require.cache[require.resolve(panelFile)];
+  require(panelFile);
+  ok('答题面板可加载且带长按处理方法',
+    !!panelCfg && typeof panelCfg.methods.onPressStart === 'function'
+      && typeof panelCfg.methods.onPressEnd === 'function');
+
+  function makePanel(q) {
+    const inst = {
+      data: { selected: '', text: '', letters: [], opts: [], hintId: '', hasHint: false, locked: false },
+      events: [],
+      triggerEvent(name, detail) {
+        this.events.push({ name, detail });
+      },
+      setData(patch) {
+        Object.assign(this.data, patch);
+      }
+    };
+    ['pick', 'onPressStart', 'onPressMove', 'onPressEnd', '_faceOf', '_cancelTimer', '_resetPress']
+      .forEach((m) => {
+        inst[m] = panelCfg.methods[m].bind(inst);
+      });
+    panelCfg.observers.question.call(inst, q);
+    return inst;
+  }
+
+  const p1 = makePanel(q1);
+  eq('选项装饰后数量一致', p1.data.opts.length, 4);
+  ok('英文选项的长按提示是中文', p1.data.opts[0].hint === q1.options[0].cn && p1.data.opts[0].hintIsCn === true,
+    JSON.stringify(p1.data.opts[0]));
+  eq('有可对照内容时显示长按提示引导', p1.data.hasHint, true);
+
+  const p4 = makePanel(q4);
+  ok('中文选项的长按提示是英文',
+    p4.data.opts[0].hint === q4.options[0].en && p4.data.opts[0].hintIsCn === false,
+    JSON.stringify(p4.data.opts[0]));
+
+  const noFace = makePanel({ type: 1, options: [{ id: 'o1', text: '7', letter: 'A', en: '', cn: '' }] });
+  eq('无对照内容的选项不挂提示', noFace.data.hasHint, false);
+  eq('无提示的选项不拦截长按', noFace._faceOf('o1'), null);
+
+  // 计时器用桩替换：按下 → 到时 → 松手，全流程可断言
+  const realSetTimeout = global.setTimeout;
+  const realClearTimeout = global.clearTimeout;
+  let pressCb = null;
+  global.setTimeout = (fn) => {
+    pressCb = fn;
+    return 1;
+  };
+  global.clearTimeout = () => {};
+
+  const target = p1.data.opts[1];
+  p1.onPressStart({ currentTarget: { dataset: { id: target.id } }, touches: [{ clientX: 10, clientY: 10 }] });
+  ok('按下即开始计时（不等原生 350ms）', !!pressCb);
+  eq('计时未到时框内还是原文', p1.data.hintId, '');
+  pressCb();
+  eq('到时后在该选项框内显示提示', p1.data.hintId, target.id);
+
+  global.setTimeout = realSetTimeout;
+  global.clearTimeout = realClearTimeout;
+
+  p1.onPressEnd();
+  eq('松手后恢复原显示', p1.data.hintId, '');
+  p1.pick({ currentTarget: { dataset: { id: target.id } } });
+  eq('长按松手补的那次 tap 不当作选择', p1.events.length, 0);
+  eq('也不留下选中态', p1.data.selected, '');
+
+  p1.pick({ currentTarget: { dataset: { id: target.id } } });
+  eq('普通点击仍照常作答', p1.events.length, 1);
+  eq('普通点击带上选项 id', p1.events[0].detail.answer, target.id);
+
+  // 滑动（列表滚动）时撤掉计时器，不在滚动中途闪提示
+  let movedCb = null;
+  global.setTimeout = (fn) => {
+    movedCb = fn;
+    return 2;
+  };
+  global.clearTimeout = () => { movedCb = null; };
+  p1.onPressStart({ currentTarget: { dataset: { id: target.id } }, touches: [{ clientX: 10, clientY: 10 }] });
+  p1.onPressMove({ touches: [{ clientX: 10, clientY: 60 }] });
+  eq('手指滑动后不再触发提示', movedCb, null);
+  global.setTimeout = realSetTimeout;
+  global.clearTimeout = realClearTimeout;
+
+  // 换题要复位，避免上一题的提示串到下一题
+  p1.setData({ hintId: target.id });
+  panelCfg.observers.question.call(p1, q4);
+  eq('换题清掉残留的提示态', p1.data.hintId, '');
+
+  const panelWxmlM = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxml'), 'utf8');
+  const panelWxssM = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxss'), 'utf8');
+  ok('选项同时接了 tap 与长按触摸事件',
+    panelWxmlM.indexOf('bindtap="pick"') > 0
+      && panelWxmlM.indexOf('bindtouchstart="onPressStart"') > 0
+      && panelWxmlM.indexOf('bindtouchend="onPressEnd"') > 0
+      && panelWxmlM.indexOf('bindtouchcancel="onPressEnd"') > 0);
+  ok('提示是在选项框内部替换文字（不弹窗、不跳转）',
+    panelWxmlM.indexOf("hintId === item.id ? item.hint : item.text") > 0
+      && panelWxmlM.indexOf('wx.showModal') < 0 && panelWxmlM.indexOf('navigateTo') < 0);
+  ok('长按态有独立的视觉反馈', panelWxssM.indexOf('.option.is-hint') > 0
+    && panelWxssM.indexOf('.option__text--hint') > 0);
+  ok('给出了长按提示的引导文案', panelWxmlM.indexOf('按住选项可看中文 / 英文') > 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

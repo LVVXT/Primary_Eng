@@ -685,6 +685,22 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 自检：`check-ui.js`【G】。
 
 ---
+
+### 5.26 选项长按看提示（v1.9.23）
+
+选项本身只显示一面（中→英显示英文、英→中显示中文），学生想确认某个词的意思时只能先选再看对错。长按是「看一眼」的手势：**提示必须长在选项框内部**，不跳页、不弹窗，松手即恢复。
+
+1. **自己计时，不用原生 `longpress`**：原生固定 350ms 且按住期间没有任何反馈，用户会以为没点到。`touchstart` 起 260ms 计时，到时 `setData({ hintId })` 并把文字换成提示，同时 `wx.vibrateShort({type:'light'})` 给一次轻震（旧基础库不支持则静默）。
+2. **提示内容来自数据，不在模板里算**：`question` 观察者把 `options` 装饰成 `opts[]`，每项带 `hint`（中文选项给 `en`、英文选项给 `cn`）与 `hintIsCn`；`hint` 为空表示该选项无可对照内容，此时 `_faceOf()` 返回 null，`touchstart` 直接不拦触摸，点击选择完全照旧。
+3. **滑动不算长按**：`touchmove` 位移 > 12px 立即撤计时器并清 `_pressId`，避免在 scroll-view 里滚动时中途闪一下提示。
+4. **松手必须恢复**：`touchend` / `touchcancel` 清 `hintId`；`detached`、换题也清。提示态只改渲染，不写 `selected`、不发事件。
+5. **长按后补的 tap 要吞掉**：小程序在 `touchend` 后仍会补一次 `tap`，若直接进 `pick()` 就变成「看一眼却把答案选了」。`onPressEnd` 置 `_suppressTap`，`pick()` 首个分支消费并 return；每次 `touchstart` 复位该标记，避免上一次的标记吃掉下一次正常点击。
+6. **对错色优先于提示态**：`.option.is-hint` 写在 `.is-correct` / `.is-wrong` 之前，答后长按仍能看提示，但绿/红底色与 ✓/✗ 不被覆盖。
+7. **不给无数据的选项留空手势**：听力题的选项是题干素材文本，用 `mock/bank.js` 反查（英文按词形、中文按 `；/、` 拆义项）补 `en/cn`；对不上就没有提示，列表底部的「按住选项可看中文 / 英文」也只在 `hasHint` 时出现 —— 宁可没有引导，也不要「按了没反应」。
+
+自检：`check-ui.js`【M】。
+
+---
 ## 6. 数据与代码约定
 
 > **规则配置必须有默认值兜底（v1.9.5）**：`CONFIG.Rules` 在历史环境里可能是空对象（早期版本 CONFIG 行缺失时被写成了 `{}`）。

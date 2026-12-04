@@ -122,16 +122,27 @@
   </block>
 
   <view wx:else class="options">
+    <!--
+      长按看提示（v1.9.23）：按住 260ms 在选项框内部把文字换成「另一面」，
+      松手恢复；长按松手后紧跟的 tap 由组件吞掉，不会顺手选中。
+    -->
     <view
-      wx:for="{{question.options}}"
+      wx:for="{{opts}}"
       wx:key="id"
-      class="option {{result && item.id === result.correctOptionId ? 'is-correct' : ''}} {{result && !result.isCorrect && item.id === selected ? 'is-wrong' : ''}}"
+      class="option {{result && item.id === result.correctOptionId ? 'is-correct' : ''}} {{result && !result.isCorrect && item.id === selected ? 'is-wrong' : ''}} {{hintId === item.id ? 'is-hint' : ''}}"
       data-id="{{item.id}}"
       hover-class="press"
       bindtap="pick"
+      bindtouchstart="onPressStart"
+      bindtouchmove="onPressMove"
+      bindtouchend="onPressEnd"
+      bindtouchcancel="onPressEnd"
     >
       <view class="option__letter">{{item.letter}}</view>
-      <text class="option__text">{{item.text}}</text>
+      <view class="option__body">
+        <text class="option__text {{hintId === item.id ? 'option__text--hint' : ''}}">{{hintId === item.id ? item.hint : item.text}}</text>
+        <text wx:if="{{hintId === item.id}}" class="option__tag">{{item.hintIsCn ? '中文' : '英文'}}</text>
+      </view>
       <view wx:if="{{result && item.id === result.correctOptionId}}" class="option__mark">
         <w-icon name="check" size="26" color="#18A96B" />
       </view>
@@ -139,6 +150,8 @@
         <w-icon name="close" size="26" color="#F5544B" />
       </view>
     </view>
+
+    <view wx:if="{{hasHint && !result}}" class="options__tip">按住选项可看中文 / 英文</view>
   </view>
 
   <view wx:if="{{result && result.isCorrect && result.explain}}" class="explain">

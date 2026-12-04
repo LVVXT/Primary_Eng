@@ -347,7 +347,14 @@ function stripQuestions(list) {
     // 对话题不再下发明文；其它听音题仍带朗读文本（单词题需要它拼单词音源）
     audioText: q.subtype === 'dialog' ? '' : (q.audioText || ''),
     fp: hashUtil.fingerprintOf(q, judgeUtil.normalize),
-    options: (q.options || []).map((o) => ({ id: o.id, text: o.text, letter: o.letter }))
+    // 选项带 en / cn：客户端长按选项时在框内显示「另一面」（v1.9.23），空值表示该选项无提示
+    options: (q.options || []).map((o) => ({
+      id: o.id,
+      text: o.text,
+      letter: o.letter,
+      en: o.en || '',
+      cn: o.cn || ''
+    }))
   };
   });
 }
