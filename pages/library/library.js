@@ -24,6 +24,11 @@ Page({
     filters: STATUS_FILTERS,
     statusKey: '-1',
     keyword: '',
+    // 级别筛选（0 = 全部）与字母排序（'' 原始顺序 / alpha-asc / alpha-desc）
+    levelKey: 0,
+    levelOptions: [],
+    levelTotal: 0,
+    sort: '',
     list: [],
     total: 0,
     pending: 0,
@@ -126,20 +131,43 @@ Page({
     this.setData({ loading: !this.data.list.length });
     api.listAllWords({
       keyword: this.data.keyword,
-      status: Number(this.data.statusKey)
+      status: Number(this.data.statusKey),
+      level: this.data.levelKey,
+      sort: this.data.sort
     }).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false });
         return;
       }
+      const d = res.data;
       this.setData({
-        list: res.data.list,
-        total: res.data.total,
-        pending: res.data.pending,
-        published: res.data.published,
+        list: d.list,
+        total: d.total,
+        // 级别胶囊的计数与「全部」总数都由服务端按当前关键词 + 状态算好，前端不再二次过滤
+        levelOptions: d.levelCounts || [],
+        levelTotal: d.levelTotal === undefined ? d.total : d.levelTotal,
+        sort: d.sort || '',
+        pending: d.pending,
+        published: d.published,
         loading: false
       });
     });
+  },
+
+  /** 级别筛选：点同一级别再点一次 = 回到全部 */
+  pickMineLevel(e) {
+    const level = Number(e.currentTarget.dataset.level) || 0;
+    const next = level === this.data.levelKey ? 0 : level;
+    if (next === this.data.levelKey) return;
+    this.setData({ levelKey: next }, () => this.load());
+  },
+
+  /** 字母排序：点已选方向再点一次 = 恢复默认顺序 */
+  pickMineSort(e) {
+    const key = e.currentTarget.dataset.sort || '';
+    const next = key === this.data.sort ? '' : key;
+    if (next === this.data.sort) return;
+    this.setData({ sort: next }, () => this.load());
   },
 
   /* ============================ 内置题库 ============================ */

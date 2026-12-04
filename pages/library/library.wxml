@@ -48,6 +48,42 @@
     >{{item.label}}</view>
   </view>
 
+  <!-- 级别筛选 + 字母排序（v1.9.24）：与状态、关键词叠加生效，点选即重新拉列表 -->
+  <view class="frow">
+    <text class="frow__k">级别</text>
+    <scroll-view scroll-x class="frow__scroll" enable-flex>
+      <view class="fchip {{levelKey === 0 ? 'is-on' : ''}}" data-level="0" bindtap="pickMineLevel">
+        <text>全部</text>
+        <text class="fchip__num">{{levelTotal}}</text>
+      </view>
+      <block wx:for="{{levelOptions}}" wx:key="level">
+        <view
+          wx:if="{{item.count || levelKey === item.level}}"
+          class="fchip {{levelKey === item.level ? 'is-on' : ''}}"
+          data-level="{{item.level}}"
+          bindtap="pickMineLevel"
+        >
+          <text>L{{item.level}}</text>
+          <text class="fchip__num">{{item.count}}</text>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+
+  <view class="frow frow--sort">
+    <text class="frow__k">排序</text>
+    <scroll-view scroll-x class="frow__scroll" enable-flex>
+      <view class="fchip {{sort === 'alpha-asc' ? 'is-on' : ''}}" data-sort="alpha-asc" bindtap="pickMineSort">
+        <text>字母 A→Z</text>
+      </view>
+      <view class="fchip {{sort === 'alpha-desc' ? 'is-on' : ''}}" data-sort="alpha-desc" bindtap="pickMineSort">
+        <text>字母 Z→A</text>
+      </view>
+      <view wx:if="{{sort}}" class="fchip fchip--plain" data-sort="" bindtap="pickMineSort">恢复默认</view>
+    </scroll-view>
+    <text class="frow__sum">{{total}} 个词</text>
+  </view>
+
   <scroll-view scroll-y class="page-body">
     <view class="body-inner">
       <block wx:if="{{list.length}}">
@@ -82,7 +118,7 @@
           <w-icon name="book" size="56" color="#9FB4CB" />
         </view>
         <view class="empty__title">还没有匹配的词汇</view>
-        <view class="empty__desc">换个关键词，或添加第一个词</view>
+        <view class="empty__desc">换个关键词、级别或状态再试</view>
         <view class="btn btn--soft btn--sm mt-32" bindtap="openForm">新增词汇</view>
       </view>
     </view>

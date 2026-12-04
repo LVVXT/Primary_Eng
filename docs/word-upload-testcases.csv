@@ -1,0 +1,47 @@
+watermelon,西瓜,n.,mid,四上 U2
+butterfly,蝴蝶,n.,mid,四上 U2
+zebra,斑马
+ice cream,冰淇淋,adj.,low,五上 U3
+father-in-law,岳父,n.,high,六下 U1
+don't,不,v.,mid,五下 U2
+Kangaroo,袋鼠,n.,mid,六上 U1
+x,字母x,n.,high,三上 U1
+abcdefghijklmnopqrstuvwxyzabcd,三十字母词,n.,mid,六下 U1
+  keyboard  ,键盘,n.,mid,五上 U1
+red fox,红狐狸,n.,low,四下 U2
+e-mail,电子邮件,n.,mid,五下 U4
+apple,苹果（种子词重复）,n.,high,三上 U1
+APPLE,苹果（全大写重复）,n.,high,三上 U1
+watermelon,西瓜（批内重复）,n.,mid,四上 U2
+  WaterMelon  ,西瓜（批内重复+空格）,n.,mid,四上 U2
+strawberry,草莓（种子词重复）,n.,high,六上 U1
+aPpLe,苹果（混合大小写重复）,n.,high,三上 U1
+O'Neil,奥尼尔,n.,mid,六上 U1
+self-control,自制力,n.,mid,六下 U2
+Sunday,星期日,n.,high,三下 U1
+apple123,苹果123,n.,mid,四上 U1
+apple_1,苹果下划线,n.,mid,四上 U1
+苹果,苹果（中文词形）,n.,mid,四上 U1
+123apple,数字开头,n.,mid,四上 U1
+-apple,连字符开头,n.,mid,四上 U1
+'apple,撇号开头,n.,mid,四上 U1
+hello.world,点号,n.,mid,四上 U1
+a+b,加号,n.,mid,四上 U1
+café,咖啡,n.,mid,四上 U1
+apple!,感叹号,n.,mid,四上 U1
+a/b,斜杠,n.,mid,四上 U1
+abcdefghijklmnopqrstuvwxyzabcde,三十一字母词,n.,mid,六下 U1
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,五十字母词,n.,mid,六下 U1
+
+   
+,缺少单词,n.,mid,四上 U1
+   ,纯空格单词,n.,mid,四上 U1
+keyboard,   ,n.,mid,四上 U1
+watermelon
+,
+!!!,感叹号词,n.,mid,四上 U1
+中文单词,释义,n.,mid,四上 U1
+123456,纯数字,n.,mid,四上 U1
+a:b,冒号,n.,mid,四上 U1
+melon,甜瓜,红色,n.,mid,四上 U1
+grape,葡萄,n.,HIGH,四上 U1

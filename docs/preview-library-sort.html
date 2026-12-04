@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>我的词库 · 筛选与排序预览</title>
+<style>
+  :root {
+    --c-ink: #16233A;
+    --c-ink-2: #3C4A61;
+    --c-ink-3: #8494AC;
+    --c-primary: #1F61FE;
+    --c-primary-deep: #1649D6;
+    --c-primary-soft: rgba(31, 97, 254, 0.10);
+    --c-success: #18A96B;
+    --c-success-soft: rgba(24, 169, 107, 0.12);
+    --c-danger: #F5544B;
+    --c-warn: #F09A2B;
+    --c-warn-soft: rgba(240, 154, 43, 0.14);
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-pill: 999px;
+    --sh-card: 0 3px 10px rgba(22, 35, 58, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 0 36px;
+    background: #EFF4FB;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; justify-content: center;
+  }
+  .page {
+    width: 375px; background: #F7FAFF; border-radius: 26px; overflow: hidden;
+    box-shadow: 0 18px 46px rgba(22, 35, 58, 0.12);
+    display: flex; flex-direction: column;
+  }
+  .nav {
+    height: 44px; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; color: var(--c-ink);
+    background: #fff;
+  }
+  .seg { display: flex; gap: 8px; padding: 10px 16px 2px; background: #fff; }
+  .seg__item {
+    padding: 7px 14px; border-radius: var(--r-pill); font-size: 13px; color: var(--c-ink-2);
+    background: rgba(31, 97, 254, 0.06);
+  }
+  .seg__item.is-on { background: var(--c-primary); color: #fff; font-weight: 600; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 16px 0; background: #fff; }
+  .search {
+    flex: 1; height: 40px; border-radius: var(--r-pill); background: #fff;
+    display: flex; align-items: center; gap: 6px; padding: 0 13px; box-shadow: var(--sh-card);
+    font-size: 13px; color: #B4C6D8;
+  }
+  .add {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #2E74FF, #1649D6);
+    display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px;
+  }
+  .stats { display: flex; align-items: center; gap: 14px; padding: 10px 16px 0; background: #fff; }
+  .stats__num { font-size: 19px; font-weight: 800; color: var(--c-ink); }
+  .stats__label { font-size: 10px; color: var(--c-ink-3); margin-left: 4px; }
+  .stats__split { width: 1px; height: 20px; background: rgba(22, 35, 58, 0.08); }
+  .stats__import {
+    margin-left: auto; font-size: 12px; color: var(--c-primary); font-weight: 600;
+    padding: 5px 10px; border-radius: var(--r-pill); background: rgba(31, 97, 254, 0.08);
+  }
+  .filters { display: flex; gap: 6px; padding: 10px 16px 6px; background: #fff; }
+  .chip {
+    height: 32px; padding: 0 14px; border-radius: var(--r-pill); display: flex; align-items: center;
+    font-size: 13px; color: var(--c-ink-2); background: rgba(255, 255, 255, 0.66);
+    box-shadow: 0 2px 6px rgba(22, 35, 58, 0.04);
+  }
+  .chip--active { background: var(--c-primary); color: #fff; font-weight: 600; }
+  .frow { display: flex; align-items: center; padding: 6px 0 0; background: #fff; }
+  .frow__k { flex-shrink: 0; width: 38px; padding-left: 16px; font-size: 10px; color: var(--c-ink-3); letter-spacing: 1px; }
+  .frow__scroll { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .fchip {
+    display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+    margin-right: 6px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.72);
+    color: var(--c-ink-2); font-size: 12px; line-height: 1; white-space: nowrap;
+  }
+  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(31, 97, 254, 0.24); }
+  .fchip__num { font-size: 10px; color: var(--c-ink-3); }
+  .fchip.is-on .fchip__num { color: rgba(255, 255, 255, 0.82); }
+  .frow--sort { padding-bottom: 4px; }
+  .frow__sum { flex-shrink: 0; padding: 0 16px 0 4px; font-size: 10px; color: var(--c-ink-3); white-space: nowrap; }
+  .fchip--plain { background: transparent; color: var(--c-primary); border: 1px dashed rgba(31, 97, 254, 0.42); }
+  .body { padding: 10px 16px 16px; }
+  .item {
+    display: flex; align-items: center; gap: 10px; padding: 13px 12px; margin-bottom: 8px;
+    border-radius: var(--r-lg); background: rgba(255, 255, 255, 0.9); box-shadow: var(--sh-card);
+  }
+  .item__level {
+    width: 32px; height: 32px; border-radius: 10px; background: var(--c-primary-soft);
+    color: var(--c-primary-deep); font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .grow { flex: 1; min-width: 0; }
+  .item__top { display: flex; align-items: center; gap: 8px; }
+  .item__word { font-size: 16px; font-weight: 700; color: var(--c-ink); }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--r-sm); font-size: 11px; }
+  .tag--success { background: var(--c-success-soft); color: var(--c-success); }
+  .tag--warn { background: var(--c-warn-soft); color: var(--c-warn); }
+  .item__cn { font-size: 12px; color: var(--c-ink-2); margin-top: 3px; }
+  .item__meta { font-size: 10px; color: var(--c-ink-3); margin-top: 3px; }
+  .chev { color: #B4C6D8; font-size: 14px; }
+  .cap { font-size: 11px; color: #8494AC; padding: 10px 16px 0; background: #fff; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="nav">词库维护</div>
+  <div class="seg">
+    <div class="seg__item is-on">我的词库</div>
+    <div class="seg__item">内置题库</div>
+    <div class="seg__item">听力题库</div>
+  </div>
+  <div class="head">
+    <div class="search">🔍 搜索单词或中文释义</div>
+    <div class="add">＋</div>
+  </div>
+  <div class="stats">
+    <div><span class="stats__num">73</span><span class="stats__label">已发布</span></div>
+    <div class="stats__split"></div>
+    <div><span class="stats__num" style="color:#F09A2B">5</span><span class="stats__label">待审核</span></div>
+    <div class="stats__import">批量导入</div>
+  </div>
+  <div class="filters">
+    <div class="chip chip--active">全部</div>
+    <div class="chip">待审核</div>
+    <div class="chip">已发布</div>
+    <div class="chip">已驳回</div>
+  </div>
+
+  <div class="frow">
+    <div class="frow__k">级别</div>
+    <div class="frow__scroll">
+      <div class="fchip is-on">全部 <span class="fchip__num">78</span></div>
+      <div class="fchip">L1 <span class="fchip__num">8</span></div>
+      <div class="fchip">L2 <span class="fchip__num">10</span></div>
+      <div class="fchip">L3 <span class="fchip__num">15</span></div>
+      <div class="fchip">L4 <span class="fchip__num">18</span></div>
+      <div class="fchip">L5 <span class="fchip__num">14</span></div>
+      <div class="fchip">L6 <span class="fchip__num">13</span></div>
+    </div>
+  </div>
+
+  <div class="frow frow--sort">
+    <div class="frow__k">排序</div>
+    <div class="frow__scroll">
+      <div class="fchip is-on">字母 A→Z</div>
+      <div class="fchip">字母 Z→A</div>
+      <div class="fchip fchip--plain">恢复默认</div>
+    </div>
+    <div class="frow__sum">78 个词</div>
+  </div>
+
+  <div class="body">
+    <div class="item">
+      <div class="item__level">L4</div>
+      <div class="grow">
+        <div class="item__top"><span class="item__word">achievement</span><span class="tag tag--success">已发布</span></div>
+        <div class="item__cn">n. 成就；成绩</div>
+        <div class="item__meta">六上 U2 · 中频 · 教研组</div>
+      </div>
+      <div class="chev">›</div>
+    </div>
+    <div class="item">
+      <div class="item__level">L4</div>
+      <div class="grow">
+        <div class="item__top"><span class="item__word">adventure</span><span class="tag tag--success">已发布</span></div>
+        <div class="item__cn">n. 冒险</div>
+        <div class="item__meta">五下 U3 · 高频 · 教研组</div>
+      </div>
+      <div class="chev">›</div>
+    </div>
+    <div class="item">
+      <div class="item__level">L1</div>
+      <div class="grow">
+        <div class="item__top"><span class="item__word">apple</span><span class="tag tag--warn">待审核</span></div>
+        <div class="item__cn">n. 苹果</div>
+        <div class="item__meta">三上 U1 · 高频 · 王老师</div>
+      </div>
+      <div class="chev">›</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

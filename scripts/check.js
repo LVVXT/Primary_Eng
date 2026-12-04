@@ -791,6 +791,49 @@ async function testChoiceSentence() {
 }
 
 /* ============================ 运行 ============================ */
+async function testWordListFilterSort() {
+  console.log('\n【D11】教师词库的级别筛选与字母排序');
+  const lg = await api.login({ role: 2, bindCode: 'TCH-3021' });
+  eq('教师登录成功', lg.code, 0);
+
+  const all = await api.listAllWords({ status: -1 });
+  ok('词库有存量词', all.data.list.length > 10, all.data.list.length + ' 个');
+  eq('级别计数之和 = 当前总数', all.data.levelCounts.reduce((s, x) => s + x.count, 0), all.data.levelTotal);
+  eq('未排序时 sort 回空', all.data.sort, '');
+
+  const asc = await api.listAllWords({ status: -1, sort: 'alpha-asc' });
+  const words = asc.data.list.map((w) => w.word.toLowerCase());
+  ok('字母正序：相邻项单调不减', words.every((w, i) => i === 0 || words[i - 1] <= w), words.slice(0, 4).join(','));
+
+  const desc = await api.listAllWords({ status: -1, sort: 'alpha-desc' });
+  eq('字母倒序就是正序的反向', desc.data.list.map((w) => w.id).join(','),
+    asc.data.list.map((w) => w.id).reverse().join(','));
+  eq('倒序时 sort 回填', desc.data.sort, 'alpha-desc');
+
+  const lv = all.data.levelCounts.filter((x) => x.count > 0)[0].level;
+  const combo = await api.listAllWords({ status: -1, level: lv, sort: 'alpha-desc' });
+  ok('级别 + 排序组合：只剩该级别', combo.data.list.every((w) => w.level === lv));
+  eq('组合结果条数 = 该级别的计数', combo.data.list.length,
+    all.data.levelCounts.filter((x) => x.level === lv)[0].count);
+  const cw = combo.data.list.map((w) => w.word.toLowerCase());
+  ok('组合后仍按倒序排列', cw.every((w, i) => i === 0 || cw[i - 1] >= w));
+
+  const pub = await api.listAllWords({ status: 1, level: lv, sort: 'alpha-asc' });
+  ok('状态 + 级别 + 排序三者叠加', pub.data.list.every((w) => w.status === 1 && w.level === lv),
+    pub.data.total + ' 个');
+
+  const pubAll = await api.listAllWords({ status: 1 });
+  eq('级别计数跟随状态筛选（过滤前口径）', pubAll.data.levelTotal, pubAll.data.list.length);
+  ok('状态收窄后级别总数同步变小', pubAll.data.levelTotal <= all.data.levelTotal);
+
+  const bogus = await api.listAllWords({ status: -1, sort: 'hack' });
+  eq('非法排序值按默认顺序处理', bogus.data.list.map((w) => w.id).join(','),
+    all.data.list.map((w) => w.id).join(','));
+
+  const noLevel = await api.listAllWords({ status: -1, level: 0 });
+  eq('level=0 视为全部级别', noLevel.data.list.length, all.data.list.length);
+}
+
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
@@ -808,6 +851,7 @@ async function testChoiceSentence() {
   await testUnmaster();
   await testFallback();
   await testCalendar();
+  await testWordListFilterSort();
 
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

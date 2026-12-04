@@ -2146,18 +2146,44 @@ function listenStart(payload) {
   });
 }
 
+/**
+ * 教师端「我的词库」列表（v1.9.24 起支持级别筛选 + 字母排序）
+ *
+ * 筛选链：关键词 → 状态 → 级别；排序只认字母正序/倒序，其它值按原始顺序（新词在后）。
+ * `levelCounts` 在「级别过滤之前」统计，于是每个级别胶囊显示的是「切过去会有多少词」，
+ * 与关键词 / 状态联动；`levelTotal` 是当前关键词 + 状态下的总数。
+ */
 function listAllWords(payload) {
-  const { keyword, level, status } = payload || {};
+  const { keyword, level, status, sort } = payload || {};
   return request((state) => {
     let list = state.words.slice();
     if (keyword) {
       const k = String(keyword).toLowerCase();
       list = list.filter((w) => w.word.toLowerCase().indexOf(k) >= 0 || w.cn.indexOf(keyword) >= 0);
     }
-    if (level) list = list.filter((w) => w.level === Number(level));
     if (status !== '' && status !== undefined && status !== null && status !== -1) {
       list = list.filter((w) => w.status === Number(status));
     }
+
+    // 级别计数要在级别过滤之前算，否则每个胶囊都只剩「当前级别」有数
+    const levelTotal = list.length;
+    const levelCounts = [1, 2, 3, 4, 5, 6].map((lv) => ({
+      level: lv,
+      count: list.filter((w) => w.level === lv).length
+    }));
+
+    if (level) list = list.filter((w) => w.level === Number(level));
+
+    const dir = sort === 'alpha-asc' ? 1 : sort === 'alpha-desc' ? -1 : 0;
+    if (dir) {
+      list.sort((a, b) => {
+        const x = String(a.word || '').toLowerCase();
+        const y = String(b.word || '').toLowerCase();
+        if (x === y) return 0;
+        return (x < y ? -1 : 1) * dir;
+      });
+    }
+
     const STATUS_TEXT = { 0: '待审核', 1: '已发布', 2: '已驳回', 3: '已停用' };
     return {
       list: list.map((w) => Object.assign({}, w, {
@@ -2166,6 +2192,9 @@ function listAllWords(payload) {
         freqLabel: FREQ_LABEL[w.freq]
       })),
       total: list.length,
+      levelTotal,
+      levelCounts,
+      sort: dir ? sort : '',
       pending: state.words.filter((w) => w.status === 0).length,
       published: state.words.filter((w) => w.status === 1).length
     };

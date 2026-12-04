@@ -953,6 +953,98 @@ function loadPage(rel, apiStub) {
     && panelWxssM.indexOf('.option__text--hint') > 0);
   ok('给出了长按提示的引导文案', panelWxmlM.indexOf('按住选项可看中文 / 英文') > 0);
 
+  /* -------------------- N 我的词库：级别筛选与字母排序（v1.9.24） -------------------- */
+  console.log('\n【N】我的词库：级别筛选与字母排序');
+
+  const libApi = require(path.join(ROOT, 'services', 'api.js'));
+  const libCalls = [];
+  const libWords = [
+    { id: 'W1', word: 'banana', level: 2, status: 1 },
+    { id: 'W2', word: 'apple', level: 1, status: 1 },
+    { id: 'W3', word: 'cherry', level: 1, status: 0 },
+    { id: 'W4', word: 'date', level: 3, status: 1 }
+  ];
+  libApi.listAllWords = (payload) => {
+    libCalls.push(payload || {});
+    const p = payload || {};
+    const levelCounts = [1, 2, 3].map((lv) => ({
+      level: lv,
+      count: libWords.filter((w) => w.level === lv).length
+    }));
+    let list = libWords.filter((w) => !p.level || w.level === p.level);
+    if (p.sort === 'alpha-asc') list = list.slice().sort((a, b) => (a.word < b.word ? -1 : 1));
+    if (p.sort === 'alpha-desc') list = list.slice().sort((a, b) => (a.word > b.word ? -1 : 1));
+    return Promise.resolve({
+      code: 0,
+      data: {
+        list,
+        total: list.length,
+        levelTotal: libWords.length,
+        levelCounts,
+        sort: p.sort || '',
+        pending: 1,
+        published: 3
+      }
+    });
+  };
+
+  const lib2 = loadPage('pages/library/library.js', {});
+  lib2.data.tab = 'mine';
+  lib2.onLoad();
+  lib2.load();
+  await flush();
+  eq('默认不带级别与排序', libCalls[libCalls.length - 1].level, 0);
+  eq('默认排序为空', libCalls[libCalls.length - 1].sort, '');
+  eq('级别胶囊按服务端计数渲染', lib2.data.levelOptions.length, 3);
+  eq('「全部」显示当前总数', lib2.data.levelTotal, 4);
+  eq('列表初次装载', lib2.data.list.length, 4);
+
+  const before = libCalls.length;
+  lib2.pickMineLevel({ currentTarget: { dataset: { level: 1 } } });
+  await flush();
+  eq('点级别立刻重新拉列表', libCalls.length, before + 1);
+  eq('请求带上级别', libCalls[libCalls.length - 1].level, 1);
+  eq('选中态记在 levelKey', lib2.data.levelKey, 1);
+  eq('列表只剩该级别', lib2.data.list.every((w) => w.level === 1), true);
+  eq('列表条数随之更新', lib2.data.total, 2);
+
+  lib2.pickMineSort({ currentTarget: { dataset: { sort: 'alpha-desc' } } });
+  await flush();
+  eq('排序与筛选同时生效（请求两个参数都在）',
+    libCalls[libCalls.length - 1].level === 1 && libCalls[libCalls.length - 1].sort === 'alpha-desc', true);
+  eq('倒序结果正确', lib2.data.list.map((w) => w.word).join(','), 'cherry,apple');
+  eq('排序态记在 sort', lib2.data.sort, 'alpha-desc');
+
+  lib2.pickMineSort({ currentTarget: { dataset: { sort: 'alpha-desc' } } });
+  await flush();
+  eq('再点已选方向 = 恢复默认顺序', lib2.data.sort, '');
+  eq('恢复默认后请求不再带排序', libCalls[libCalls.length - 1].sort, '');
+  eq('恢复默认后仍保持级别筛选', libCalls[libCalls.length - 1].level, 1);
+
+  lib2.pickMineLevel({ currentTarget: { dataset: { level: 1 } } });
+  await flush();
+  eq('再点已选级别 = 回到全部', lib2.data.levelKey, 0);
+  eq('回到全部时不再带级别', libCalls[libCalls.length - 1].level, 0);
+  eq('回到全部后列表恢复', lib2.data.list.length, 4);
+
+  const mineWxml = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxml'), 'utf8');
+  const mineWxss = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.wxss'), 'utf8');
+  const mineSrc = fs.readFileSync(path.join(ROOT, 'pages', 'library', 'library.js'), 'utf8');
+  const mineApiSrc = fs.readFileSync(path.join(ROOT, 'services', 'api.js'), 'utf8');
+  ok('我的词库有级别筛选行与排序行',
+    mineWxml.indexOf('data-level="{{item.level}}"') > 0
+      && mineWxml.indexOf('bindtap="pickMineLevel"') > 0
+      && mineWxml.indexOf('data-sort="alpha-asc"') > 0 && mineWxml.indexOf('data-sort="alpha-desc"') > 0);
+  ok('排序行显示当前结果数', mineWxml.indexOf('{{total}} 个词') > 0);
+  ok('切筛选/排序后调用 load() 刷新', mineSrc.indexOf("this.setData({ levelKey: next }, () => this.load())") > 0
+    && mineSrc.indexOf("this.setData({ sort: next }, () => this.load())") > 0);
+  ok('筛选排序参数随请求下发', mineSrc.indexOf('level: this.data.levelKey') > 0
+    && mineSrc.indexOf('sort: this.data.sort') > 0);
+  ok('接口支持 level + sort 组合并返回级别计数',
+    apiSrc.indexOf("const { keyword, level, status, sort } = payload") > 0
+      && mineApiSrc.indexOf('levelCounts') > 0 && mineApiSrc.indexOf("sort === 'alpha-asc'") > 0);
+  ok('排序行与结果数有独立样式', mineWxss.indexOf('.frow__sum') > 0 && mineWxss.indexOf('.fchip--plain') > 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');
