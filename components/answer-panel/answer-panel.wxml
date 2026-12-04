@@ -1,7 +1,13 @@
 <view class="panel">
-  <!-- 中→英：题干里带中文词，喇叭就放在题干右侧（v1.9.9 进题自动播一遍） -->
-  <view wx:if="{{question.type === 1}}" class="stem-row">
-    <view class="stem stem--inline">{{question.stem}}</view>
+  <!-- 题面标题：中→英 / 英→中共用同一套排版（只说明「怎么答」，不重复词面） -->
+  <view class="stem">{{question.stem}}</view>
+
+  <!-- 中→英：大号中文释义居中，右侧喇叭；结构与英→中完全一致（v1.9.21） -->
+  <view wx:if="{{question.type === 1}}" class="prompt">
+    <view class="prompt__main">
+      <text class="prompt__word prompt__word--cn">{{question.cn}}</text>
+      <text class="prompt__ph">{{question.posLabel}}</text>
+    </view>
     <view
       class="wordplay {{audioState === 'playing' ? 'is-playing' : ''}} {{audioState === 'loading' ? 'is-loading' : ''}}"
       hover-class="press"
@@ -11,7 +17,6 @@
       <w-icon wx:else name="audio" size="30" color="#1F61FE" />
     </view>
   </view>
-  <view wx:else class="stem">{{question.stem}}</view>
 
   <!-- 英→中：大号英文单词旁给喇叭 -->
   <view wx:if="{{question.type === 4}}" class="prompt">
@@ -27,6 +32,16 @@
       <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
       <w-icon wx:else name="audio" size="30" color="#1F61FE" />
     </view>
+  </view>
+
+  <!-- 例句：两种选择题常驻展示。中→英把目标词挖空，英→中高亮原词 -->
+  <view wx:if="{{question.type === 1 || question.type === 4}}" class="eg">
+    <view class="eg__head">
+      <text class="eg__label">例句</text>
+      <text class="eg__tip">读一读，帮助你记住这个词</text>
+    </view>
+    <text class="eg__en">{{question.sentenceBefore}}<text class="eg__hit {{question.type === 1 ? 'is-blank' : ''}}">{{question.sentenceHit}}</text>{{question.sentenceAfter}}</text>
+    <text wx:if="{{question.sentenceCn}}" class="eg__cn">{{question.sentenceCn}}</text>
   </view>
 
   <view wx:if="{{question.type === 3}}" class="listen">

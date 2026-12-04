@@ -304,7 +304,11 @@ function listenSrc(q) {
  * 写库 / 掌握 / 升级 / 错题本一律以服务端 submitAnswer 的结果为准。
  */
 function stripQuestions(list) {
-  return list.map((q) => ({
+  return list.map((q) => {
+  // 例句只在两种选择题下发；中→英挖空、英→中保留原词并高亮
+  const withEg = q.type === 1 || q.type === 4;
+  const sp = withEg ? sentenceParts(q) : { before: '', hit: '', after: '', cn: '' };
+  return {
     id: q.id,
     wordId: q.wordId,
     type: q.type,
@@ -319,6 +323,11 @@ function stripQuestions(list) {
     posLabel: q.posLabel,
     cn: q.cn,
     audio: q.audio || '',
+    // 例句（中→英挖空、英→中高亮原词）：只在 1/4 题型下发，其它题型不带
+    sentenceBefore: sp.before,
+    sentenceHit: sp.hit,
+    sentenceAfter: sp.after,
+    sentenceCn: sp.cn,
     // 听力题（type 3）：只下发播放所需的朗读文本与题型信息，原文/解析答完再给
     subtype: q.subtype || '',
     subtypeLabel: q.subtypeLabel || '',
@@ -339,7 +348,31 @@ function stripQuestions(list) {
     audioText: q.subtype === 'dialog' ? '' : (q.audioText || ''),
     fp: hashUtil.fingerprintOf(q, judgeUtil.normalize),
     options: (q.options || []).map((o) => ({ id: o.id, text: o.text, letter: o.letter }))
-  }));
+  };
+  });
+}
+
+/**
+ * 把例句拆成「目标词之前 / 目标词 / 之后」三段，供答题页高亮或挖空显示
+ *
+ * 中→英（type 1）必须挖空：例句里直接印出答案，题目就白做了；
+ * 英→中（type 4）单词已在题面上，保留原词并高亮，读句子更有整体感。
+ */
+function sentenceParts(q) {
+  const en = String(q.en || '');
+  const word = String(q.word || '');
+  if (!en) return { before: '', hit: '', after: '', cn: q.cnS || '' };
+  const mask = q.type === 1;
+  const idx = word ? en.toLowerCase().indexOf(word.toLowerCase()) : -1;
+  if (idx < 0) {
+    return { before: mask ? en.replace(/\b\w+\b/, '____') : en, hit: '', after: '', cn: q.cnS || '' };
+  }
+  return {
+    before: en.slice(0, idx),
+    hit: mask ? '____' : en.slice(idx, idx + word.length),
+    after: en.slice(idx + word.length),
+    cn: q.cnS || ''
+  };
 }
 
 /** 答完后才回传的讲解信息（原文 / 译文 / 解析），避免答案随题目下发 */

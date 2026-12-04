@@ -90,14 +90,17 @@ function buildQuestion(word, pool, type, stage) {
     phonetic: word.us,
     audio: word.audio,
     posLabel: word.posLabel,
-    cn: word.cn
+    cn: word.cn,
+    // 例句：答题过程中展示，帮助理解与记忆（下发时按题型做裁剪，见 stripQuestions）
+    en: word.en || '',
+    cnS: word.cnS || ''
   };
 
   // 中 → 英
   if (type === TYPE.CHOICE) {
     const options = buildOptions(word, pickDistractors(word, pool, 3, salt), salt, 'word');
     return Object.assign(base, {
-      stem: '「' + word.cn + '」用英语怎么说？',
+      stem: '根据中文选出英文',
       options,
       answer: (options.find((o) => o.correct) || {}).id,
       answerText: word.word

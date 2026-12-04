@@ -426,12 +426,26 @@ function loadPage(rel, apiStub) {
     && quizJs.indexOf('onShow() {') > 0);
   ok('两种题型都在单词旁给喇叭（catchtap 不冒泡到选项）',
     quizPanelWxml.split('catchtap="playAudio"').length - 1 >= 2);
-  ok('中→英的喇叭与题干同一行', quizPanelWxml.indexOf('class="stem-row"') > 0
-    && quizPanelWxss.indexOf('.stem--inline') > 0);
-  ok('英→中的喇叭与单词同一行', quizPanelWxml.indexOf('class="prompt__main"') > 0
+  ok('中→英与英→中共用同一套题面结构（.prompt + .prompt__main）',
+    (quizPanelWxml.match(/class="prompt"/g) || []).length >= 2
+    && (quizPanelWxml.match(/class="prompt__main"/g) || []).length >= 2);
+  ok('中→英题面居中显示中文释义', quizPanelWxml.indexOf('prompt__word--cn">{{question.cn}}') > 0
+    && quizPanelWxss.indexOf('.prompt__word--cn') > 0
+    && /\.prompt\s*\{[\s\S]*?justify-content:\s*center/.test(quizPanelWxss));
+  ok('两种题型都有喇叭且与词面同一行', quizPanelWxml.split('catchtap="playAudio"').length - 1 >= 2
     && /\.prompt\s*\{[\s\S]*?flex-direction:\s*row/.test(quizPanelWxss));
   ok('喇叭有加载 / 播放两种状态', quizPanelWxss.indexOf('.wordplay.is-playing') > 0
     && quizPanelWxss.indexOf('.wordplay__spin') > 0);
+  ok('答题过程中展示例句（1/4 题型）', quizPanelWxml.indexOf('class="eg"') > 0
+    && quizPanelWxml.indexOf('sentenceBefore') > 0 && quizPanelWxml.indexOf('sentenceAfter') > 0
+    && quizPanelWxml.indexOf('sentenceCn') > 0);
+  ok('中→英例句挖空、英→中高亮原词',
+    quizPanelWxml.indexOf("'is-blank'") > 0
+    && quizPanelWxss.indexOf('.eg__hit.is-blank') > 0
+    && quizPanelWxss.indexOf('.eg__hit {') > 0);
+  ok('例句块与选项卡片同一套圆角/底色',
+    /\.eg\s*\{[\s\S]*?border-radius:\s*var\(--r-md\)/.test(quizPanelWxss)
+    && /\.eg\s*\{[\s\S]*?background:\s*rgba\(241,\s*248,\s*255/.test(quizPanelWxss));
 
   // 行为：真实跑 quiz 页的 autoPlayWord / onHide，验证「切题停上条」「同题不重复」
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

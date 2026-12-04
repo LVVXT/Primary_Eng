@@ -720,6 +720,64 @@ async function testLevelSwitch() {
   st.user.level = levelBackup;
 }
 
+
+/**
+ * 中→英题面与例句（v1.9.21）
+ *
+ * 中→英改成与英→中同一套题面：居中中文 + 英文选项；例句在答题中常驻，
+ * 但中→英必须把目标词挖空，否则等于把答案印在题面上。
+ */
+async function testChoiceSentence() {
+  console.log('\n【D10】中→英题面统一与例句');
+  store.get().answers = store.get().answers.filter((a) => a.source !== 'quiz');
+  // 用 5 个词组卷：干扰项够 4 个选项，才验证得了「选项是英文单词」
+  const start = await api.quizStart({ level: 3, count: 5 });
+  eq('组卷成功', start.code, 0);
+
+  const q1 = start.data.questions.filter((q) => q.type === 1)[0];
+  const q4 = start.data.questions.filter((q) => q.type === 4)[0];
+  ok('同时拿到中→英与英→中', !!q1 && !!q4);
+
+  eq('中→英题干只说明答法', q1.stem, '根据中文选出英文');
+  ok('中→英题面给中文释义', /[\u4e00-\u9fa5]/.test(q1.cn), q1.cn);
+  ok('中→英选项是英文单词',
+    q1.options.length === 4 && q1.options.every((o) => /^[a-zA-Z][a-zA-Z\s'-]*$/.test(o.text)),
+    q1.options.map((o) => o.text).join(','));
+
+  const detail = await api.listWords({ level: 3, size: 50 });
+  const item = detail.data.list.filter((w) => w.id === q1.wordId)[0];
+  ok('能查到该词原数据', !!item);
+
+  eq('中→英例句把目标词挖空', q1.sentenceHit, '____');
+  ok('中→英例句其余部分不含答案',
+    (q1.sentenceBefore + q1.sentenceAfter).toLowerCase().indexOf(item.word.toLowerCase()) < 0,
+    q1.sentenceBefore + q1.sentenceAfter);
+  eq('中→英例句带中文翻译', q1.sentenceCn, item.cnS);
+  ok('中→英例句不是空句', q1.sentenceBefore.length + q1.sentenceAfter.length > 4,
+    q1.sentenceBefore + q1.sentenceAfter);
+
+  ok('英→中例句保留原词并高亮', q4.sentenceHit.toLowerCase() === q4.word.toLowerCase(), q4.sentenceHit);
+  eq('同一词的例句在两种题型里一致',
+    (q4.sentenceBefore + q4.sentenceHit + q4.sentenceAfter).toLowerCase(),
+    (q1.sentenceBefore + q1.sentenceHit + q1.sentenceAfter).toLowerCase().replace('____', q4.word.toLowerCase()));
+  eq('英→中例句中文与词条一致', q4.sentenceCn, item.cnS);
+
+  const spell = start.data.questions.filter((q) => q.type === 2)[0];
+  eq('拼写题不带例句', spell.sentenceBefore + spell.sentenceHit + spell.sentenceAfter + spell.sentenceCn, '');
+
+  // 判题逻辑不变：中→英仍然对选项 id 判定（正确答案 = 选项里与词条 word 相同的那一项）
+  const q = q1;
+  const right = q.options.filter((o) => o.text.toLowerCase() === q.word.toLowerCase())[0];
+  ok('正确选项是英文原词', !!right, q.options.map((o) => o.text).join(','));
+  const wrong = q.options.filter((o) => o.id !== right.id)[0];
+  const r = await api.submitAnswer({ sessionId: start.data.sessionId, questionId: q.id, answer: wrong.id });
+  eq('中→英答错仍按选项 id 判错', r.data.isCorrect, false);
+  const r2 = await api.submitAnswer({ sessionId: start.data.sessionId, questionId: q.id, answer: right.id });
+  eq('中→英答对仍按选项 id 判对', r2.data.isCorrect, true);
+
+  store.get().sessions.forEach((x) => { if (x.id === start.data.sessionId && x.status === 1) x.status = 2; });
+}
+
 /* ============================ 运行 ============================ */
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
@@ -734,6 +792,7 @@ async function testLevelSwitch() {
   await testWordDetailView();
   await testListWordsByIds();
   await testLevelSwitch();
+  await testChoiceSentence();
   await testUnmaster();
   await testFallback();
   await testCalendar();

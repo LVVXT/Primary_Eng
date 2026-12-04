@@ -31,20 +31,6 @@
   flex-shrink: 0;
 }
 
-/* 中→英：题干与喇叭同一行，题干可换行，喇叭固定不缩 */
-.stem-row {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin: 8rpx 0 32rpx;
-}
-
-.stem--inline {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
 /* 单词旁的小喇叭：与整句播放键同色系，但只做「重听一次」 */
 .wordplay {
   width: 72rpx;
@@ -85,8 +71,73 @@
   text-align: center;
 }
 
+.prompt__word--cn {
+  font-size: 64rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  line-height: 1.25;
+  max-width: 520rpx;
+  text-align: center;
+  word-break: break-word;
+}
+
 .prompt__ph {
   font-size: 24rpx;
+  color: var(--c-ink-3);
+}
+
+/* 例句（v1.9.21）：与选项卡片同一套圆角/底色，答题过程中常驻 */
+.eg {
+  margin: 0 4rpx 24rpx;
+  padding: 20rpx 22rpx;
+  border-radius: var(--r-md);
+  background: rgba(241, 248, 255, 0.72);
+}
+
+.eg__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+
+.eg__label {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: var(--c-primary);
+  letter-spacing: 1rpx;
+}
+
+.eg__tip {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.eg__en {
+  display: block;
+  font-size: 30rpx;
+  line-height: 1.6;
+  color: var(--c-ink-2);
+  word-break: break-word;
+}
+
+.eg__hit {
+  color: var(--c-primary);
+  font-weight: 700;
+}
+
+/* 挖空态：不显示答案，用等宽下划线占位 */
+.eg__hit.is-blank {
+  letter-spacing: 4rpx;
+  color: var(--c-primary);
+  border-bottom: 2rpx solid rgba(31, 97, 254, 0.35);
+}
+
+.eg__cn {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
   color: var(--c-ink-3);
 }
 
