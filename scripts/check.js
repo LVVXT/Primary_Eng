@@ -981,6 +981,47 @@ async function testConcurrentMaster() {
   await api.unmasterWord({ id: wordIds[1] });
 }
 
+/* ============================ 运行 ============================ */
+async function testMasterAll() {
+  console.log('\n【D16】全部掌握后的会话状态');
+  store.get().answers = store.get().answers.filter((a) => a.source !== 'quiz');
+  const start = await api.quizStart({ level: 6, count: 10 });
+  eq('组卷成功', start.code, 0);
+  const sid = start.data.sessionId;
+  const ids = [];
+  start.data.questions.forEach((q) => { if (q.wordId && ids.indexOf(q.wordId) < 0) ids.push(q.wordId); });
+
+  for (let i = 0; i < ids.length; i += 1) {
+    const r = await api.masterWord({ wordId: ids[i], sessionId: sid });
+    eq('掌握第 ' + (i + 1) + ' 个词', r.code, 0);
+  }
+  const session = store.get().sessions.filter((x) => x.id === sid)[0];
+  eq('会话里的题被摘空', session.questions.length, 0);
+  eq('会话状态仍是进行中（等待结算）', session.status, 1);
+
+  // 空会话不能再「继续」：首页与续做都要当它不存在
+  const home = await api.getHome({ level: 6 });
+  eq('首页不再显示「继续上次测试」', home.data.quiz, null);
+  ok('按等级列表里也没有它', home.data.quizByLevel.every((q) => q.total > 0),
+    JSON.stringify(home.data.quizByLevel));
+  const resume = await api.quizResume({ level: 6 });
+  eq('续做拿不到空会话', resume.data.session, null);
+
+  const fin = await api.quizFinish({ sessionId: sid });
+  eq('结算成功（0 题也不报错）', fin.code, 0);
+  eq('结算总题数为 0', fin.data.total, 0);
+  eq('未作答数为 0', fin.data.answeredCount, 0);
+  eq('不会因为 0 题而升级', fin.data.upgraded, false);
+  eq('结算后会话已结束', store.get().sessions.filter((x) => x.id === sid)[0].status, 2);
+
+  // 再开一轮：同等级的空会话会被新会话替换，不会残留
+  const again = await api.quizStart({ level: 6, count: 10 });
+  eq('可以重新开一轮', again.code, 0);
+  const ghost = store.get().sessions.filter((x) => x.status === 1 && x.questions.length === 0);
+  eq('没有残留的空会话', ghost.length, 0);
+  store.get().sessions.forEach((x) => { if (x.id === again.data.sessionId) x.status = 2; });
+}
+
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
@@ -1003,6 +1044,7 @@ async function testConcurrentMaster() {
   await testOptionPool();
   await testMasteredHigherLevel();
   await testConcurrentMaster();
+  await testMasterAll();
 
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

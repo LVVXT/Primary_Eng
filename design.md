@@ -757,6 +757,19 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 自检：`check.js`【D13】【D14】【D15】、`check-ui.js`【P】。
 
 ---
+
+### 5.30 全部掌握后的会话收尾（v1.9.27）
+
+「全部点已掌握」把一轮的题摘成 0 条，暴露了两个层次的问题：**写入时序**与**会话有效性口径**。
+
+1. **结算必须等掌握请求落库**。`finishSession` 与 `masterWord` 都写同一条 `QUIZ_SESSION`：`finishSession` 把 `Status` 改成 2，晚到的 `masterWord` 用自己读到的旧快照（`Status=1`、题已摘空）覆盖回去，于是会话「0 题却仍在进行中」。所以 `doMaster` 要**先发请求再本地摘题**（顺序反了 `render()` 会先触发结算），`finish()` 看到 `_masterRunning > 0` 或队列非空就只置 `_finishPending`，由最后一个请求的回调 `_maybeFinish()` 真正结算。
+2. **0 题的会话不是可续做的会话**。`masterWord` 只摘「还没作答」的题，摘空后会话仍是 `status=1`；`pendingQuizzes` / `activeSession` 必须加 `hasQuestions()`，否则首页会把空会话当成「继续上次测试」，点进去就是 0/0 的死路。同等级再开一轮会由 `startSession` 替换掉它。
+3. **0 题不跳结果页**。结果页对 `total=0` 只会提示「结果已失效」，这是把人往错误方向引。结算成功但 `total=0` 时提示「本轮已全部掌握」并回首页。
+4. **失败要回退待结算**。掌握失败会 `quizResume` 把题同步回来，此时本轮并没有结束，`_finishPending` 必须清掉，否则会在恢复题目后立刻又结算。
+
+自检：`check.js`【D16】、`check-ui.js`【Q】。
+
+---
 ## 6. 数据与代码约定
 
 > **规则配置必须有默认值兜底（v1.9.5）**：`CONFIG.Rules` 在历史环境里可能是空对象（早期版本 CONFIG 行缺失时被写成了 `{}`）。

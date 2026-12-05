@@ -59,6 +59,7 @@ Page({
     if (this.data.masterSheet) this.setData({ masterSheet: false });
     this._masteringIds = {};
     this._masterQueue = [];
+    this._finishPending = false;
   },
 
   clearTimers() {
@@ -299,14 +300,16 @@ Page({
     this._masteredWords[wordId] = true;
     this.stopWordAudio();
 
-    // 本地立即摘题 + 渲染，不等网络
-    const r = this.flow.removeWord(wordId);
+    // 先入队并把请求发出去，再本地摘题 —— 顺序反过来的话，最后一题被摘掉时
+    // render() 会立刻触发结算，而这条掌握请求还没发，两边并发写同一条会话
     const name = label || '这个词';
-    this.render('已掌握「' + name + '」' + (r.removed ? '，跳过 ' + r.removed + ' 道题' : ''));
-
     this._masterQueue = this._masterQueue || [];
     this._masterQueue.push({ wordId, label: name, sessionId: this.sessionId });
     this._pumpMasterQueue();
+
+    // 本地立即摘题 + 渲染，不等网络
+    const r = this.flow.removeWord(wordId);
+    this.render('已掌握「' + name + '」' + (r.removed ? '，跳过 ' + r.removed + ' 道题' : ''));
   },
 
   /** 并发上限 3：连点多个词时都能立刻排上队，又不至于把云函数打满 */
@@ -331,6 +334,7 @@ Page({
       }
       this.syncMasteringState();
       this._pumpMasterQueue();
+      this._maybeFinish();
     }).catch(() => {
       this._masterRunning -= 1;
       if (this._masteringIds) delete this._masteringIds[job.wordId];
@@ -339,9 +343,29 @@ Page({
     });
   },
 
+  /**
+   * 题目已经做完、且所有掌握请求都落库后，才真正结算。
+   *
+   * 为什么必须等：`finishSession` 与 `masterWord` 都会写同一条会话记录，
+   * 两边并发时后到的 `masterWord` 会把 `status=2` 覆盖回 `1`，
+   * 于是会话「0 题却仍在进行中」—— 首页就出现「继续上次测试 0/0 题」。
+   */
+  _maybeFinish() {
+    if (!this._finishPending || this._finishing) return;
+    if (this._masterRunning > 0 || (this._masterQueue && this._masterQueue.length)) return;
+    if (!this.flow || !this.flow.info().done) {
+      this._finishPending = false;
+      return;
+    }
+    this._finishPending = false;
+    this.finish();
+  },
+
   /** 掌握失败：撤销本地的「已掌握」，并从服务端把被摘掉的题同步回来 */
   _revertMaster(job, message) {
     if (this._masteredWords) delete this._masteredWords[job.wordId];
+    // 题目会被同步回来，本轮并没有真的结束，取消待结算
+    this._finishPending = false;
     wx.showToast({ title: message || '标记失败，请重试', icon: 'none' });
     this.syncMasteringState();
     this.resyncSession();
@@ -623,12 +647,21 @@ Page({
   },
 
   finish() {
+    if (this._finishing) return;
+    // 还有掌握请求在飞：等它们落库再结算（见 _maybeFinish 的说明），
+    // 否则两条写请求会互相覆盖会话状态。
+    if (this._masterRunning > 0 || (this._masterQueue && this._masterQueue.length)) {
+      this._finishPending = true;
+      return;
+    }
+    this._finishing = true;
     this.clearTimers();
     // 最后一题答完立刻给「结算中」遮罩：跳到结果页前不再让页面看起来卡住
     wx.showLoading({ title: '正在结算', mask: true });
     api.quizFinish({ sessionId: this.sessionId }).then((res) => {
       wx.hideLoading();
       if (res.code !== 0) {
+        this._finishing = false;
         if (res.code === 1002 && /结束|会话/.test(res.message || '')) {
           wx.showToast({ title: '本次练习已结束', icon: 'none' });
           setTimeout(() => wx.reLaunch({ url: '/pages/home/home' }), 800);
@@ -637,12 +670,28 @@ Page({
         wx.showToast({ title: res.message, icon: 'none' });
         return;
       }
+      // 全部题目都被「一键掌握」摘掉：会话已正常结束，但没有可结算的题，
+      // 结果页只会提示「结果已失效」，所以这里直接告知并回首页。
+      if (!res.data.total) {
+        wx.showModal({
+          title: '本轮已全部掌握',
+          content: '这轮单词都已标记为已掌握，本轮测试结束。',
+          showCancel: false,
+          confirmText: '回首页',
+          success: () => wx.reLaunch({ url: '/pages/home/home' })
+        });
+        return;
+      }
       try {
         wx.setStorageSync('pe_last_result', res.data);
       } catch (e) {
         /* 忽略 */
       }
       wx.redirectTo({ url: '/pages/result/result' });
+    }).catch(() => {
+      this._finishing = false;
+      wx.hideLoading();
+      wx.showToast({ title: '结算失败，请检查网络后重试', icon: 'none' });
     });
   },
 

@@ -531,7 +531,18 @@ function activeSession(state, mode, level) {
   const limit = Date.now() - (state.rules.sessionHours || 24) * 3600000;
   const lv = Number(level) || 0;
   return state.sessions.find((s) => s.mode === mode && s.status === 1 && s.startTime >= limit
-    && (!lv || s.level === lv)) || null;
+    && (!lv || s.level === lv) && hasQuestions(s)) || null;
+}
+
+/**
+ * 会话是否还有题可做
+ *
+ * 「一键掌握」会把该词还没作答的题从会话里摘掉；当一轮的题被摘完（例如 10 个词全部掌握），
+ * 会话就变成 0 题。这种会话即使状态还停在「进行中」也不能再续做 —— 首页若照常显示
+ * 「继续上次测试」，点进去就是「已作答 0/0 题」的死路。
+ */
+function hasQuestions(session) {
+  return !!(session && session.questions && session.questions.length);
 }
 
 /** 每个等级各自的进行中测试（首页按等级展示「继续上次测试」用） */
@@ -539,7 +550,7 @@ function pendingQuizzes(state) {
   const limit = Date.now() - (state.rules.sessionHours || 24) * 3600000;
   const map = {};
   state.sessions.forEach((s) => {
-    if (s.mode !== 'quiz' || s.status !== 1 || s.startTime < limit) return;
+    if (s.mode !== 'quiz' || s.status !== 1 || s.startTime < limit || !hasQuestions(s)) return;
     const old = map[s.level];
     if (!old || s.startTime > old.startTime) map[s.level] = s;
   });

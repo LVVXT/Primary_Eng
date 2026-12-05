@@ -616,9 +616,13 @@ function loadPage(rel, apiStub) {
     quizWxml.indexOf('class="quiz-tools" catchtap="onMaster"') > 0);
   ok('确认后走 masterWord 并传 sessionId',
     quizJs.indexOf('api.masterWord({ wordId: job.wordId, sessionId: job.sessionId })') > 0);
-  ok('本地先摘题再发请求（点下去立即有反馈）',
+  ok('先发请求再本地摘题（结算才等得到这条请求）',
     quizJs.indexOf('this.flow.removeWord(wordId)') > 0
-      && quizJs.indexOf('removeWord') < quizJs.indexOf('_pumpMasterQueue()'));
+      && quizJs.indexOf('_pumpMasterQueue()') < quizJs.indexOf('this.flow.removeWord(wordId)'));
+  ok('结算前等掌握请求落库', quizJs.indexOf('_finishPending') > 0
+    && quizJs.indexOf('_maybeFinish()') > 0 && quizJs.indexOf('if (this._finishing) return;') > 0);
+  ok('0 题结算不再跳结果页', quizJs.indexOf('本轮已全部掌握') > 0
+    && quizJs.indexOf('if (!res.data.total)') > 0);
   ok('并发上限 + 排队', quizJs.indexOf('const MAX = 3;') > 0 && quizJs.indexOf('_pumpMasterQueue()') > 0);
   ok('失败后与服务端对题，已掌握的词过滤掉',
     quizJs.indexOf('flowUtil.createFlow(rest)') > 0
@@ -1246,6 +1250,76 @@ function loadPage(rel, apiStub) {
   eq('失败后按钮复位', pq.data.mastering, false);
 
   global.wx.showToast = savedPToast;
+
+  /* -------------------- Q 全部掌握后的结算（v1.9.27） -------------------- */
+  console.log('\n【Q】全部掌握后：结算排队与空会话');
+
+  const qApi = require(path.join(ROOT, 'services', 'api.js'));
+  const qMasterCalls = [];
+  const qPending = [];
+  qApi.masterWord = (p) => {
+    qMasterCalls.push(p.wordId);
+    let resolve;
+    const promise = new Promise((res) => { resolve = res; });
+    qPending.push({ wordId: p.wordId, resolve });
+    return promise;
+  };
+  let qFinishCalls = 0;
+  qApi.quizFinish = () => {
+    qFinishCalls += 1;
+    return Promise.resolve({ code: 0, data: { total: 0, answeredCount: 0, rate: 0 } });
+  };
+
+  const qQs = [];
+  ['QA', 'QB'].forEach((wid, wi) => {
+    [1, 2, 3].forEach((st) => qQs.push({
+      id: wid + st, wordId: wid, word: 'q' + wi, type: 2, stage: st,
+      stem: '', cn: '', hint: '', options: []
+    }));
+  });
+
+  const qp = loadPage('pages/quiz/quiz.js', {});
+  // loadPage 会重建 global.wx，探针必须在它之后挂
+  const modalCalls = [];
+  const reLaunchUrls = [];
+  const redirectUrls = [];
+  global.wx.showModal = (o) => { modalCalls.push(o); };
+  global.wx.reLaunch = (o) => { reLaunchUrls.push(o.url); };
+  global.wx.redirectTo = (o) => { redirectUrls.push(o.url); };
+  qp.setup('SQ', qQs, null, '');
+  eq('起始题是第一个词', qp.data.q.wordId, 'QA');
+
+  qp.onMaster();
+  qp.confirmMaster();
+  eq('掌握后立刻换到第二个词', qp.data.q.wordId, 'QB');
+  eq('请求已发出', qMasterCalls.length, 1);
+  eq('此时还没结算（有掌握请求在飞）', qFinishCalls, 0);
+
+  qp.onMaster();
+  qp.confirmMaster();
+  eq('第二个词也掌握后题目已做完', qp.flow.info().done, true);
+  eq('结算被推迟，不与会话写入并发', qFinishCalls, 0);
+  eq('记下待结算标记', qp._finishPending, true);
+
+  qPending[0].resolve({ code: 0, data: { word: 'q0', removed: 3 } });
+  qPending[1].resolve({ code: 0, data: { word: 'q1', removed: 3 } });
+  await flush();
+  eq('掌握请求全部落库后才结算', qFinishCalls, 1);
+  eq('0 题结算不跳结果页', redirectUrls.length, 0);
+  ok('改为提示「本轮已全部掌握」', modalCalls.length === 1
+    && modalCalls[0].title === '本轮已全部掌握', JSON.stringify(modalCalls[0] || {}));
+  modalCalls[0].success();
+  ok('确认后回首页', reLaunchUrls.indexOf('/pages/home/home') >= 0, reLaunchUrls.join(','));
+
+  // 正常有题的结算仍然走结果页
+  qApi.quizFinish = () => Promise.resolve({ code: 0, data: { total: 30, answeredCount: 30, rate: 1 } });
+  const qp2 = loadPage('pages/quiz/quiz.js', {});
+  global.wx.redirectTo = (o) => { redirectUrls.push(o.url); };
+  qp2.setup('SQ2', [{ id: 'X1', wordId: 'WX', word: 'x', type: 2, stage: 1, options: [] }], null, '');
+  qp2._answerSeq = 1;
+  qp2.finish();
+  await flush();
+  ok('有题的结算照旧去结果页', redirectUrls.indexOf('/pages/result/result') >= 0, redirectUrls.join(','));
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
