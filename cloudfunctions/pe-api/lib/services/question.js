@@ -33,15 +33,26 @@ function rotate(list, offset) {
   return list.slice(k).concat(list.slice(0, k));
 }
 
-function pickDistractors(word, pool, count, salt) {
+/**
+ * 挑干扰项
+ *
+ * v1.9.26 起按「显示文本」去重（中→英看 word，英→中看 cn）：两个不同词可能共享同一个
+ * 中文释义，只按 word 去重会让 4 个选项里出现两个一样的字面，看起来像「选项少了」。
+ * 同时调用方要保证 pool 足够大（至少 4 个词），否则仍然凑不满 —— 这个由 api 层传全库兜底。
+ */
+function pickDistractors(word, pool, count, salt, field) {
+  const f = field || 'word';
   const others = pool.filter((w) => w.id !== word.id && w.word !== word.word);
   const rotated = rotate(others, hash(word.id + salt) % Math.max(1, others.length));
   const chosen = [];
-  const used = {};
+  const usedWord = {};
+  const usedText = {};
   rotated.forEach((w) => {
     if (chosen.length >= count) return;
-    if (used[w.word]) return;
-    used[w.word] = true;
+    const text = String(w[f] === undefined || w[f] === null ? '' : w[f]);
+    if (usedWord[w.word] || usedText[text]) return;
+    usedWord[w.word] = true;
+    usedText[text] = true;
     chosen.push(w);
   });
   return chosen;
@@ -113,7 +124,7 @@ function buildQuestion(word, pool, type, stage) {
 
   // 中 → 英
   if (type === TYPE.CHOICE) {
-    const options = buildOptions(word, pickDistractors(word, pool, 3, salt), salt, 'word');
+    const options = buildOptions(word, pickDistractors(word, pool, 3, salt, 'word'), salt, 'word');
     return Object.assign(base, {
       stem: '根据中文选出英文',
       options,
@@ -124,7 +135,7 @@ function buildQuestion(word, pool, type, stage) {
 
   // 英 → 中
   if (type === TYPE.EN2CN) {
-    const options = buildOptions(word, pickDistractors(word, pool, 3, salt), salt, 'cn');
+    const options = buildOptions(word, pickDistractors(word, pool, 3, salt, 'cn'), salt, 'cn');
     return Object.assign(base, {
       stem: '选出正确的中文意思',
       options,
@@ -145,7 +156,7 @@ function buildQuestion(word, pool, type, stage) {
   }
 
   // 听音（保留支持）
-  const options = buildOptions(word, pickDistractors(word, pool, 3, salt), salt, 'word');
+  const options = buildOptions(word, pickDistractors(word, pool, 3, salt, 'word'), salt, 'word');
   return Object.assign(base, {
     stem: '听发音，选出你听到的单词',
     options,
@@ -167,14 +178,20 @@ const STAGES = [
   { type: TYPE.SPELL, name: '第三阶段', short: '拼写' }
 ];
 
-/** 全部词走完三个阶段（词序在阶段内保持传入顺序） */
-function buildStageSet(words) {
+/**
+ * 全部词走完三个阶段（词序在阶段内保持传入顺序）
+ *
+ * @param {Array} words 本轮要考的单词
+ * @param {Array} pool 干扰项词池（可传整库）：只考 1~3 个词时，选项仍要凑满 4 个
+ */
+function buildStageSet(words, pool) {
   const list = words || [];
   if (!list.length) return [];
+  const source = Array.isArray(pool) && pool.length ? pool : list;
   const out = [];
   STAGES.forEach((st, si) => {
     list.forEach((word) => {
-      out.push(buildQuestion(word, list, st.type, si + 1));
+      out.push(buildQuestion(word, source, st.type, si + 1));
     });
   });
   return out;
@@ -185,16 +202,16 @@ function buildStageSet(words) {
  * @param {Array} words 词池（调用方已排好优先级）
  * @param {number} count 词数（不是题数；题数 = 词数 × 3）
  */
-function buildSet(words, count) {
-  const pool = words || [];
-  const wordCount = count || pool.length;
-  if (pool.length < wordCount) return [];
-  return buildStageSet(pool.slice(0, wordCount));
+function buildSet(words, count, pool) {
+  const list = words || [];
+  const wordCount = count || list.length;
+  if (list.length < wordCount) return [];
+  return buildStageSet(list.slice(0, wordCount), pool);
 }
 
-/** 错题重练 / 训练方案：同样按三阶段推进 */
-function buildForWords(words) {
-  return buildStageSet(words || []);
+/** 错题重练 / 训练方案：同样按三阶段推进，干扰项可来自整库 */
+function buildForWords(words, pool) {
+  return buildStageSet(words || [], pool);
 }
 
 /* ============================ 听力题（type 3） ============================ */

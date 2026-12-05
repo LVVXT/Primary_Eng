@@ -24,11 +24,13 @@ Page({
     cardWord: null,
     // 中→英 / 英→中：单词发音状态（idle / loading / playing），驱动单词旁小喇叭
     wordAudio: 'idle',
-    // 一键掌握进行中（防止连点重复提交）
+    // 一键掌握：当前这道题的词是否正在提交（同一个词防连点；不同词可并发）
     mastering: false,
     // 掌握确认层：用页面内弹层，不依赖 wx.showModal
     masterSheet: false,
     masterWord: '',
+    // 确认层打开时锁定的词：确认动作只作用于这个词，不会被后来的换题带跑
+    masterWordId: '',
     loading: true,
     errorMsg: '',
     errorHint: '网络波动时可以直接重试，题库不足请联系老师'
@@ -55,6 +57,8 @@ Page({
     audio.stop();
     if (this.data.mastering) this.setData({ mastering: false });
     if (this.data.masterSheet) this.setData({ masterSheet: false });
+    this._masteringIds = {};
+    this._masterQueue = [];
   },
 
   clearTimers() {
@@ -164,8 +168,16 @@ Page({
         // 再按题型决定要不要自动播一遍
         this.stopWordAudio();
         this.autoPlayWord();
+        this.syncMasteringState();
       }
     );
+  },
+
+  /** 按钮的「处理中」只跟当前题对应：换到下一个词后立刻恢复可点 */
+  syncMasteringState() {
+    const q = this.data.q;
+    const busy = !!(q && q.wordId && this._masteringIds && this._masteringIds[q.wordId]);
+    if (this.data.mastering !== busy) this.setData({ mastering: busy });
   },
 
   /**
@@ -230,13 +242,18 @@ Page({
       wx.showToast({ title: '这道题没有单词可掌握', icon: 'none' });
       return;
     }
+    if (this._masteringIds && this._masteringIds[q.wordId]) {
+      wx.showToast({ title: '这个词正在处理中', icon: 'none' });
+      return;
+    }
     // 留给真机调试：只要这条日志出现，就说明点击确实到达了处理函数
     console.log('[master] tap', q.id, q.wordId);
     // 用页面内弹层而不是 wx.showModal：系统弹窗在某些环境下静默失败时，
     // 用户看到的就是「点了没反应」，而且没有任何报错可查。
     this.setData({
       masterSheet: true,
-      masterWord: q.word || q.cn || '这个词'
+      masterWord: q.word || q.cn || '这个词',
+      masterWordId: q.wordId
     });
   },
 
@@ -248,42 +265,118 @@ Page({
   noop() {},
 
   confirmMaster() {
-    if (this.data.mastering) return;
+    // 用「打开确认层时锁定的词」，而不是此刻的 this.data.q：
+    // 连点确认 / 确认期间自动跳题时，不会把下一个词也一起掌握
+    const wordId = this.data.masterWordId;
+    if (!wordId) return;
+    // 只拦「同一个词」的重复提交：以前这里用全局 mastering，前一个词的请求还没回来时，
+    // 第二个词的确认会被直接吞掉（确认层已关，看起来就是点了没反应）。
+    if (this._masteringIds && this._masteringIds[wordId]) {
+      wx.showToast({ title: '这个词正在处理中', icon: 'none' });
+      return;
+    }
     this.setData({ masterSheet: false });
-    this.doMaster();
+    this.doMaster(wordId, this.data.masterWord);
   },
 
-  /** 真正执行掌握：标记状态 + 用服务端剩下的题重建流程 */
-  doMaster() {
-    const q = this.data.q;
-    if (!q || !q.wordId || this.data.mastering) return;
-    this.setData({ mastering: true });
+  /**
+   * 真正执行掌握（v1.9.26 重做并发）
+   *
+   * 三件事：
+   *   1. 先本地把这个词的所有题摘掉并渲染下一题 —— 点下去立刻有反馈，
+   *      也不会再出现「已点掌握却还在做这个词」；
+   *   2. 同一个词只允许一个请求，不同词允许并发（最多 3 个在飞，其余排队）；
+   *   3. 失败时撤销本地掌握并和服务端重新对一次，避免两边题目不一致。
+   */
+  doMaster(wordId, label) {
+    if (!wordId) return;
+    this._masteringIds = this._masteringIds || {};
+    this._masteredWords = this._masteredWords || {};
+    if (this._masteringIds[wordId]) return;
+
+    this._masteringIds[wordId] = true;
+    // 先记成「已掌握」：之后任何一次服务端同步都按这个集合过滤，旧回包带不回来
+    this._masteredWords[wordId] = true;
     this.stopWordAudio();
-    const wordId = q.wordId;
-    const sessionId = this.sessionId;
-    api.masterWord({ wordId, sessionId }).then((res) => {
-      // 这里不再判 mastering：网络慢时页面可能已重渲染，判了会直接吞掉结果，
-      // 表现就是「确认后什么也没发生」。
-      this.setData({ mastering: false });
+
+    // 本地立即摘题 + 渲染，不等网络
+    const r = this.flow.removeWord(wordId);
+    const name = label || '这个词';
+    this.render('已掌握「' + name + '」' + (r.removed ? '，跳过 ' + r.removed + ' 道题' : ''));
+
+    this._masterQueue = this._masterQueue || [];
+    this._masterQueue.push({ wordId, label: name, sessionId: this.sessionId });
+    this._pumpMasterQueue();
+  },
+
+  /** 并发上限 3：连点多个词时都能立刻排上队，又不至于把云函数打满 */
+  _pumpMasterQueue() {
+    const MAX = 3;
+    if (typeof this._masterRunning !== 'number') this._masterRunning = 0;
+    while (this._masterRunning < MAX && this._masterQueue && this._masterQueue.length) {
+      const job = this._masterQueue.shift();
+      this._masterRunning += 1;
+      this._sendMaster(job);
+    }
+  },
+
+  _sendMaster(job) {
+    api.masterWord({ wordId: job.wordId, sessionId: job.sessionId }).then((res) => {
+      this._masterRunning -= 1;
+      if (this._masteringIds) delete this._masteringIds[job.wordId];
+      if (this._destroyed) return;
       if (res.code !== 0) {
-        wx.showToast({ title: res.message, icon: 'none' });
+        this._revertMaster(job, res.message);
         return;
       }
-      const d = res.data || {};
-      const s = d.session;
-      // 有题目被移除 → 用服务端剩下的题重建流程；restore 会自动落到下一道未答题
-      if (s && d.removed > 0) {
-        this.flow = flowUtil.createFlow(s.questions);
+      this.syncMasteringState();
+      this._pumpMasterQueue();
+    }).catch(() => {
+      this._masterRunning -= 1;
+      if (this._masteringIds) delete this._masteringIds[job.wordId];
+      if (this._destroyed) return;
+      this._revertMaster(job, '标记失败，请检查网络后重试');
+    });
+  },
+
+  /** 掌握失败：撤销本地的「已掌握」，并从服务端把被摘掉的题同步回来 */
+  _revertMaster(job, message) {
+    if (this._masteredWords) delete this._masteredWords[job.wordId];
+    wx.showToast({ title: message || '标记失败，请重试', icon: 'none' });
+    this.syncMasteringState();
+    this.resyncSession();
+    this._pumpMasterQueue();
+  },
+
+  /** 与服务端对一次题（掌握失败后恢复题目用）；已掌握的词一律过滤掉 */
+  resyncSession() {
+    if (this._resyncing) {
+      // 已有一次同步在飞：记一笔，回来后再补一次（连续失败时不会漏掉最后一个词）
+      this._resyncPending = true;
+      return;
+    }
+    this._resyncing = true;
+    const done = () => {
+      this._resyncing = false;
+      if (this._resyncPending) {
+        this._resyncPending = false;
+        this.resyncSession();
+      }
+    };
+    api.quizResume({ level: this.data.level }).then((res) => {
+      const s = res.code === 0 && res.data.session;
+      if (s && s.sessionId === this.sessionId) {
+        const mastered = this._masteredWords || {};
+        const rest = (s.questions || []).filter((q) => !mastered[q.wordId]);
+        this.flow = flowUtil.createFlow(rest);
         this.flow.restore(s.summary);
         this._answerSeq = 0;
         this._advancedSeq = 0;
+        this.render('已恢复刚才的练习');
       }
-      this.render('已掌握「' + (d.word || '') + '」' + (d.removed ? '，跳过 ' + d.removed + ' 道题' : ''));
+      done();
     }).catch(() => {
-      // 请求异常（超时 / 断网 / 云函数报错）时必须复位，否则按钮会永远卡在「处理中」，
-      // 之后每次点击都被 mastering 挡掉，看起来就是「点了没反应」。
-      this.setData({ mastering: false });
-      wx.showToast({ title: '标记失败，请检查网络后重试', icon: 'none' });
+      done();
     });
   },
 

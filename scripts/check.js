@@ -140,11 +140,11 @@ async function testList() {
   ok('列表按 待学 → 待复习 → 已掌握 排序', states.join(',') === sorted.join(','), states.join(','));
 
   const lvMastered = list.filter((w) => w.isMastered).length;
-  const cap = store.get().user.level;
+  // v1.9.26：不再按当前级别截断（未完成测试可考到「当前级别 + 1」，高等级掌握也要计入）
   const allMastered = store.get().words
-    .filter((w) => w.status === 1 && w.level <= cap)
+    .filter((w) => w.status === 1)
     .filter((w) => (store.get().wordStates[w.id] || {}).state === 3).length;
-  eq('masteredTotal 覆盖所有已解锁级别', res.data.masteredTotal, allMastered,
+  eq('masteredTotal 覆盖全部已掌握词（不按级别截断）', res.data.masteredTotal, allMastered,
     '本级已掌握 ' + lvMastered + ' / 本级 ' + list.length + '，累计 ' + allMastered);
 
   const sample = list.find((w) => w.state === 2);
@@ -884,6 +884,103 @@ async function testWordListFilterSort() {
   eq('level=0 视为全部级别', noLevel.data.list.length, all.data.list.length);
 }
 
+/* ============================ 运行 ============================ */
+async function testOptionPool() {
+  console.log('\n【D13】只考 1~2 个词时选项仍凑满 4 个');
+  const lg = await api.login({ role: 1, bindCode: 'A7K2P9QX' });
+  eq('学生登录成功', lg.code, 0);
+
+  const lvWords = (await api.listWords({ level: 3, size: 50 })).data.list;
+  ok('本级有足够词做干扰项', lvWords.length >= 4, lvWords.length + ' 个');
+
+  // 直接验证题目服务：单个词 + 整库干扰项 → 两种选择题都是 4 个选项
+  const questionSvc = require('../services/question');
+  const pool = lvWords.map((w) => Object.assign({}, w));
+  const one = [pool[0]];
+  const built = questionSvc.buildForWords(one, pool);
+  const choices = built.filter((q) => q.type === 1 || q.type === 4);
+  ok('单词池只有 1 个词也能出两种选择题', choices.length === 2, built.map((q) => q.type).join(','));
+  ok('每道选择题都是 4 个选项', choices.every((q) => q.options.length === 4),
+    choices.map((q) => q.options.length).join(','));
+  ok('4 个选项的文字互不重复',
+    choices.every((q) => new Set(q.options.map((o) => o.text)).size === 4));
+  ok('正确选项仍在其中且只有一个',
+    choices.every((q) => q.options.filter((o) => o.correct).length === 1
+      && q.options.some((o) => o.id === q.answer)));
+
+  // 走真实接口：只重练 1 个错词，返回的题目也必须 4 选项
+  const retry = await api.retryWrong({ wordIds: [lvWords[0].id] });
+  eq('单个错词重练能开出来', retry.code, 0);
+  const retryChoices = retry.data.questions.filter((q) => q.type === 1 || q.type === 4);
+  ok('接口返回的选择题也是 4 个选项', retryChoices.length === 2
+    && retryChoices.every((q) => q.options.length === 4),
+    retryChoices.map((q) => q.options.length).join(','));
+  store.get().sessions.forEach((x) => { if (x.id === retry.data.sessionId) x.status = 2; });
+}
+
+async function testMasteredHigherLevel() {
+  console.log('\n【D14】未完成测试里掌握的高等级词也进已掌握列表');
+  const cap = store.get().user.level;
+  const target = store.get().words.filter((w) => w.status === 1 && w.level === cap + 1
+    && (store.get().wordStates[w.id] || {}).state !== 3)[0];
+  if (!target) {
+    ok('存在高一级的可掌握词（数据不足时跳过）', true, '跳过：本级 ' + cap + ' 没有 ' + (cap + 1) + ' 级词');
+    return;
+  }
+
+  const before = await api.listMasteredWords();
+  const had = before.data.list.some((x) => x.id === target.id);
+  eq('掌握前不在已掌握列表', had, false);
+
+  const m = await api.masterWord({ wordId: target.id });
+  eq('掌握高一级的词', m.code, 0);
+  const after = await api.listMasteredWords();
+  ok('已掌握列表包含它（不再被当前级别截断）',
+    after.data.list.some((x) => x.id === target.id), 'L' + target.level + ' ' + target.word);
+  ok('列表按级别升序', after.data.list.every((x, i) => i === 0 || after.data.list[i - 1].level <= x.level));
+
+  const lw = await api.listWords({ level: cap, size: 50 });
+  ok('学词页「已掌握」计数也包含它', lw.data.masteredTotal >= after.data.total,
+    lw.data.masteredTotal + ' vs ' + after.data.total);
+
+  const un = await api.unmasterWord({ id: target.id });
+  eq('可以撤销', un.code, 0);
+  const final = await api.listMasteredWords();
+  ok('撤销后从列表移除', !final.data.list.some((x) => x.id === target.id));
+}
+
+async function testConcurrentMaster() {
+  console.log('\n【D15】并发掌握不同单词');
+  store.get().answers = store.get().answers.filter((a) => a.source !== 'quiz');
+  const start = await api.quizStart({ level: 3, count: 3 });
+  eq('组卷成功', start.code, 0);
+
+  const wordIds = [];
+  start.data.questions.forEach((q) => {
+    if (q.wordId && wordIds.indexOf(q.wordId) < 0) wordIds.push(q.wordId);
+  });
+  ok('至少拿到两个词', wordIds.length >= 2, wordIds.length + ' 个');
+
+  const [r1, r2] = await Promise.all([
+    api.masterWord({ wordId: wordIds[0], sessionId: start.data.sessionId }),
+    api.masterWord({ wordId: wordIds[1], sessionId: start.data.sessionId })
+  ]);
+  eq('第一个词掌握成功', r1.code, 0);
+  eq('第二个词掌握成功（不同词不互相阻塞）', r2.code, 0);
+
+  const session = store.get().sessions.filter((x) => x.id === start.data.sessionId)[0];
+  ok('两个词的未答题都已从会话移除',
+    session.questions.every((q) => q.wordId !== wordIds[0] && q.wordId !== wordIds[1]),
+    session.questions.map((q) => q.wordId).join(','));
+
+  const again = await api.masterWord({ wordId: wordIds[0], sessionId: start.data.sessionId });
+  eq('同一个词重复提交被拦下', again.code, 1001);
+
+  session.status = 2;
+  await api.unmasterWord({ id: wordIds[0] });
+  await api.unmasterWord({ id: wordIds[1] });
+}
+
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
@@ -903,6 +1000,9 @@ async function testWordListFilterSort() {
   await testFallback();
   await testCalendar();
   await testWordListFilterSort();
+  await testOptionPool();
+  await testMasteredHigherLevel();
+  await testConcurrentMaster();
 
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

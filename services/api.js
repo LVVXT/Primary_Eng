@@ -876,7 +876,6 @@ function listWords(payload) {
     }
 
     const slice = all.slice((p - 1) * s, p * s);
-    const cap = studentLevel(state);
     return {
       list: slice.map((w) => wordView(state, w, now)),
       total: all.length,
@@ -888,19 +887,25 @@ function listWords(payload) {
       filterCounts,
       baseTotal: filterCounts.all,
       appliedFilters: { state: stateFilter || '', freq: freq || '' },
-      masteredTotal: published(state).filter((w) => w.level <= cap && stateOf(state, w.id, now).state === 3).length
+      // 与「已掌握」列表同口径：不再按当前级别截断，掌握过的都算
+      masteredTotal: published(state).filter((w) => stateOf(state, w.id, now).state === 3).length
     };
   });
 }
 
-/** 已掌握单词列表（P03 悬浮按钮） */
+/**
+ * 已掌握单词列表（P03 悬浮按钮）
+ *
+ * v1.9.26：不再按「学生当前级别」截断。分级测试允许考到「当前级别 + 1」，
+ * 未完成测试里一键掌握的高等级词如果被 cap 过滤掉，就会出现「掌握了但列表里没有」，
+ * 学生也无法在那里撤销。现在只要 state=3 就展示，level 参数仍可按级别筛选。
+ */
 function listMasteredWords(payload) {
   const lv = (payload && payload.level) || 0;
   return request((state) => {
     const now = Date.now();
-    const cap = studentLevel(state);
     const list = published(state)
-      .filter((w) => w.level <= cap && (!lv || w.level === Number(lv)))
+      .filter((w) => (!lv || w.level === Number(lv)))
       .filter((w) => stateOf(state, w.id, now).state === 3)
       .map((w) => {
         const view = wordView(state, w, now);
@@ -1192,7 +1197,9 @@ function quizStart(payload) {
     }
 
     // 题量按实际取到的词数算：尾部那一组可能不足 count 个（全级只剩 2 个新词就是 6 道题）
-    const questions = question.buildSet(picked, picked.length);
+    // 干扰项必须来自「本级全量」而不是本轮 picked：只考 1 个词时也要凑满 4 个选项（v1.9.26）
+    const distractorPool = sameAll.length >= 4 ? sameAll : all;
+    const questions = question.buildSet(picked, picked.length, distractorPool);
     if (!questions.length) throw bizError(1002, '题库不足，请联系老师');
     const session = startSession(state, 'quiz', level, questions, { level });
     store.save();
@@ -1472,7 +1479,8 @@ function retryWrong(payload) {
     }
     const words = ids.map((id) => findWord(state, id)).filter(Boolean);
     if (!words.length) throw bizError(1002, '暂无未掌握错题');
-    const questions = question.buildForWords(words, 1);
+    // 只重练 1~2 个错词时，选项也要凑满 4 个：干扰项从整库取
+    const questions = question.buildForWords(words, published(state));
     const session = startSession(state, 'retry', state.user.level, questions, { wordIds: ids });
     store.save();
     return { sessionId: session.id, total: questions.length, questions: stripQuestions(questions), wordCount: words.length };
@@ -1554,7 +1562,7 @@ function generatePlan() {
       if (!words.length) throw bizError(1002, '本级词库还在准备中');
     }
 
-    const questions = question.buildForWords(words, 1);
+    const questions = question.buildForWords(words, published(state));
     const plan = {
       id: 'P' + Date.now(),
       userId: state.user.id,

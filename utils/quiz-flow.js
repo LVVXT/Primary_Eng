@@ -139,6 +139,58 @@ function createFlow(questions) {
     return info();
   }
 
+  /**
+   * 摘掉某个单词的全部题（一键掌握后本地立即生效，v1.9.26）
+   *
+   * 为什么要在本地摘：掌握请求是异步的，等服务端回包再重建流程，学生会在这段时间里
+   * 继续看到并作答「已经点过掌握」的题；并发掌握多个词时，旧回包还会把后掌握的词
+   * 又带回来（「已点击却仍重复出现」）。
+   *
+   * 摘完要把位置收敛到下一道还有效的题：当前阶段空了就按原规则进入重练 / 下一阶段 / 结束。
+   * @returns {{removed:number, info:object}}
+   */
+  function removeWord(wordId) {
+    if (!wordId || state.done) return { removed: 0, info: info() };
+    const gone = {};
+    const drop = (arr) => arr.filter((q) => {
+      if (q && q.wordId === wordId) {
+        gone[q.id] = true;
+        return false;
+      }
+      return true;
+    });
+
+    let removed = 0;
+    Object.keys(byStage).forEach((st) => {
+      const before = byStage[st].length;
+      byStage[st] = drop(byStage[st]);
+      removed += before - byStage[st].length;
+    });
+    const beforeQueue = state.queue.length;
+    state.queue = drop(state.queue);
+    removed += beforeQueue - state.queue.length;
+
+    // 错题 / 弹卡记录按题号一并清掉，避免重练轮把已掌握的题又拉回来
+    Object.keys(state.wrong).forEach((st) => {
+      state.wrong[st] = state.wrong[st].filter((id) => !gone[id]);
+    });
+    Object.keys(state.cards).forEach((id) => {
+      if (gone[id]) delete state.cards[id];
+    });
+
+    // 当前队列空了：按「重练 → 下一阶段 → 结束」收敛
+    while (!state.done && !state.queue.length) {
+      const r = advance();
+      if (r.type === 'done') break;
+      if (state.queue.length) break;
+    }
+    if (state.pos > state.queue.length) state.pos = state.queue.length;
+    if (!state.queue.length) {
+      state.done = true;
+    }
+    return { removed, info: info() };
+  }
+
   return {
     state,
     current,
@@ -146,7 +198,8 @@ function createFlow(questions) {
     markWrong,
     takeCard,
     advance,
-    restore
+    restore,
+    removeWord
   };
 }
 

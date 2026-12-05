@@ -596,12 +596,15 @@ function loadPage(rel, apiStub) {
   ok('只对有单词的题显示（听音题没有 wordId）', quizWxml.indexOf('wx:if="{{q.wordId}}" class="quiz-tools"') > 0);
   ok('按钮有「一键掌握」文案与图标',
     quizWxml.indexOf('一键掌握') > 0 && quizWxml.indexOf('name="check"') > 0);
-  ok('进行中防连点', quizJs.indexOf('this.data.mastering') > 0
-    && quizWxml.indexOf('quiz-master__btn {{mastering') > 0);
-  ok('请求异常时复位按钮状态（否则之后点击全被挡掉）',
-    quizJs.indexOf('}).catch(() => {') > 0 && quizJs.indexOf('标记失败，请检查网络后重试') > 0);
-  ok('回调里不再用 mastering 提前 return（会吞掉结果）',
-    quizJs.indexOf('if (!this.data.mastering) return;') < 0);
+  ok('按「词」防连点（不同词可以并发）',
+    quizJs.indexOf('this._masteringIds[q.wordId]') > 0
+      && quizJs.indexOf('this._masteringIds[wordId] = true') > 0
+      && quizWxml.indexOf('quiz-master__btn {{mastering') > 0);
+  ok('请求异常时回滚本地掌握并给出提示',
+    quizJs.indexOf('_revertMaster') > 0 && quizJs.indexOf('标记失败，请检查网络后重试') > 0);
+  ok('不再用全局 mastering 提前 return（会吞掉第二个词）',
+    quizJs.indexOf('if (!this.data.mastering) return;') < 0
+      && quizJs.indexOf('confirmMaster() {\n    if (this.data.mastering) return;') < 0);
   ok('二次确认说明「跳过未答题」', quizWxml.indexOf('还没作答的题目会直接跳过') > 0);
   ok('二次确认说明「后续测试不再出现」', quizWxml.indexOf('之后的分级测试不再出现') > 0);
   ok('二次确认说明「可撤销」', quizWxml.indexOf('撤销后会重新参与测试') > 0);
@@ -612,10 +615,14 @@ function loadPage(rel, apiStub) {
   ok('整行都接管点击（点提示文字也能触发）',
     quizWxml.indexOf('class="quiz-tools" catchtap="onMaster"') > 0);
   ok('确认后走 masterWord 并传 sessionId',
-    quizJs.indexOf('api.masterWord({ wordId, sessionId })') > 0
-    && quizJs.indexOf('const sessionId = this.sessionId;') > 0);
-  ok('用服务端返回的剩余题目重建流程',
-    quizJs.indexOf('flowUtil.createFlow(s.questions)') > 0 && quizJs.indexOf('this.flow.restore(s.summary)') > 0);
+    quizJs.indexOf('api.masterWord({ wordId: job.wordId, sessionId: job.sessionId })') > 0);
+  ok('本地先摘题再发请求（点下去立即有反馈）',
+    quizJs.indexOf('this.flow.removeWord(wordId)') > 0
+      && quizJs.indexOf('removeWord') < quizJs.indexOf('_pumpMasterQueue()'));
+  ok('并发上限 + 排队', quizJs.indexOf('const MAX = 3;') > 0 && quizJs.indexOf('_pumpMasterQueue()') > 0);
+  ok('失败后与服务端对题，已掌握的词过滤掉',
+    quizJs.indexOf('flowUtil.createFlow(rest)') > 0
+      && quizJs.indexOf('!mastered[q.wordId]') > 0);
   ok('按钮是次要动作样式（白底描边胶囊）',
     quizWxss.indexOf('.quiz-master__btn {') > 0
     && quizWxss.indexOf('border: 1rpx solid') > 0
@@ -632,7 +639,10 @@ function loadPage(rel, apiStub) {
     id: apiPath,
     filename: apiPath,
     loaded: true,
-    exports: { masterWord: () => Promise.reject(new Error('boom')) }
+    exports: {
+      masterWord: () => Promise.reject(new Error('boom')),
+      quizResume: () => Promise.resolve({ code: 0, data: { session: null } })
+    }
   };
   let cfg3 = null;
   const savedPage = global.Page;
@@ -647,8 +657,12 @@ function loadPage(rel, apiStub) {
     Object.keys(o).forEach((k) => { if (k.indexOf('.') < 0) pg3.data[k] = o[k]; });
     if (cb) cb();
   };
-  pg3.data.q = { id: 'Q1', wordId: 'W001', word: 'apple' };
-  pg3.sessionId = 'S1';
+  const pg3Qs = [
+    { id: 'Q1', wordId: 'W001', word: 'apple', type: 1, stage: 1, options: [] },
+    { id: 'Q2', wordId: 'W002', word: 'pear', type: 1, stage: 1, options: [] }
+  ];
+  pg3.setup('S1', pg3Qs, null, '');
+  pg3.data.q = pg3Qs[0];
   const toasts3 = [];
   const savedToast = global.wx.showToast;
   global.wx.showToast = (o) => toasts3.push(o && o.title);
@@ -663,6 +677,7 @@ function loadPage(rel, apiStub) {
   pg3.onMaster();
   pg3.confirmMaster();
   eq('确认后先关层', pg3.data.masterSheet, false);
+  eq('掌握后本地立刻换到下一个词（不等网络）', pg3.data.q.id, 'Q2');
   await new Promise((r) => setTimeout(r, 40));
   eq('请求失败后按钮复位', pg3.data.mastering, false);
   ok('请求失败给出提示', toasts3.length > 0, toasts3.join('/'));
@@ -1159,6 +1174,78 @@ function loadPage(rel, apiStub) {
   ok('不再自动弹键盘（否则挡住筛选条）', wfWxml.indexOf('focus="{{searchVisible}}"') < 0);
   ok('筛选态在搜索按钮上有角标', wfWxss.indexOf('.search-trigger.has-filter::after') > 0
     && wfWxml.indexOf('has-filter') > 0);
+
+  /* -------------------- P 一键掌握：并发与即时反馈（v1.9.26） -------------------- */
+  console.log('\n【P】一键掌握：并发、即时反馈与不复活');
+
+  const pApi = require(path.join(ROOT, 'services', 'api.js'));
+  const pCalls = [];
+  const pPending = [];
+  pApi.masterWord = (p) => {
+    pCalls.push(p.wordId);
+    let resolve;
+    let reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    pPending.push({ wordId: p.wordId, resolve, reject });
+    return promise;
+  };
+  const pQs = [];
+  ['WA', 'WB', 'WC', 'WD'].forEach((wid, wi) => {
+    [1, 2, 3].forEach((st) => pQs.push({
+      id: wid + st, wordId: wid, word: 'w' + wi, type: 2, stage: st,
+      stem: '', cn: '', hint: '', options: []
+    }));
+  });
+  pApi.quizResume = () => Promise.resolve({
+    code: 0,
+    data: { session: { sessionId: 'SP', questions: pQs, summary: {} } }
+  });
+  pApi.quizFinish = () => Promise.resolve({ code: 0, data: {} });
+
+  const pq = loadPage('pages/quiz/quiz.js', {});
+  pq.setup('SP', pQs, null, '');
+  eq('起始题是第一个词', pq.data.q.wordId, 'WA');
+
+  const pToasts = [];
+  const savedPToast = global.wx.showToast;
+  global.wx.showToast = (o) => pToasts.push(o && o.title);
+
+  pq.onMaster();
+  eq('确认层锁定当前词', pq.data.masterWordId, 'WA');
+  pq.confirmMaster();
+  eq('确认后立刻换到下一个词（不等网络）', pq.data.q.wordId, 'WB');
+  eq('请求已发出', pCalls.length, 1);
+  eq('新题的按钮不处于处理中（可继续点）', pq.data.mastering, false);
+
+  pq.confirmMaster();
+  eq('同一个词重复确认不会再发一次请求', pCalls.length, 1);
+
+  pq.onMaster();
+  pq.confirmMaster();
+  eq('连续掌握第二个词也立即生效', pq.data.q.wordId, 'WC');
+  eq('两个词的请求同时在飞', pCalls.length, 2);
+
+  pPending[0].resolve({ code: 0, data: { word: 'w0', removed: 3 } });
+  pPending[1].resolve({ code: 0, data: { word: 'w1', removed: 3 } });
+  await flush();
+  eq('回包不会把已掌握的词拉回来', pq.data.q.wordId, 'WC');
+
+  pq.resyncSession();
+  await flush();
+  const pQueue = JSON.stringify((pq.flow.state && pq.flow.state.queue) || []);
+  ok('与服务端同步时会过滤已掌握的词', pQueue.indexOf('WA') < 0 && pQueue.indexOf('WB') < 0, pQueue);
+
+  pq.onMaster();
+  pq.confirmMaster();
+  eq('第三个词也立即生效', pq.data.q.wordId, 'WD');
+  pPending[2].reject(new Error('boom'));
+  await flush();
+  await new Promise((r) => setTimeout(r, 20));
+  eq('掌握失败后该词回到题目里', pq.data.q.wordId, 'WC');
+  ok('失败有明确提示', pToasts.length > 0, pToasts.join('/'));
+  eq('失败后按钮复位', pq.data.mastering, false);
+
+  global.wx.showToast = savedPToast;
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
