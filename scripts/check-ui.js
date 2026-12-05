@@ -1321,6 +1321,39 @@ function loadPage(rel, apiStub) {
   await flush();
   ok('有题的结算照旧去结果页', redirectUrls.indexOf('/pages/result/result') >= 0, redirectUrls.join(','));
 
+  /* -------------------- R 结果页：正确率与已掌握口径（v1.9.28） -------------------- */
+  console.log('\n【R】结果页：未作答与已掌握词的展示');
+
+  const rp = loadPage('pages/result/result.js', {});
+  global.wx.getStorageSync = () => ({
+    total: 3, answeredCount: 0, correctCount: 0, wrongCount: 0,
+    rate: 0, incomplete: true, durationSec: 60
+  });
+  rp.onLoad();
+  eq('作答 0 时不再把总数当作答数（不再显示 3 / 3）', rp.data.answered, 0);
+  eq('标记为「本轮没有作答」', rp.data.noAnswer, true);
+  eq('正确率 0%', rp.data.rate, 0);
+  eq('未作答时不显示已掌握说明', rp.data.masteredSkipped, 0);
+
+  const rp2 = loadPage('pages/result/result.js', {});
+  global.wx.getStorageSync = () => ({
+    total: 6, answeredCount: 6, correctCount: 6, wrongCount: 0,
+    rate: 1, incomplete: false, masteredSkipped: 3, durationSec: 120
+  });
+  rp2.onLoad();
+  eq('部分掌握：作答数照实显示', rp2.data.answered, 6);
+  eq('部分掌握：显示被排除的题数', rp2.data.masteredSkipped, 3);
+  eq('部分掌握：正确率 100%', rp2.data.rate, 100);
+  eq('部分掌握：不是未作答', rp2.data.noAnswer, false);
+
+  const rw = fs.readFileSync(path.join(ROOT, 'pages', 'result', 'result.wxml'), 'utf8');
+  const rj = fs.readFileSync(path.join(ROOT, 'pages', 'result', 'result.js'), 'utf8');
+  ok('结果页说明「已掌握的词不计入正确率」', rw.indexOf('因单词已掌握，未计入正确率') > 0);
+  ok('未作答与未答完的提示分开', rw.indexOf('本轮没有作答任何题目') > 0 && rw.indexOf('未作答的题不计入错题') > 0);
+  ok('空态区分「没作答」和「全对」', rw.indexOf("noAnswer ? '本轮没有作答' : '全对！继续保持'") > 0);
+  ok('作答数取真实值（不再 || total）', rj.indexOf('const answered = result.answeredCount || 0;') > 0
+    && rj.indexOf('answered: result.answeredCount || result.total') < 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

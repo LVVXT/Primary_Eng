@@ -770,6 +770,20 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 自检：`check.js`【D16】、`check-ui.js`【Q】。
 
 ---
+
+### 5.31 正确率与「已掌握」单词（v1.9.28）
+
+正确率有两个容易混淆的"掌握"来源，必须分开处理：
+
+1. **本轮用「一键掌握」直接标掉的词** —— 用户明确表示"这个词我会了"，它的题不该再参与本轮评价，**整题排除**（分母、分子都不算）。`masterWord` 在会话上记 `masteredWordIds`，结算时按这个集合排除。
+2. **靠复习节奏在答题中自然掌握的词** —— 这是本轮测试**测出来的结果**（答对 3 次复习），排除它会把正确率算低。只按 `masteredAt <= session.startTime` 排除"测试开始前就已掌握"的旧数据，测试过程中变掌握的照算。
+3. **分子分母同源**：分子不再读 `session.firstCorrectCount` 计数器，改为在有效题里数 `attempts[qid].firstTry === true`；分母是 `effective.length`。计数器在多实例/补答/并发下会漂，而 attempts 是逐题事实。
+4. **0 题不给百分比**：`total = 0` 时 `rate = 0`，客户端不进结果页（提示"本轮已全部掌握"）。0 题不是"全错"，也不该升级。
+5. **展示要自洽**：`answered` 必须取真实 `answeredCount`（`|| total` 会把 0 显示成"3 / 3"）；没作答时错题区不能写"全对"，要写"本轮没有作答"；有排除题时明确写"有 N 道题因单词已掌握，未计入正确率"。
+
+自检：`check.js`【D17】、`check-ui.js`【R】。`masteredWordIds` 存 `QUIZ_SESSION.Extra.MasteredWordIds`，跨请求不丢。
+
+---
 ## 6. 数据与代码约定
 
 > **规则配置必须有默认值兜底（v1.9.5）**：`CONFIG.Rules` 在历史环境里可能是空对象（早期版本 CONFIG 行缺失时被写成了 `{}`）。

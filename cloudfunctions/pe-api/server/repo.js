@@ -247,7 +247,10 @@ function sessionFromRow(s) {
     finishTime: s.FinishTime,
     planId: s.PlanID || '',
     rate: s.Extra ? s.Extra.Rate : null,
-    newLevel: s.Extra ? s.Extra.NewLevel : null
+    newLevel: s.Extra ? s.Extra.NewLevel : null,
+    // 本轮「一键掌握」直接标掉的词（v1.9.28）：结算时整题排除，必须跨请求保留
+    masteredWordIds: (s.Extra && Array.isArray(s.Extra.MasteredWordIds) ? s.Extra.MasteredWordIds : [])
+      .reduce((m, id) => { m[id] = true; return m; }, {})
   };
 }
 
@@ -268,7 +271,11 @@ function sessionRows(state) {
     CorrectCount: S.num(s.correctCount, 0),
     FirstCorrectCount: S.num(s.firstCorrectCount, 0),
     PlanID: s.planId || '',
-    Extra: { Rate: s.rate === undefined ? null : s.rate, NewLevel: s.newLevel === undefined ? null : s.newLevel }
+    Extra: {
+      Rate: s.rate === undefined ? null : s.rate,
+      NewLevel: s.newLevel === undefined ? null : s.newLevel,
+      MasteredWordIds: Object.keys(s.masteredWordIds || {})
+    }
   }));
 }
 

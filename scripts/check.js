@@ -392,9 +392,9 @@ async function testFinishStats() {
   // 组卷会按作答历史轮转，先清掉分级测试历史，保证两次组卷都能取满 10 个新词
   store.get().answers = store.get().answers.filter((a) => a.source !== 'quiz');
 
-  const words = (await api.listWords({ level: 3, size: 50 })).data.list;
+  // 用全量词表做判题映射：组卷可能在「本级词不够」时补足别的级别
   const map = {};
-  words.forEach((w) => { map[w.id] = w; });
+  store.get().words.forEach((w) => { map[w.id] = w; });
 
   // ① 只答 2 题就结算：未作答的题不能算错
   let start = await api.quizStart({ level: 3, count: 10 });
@@ -525,9 +525,9 @@ async function testQuizRotation() {
 async function testWrongWordKey() {
   console.log('\n【D5】错题本按 (用户, 词) 合并');
   const st = store.get();
-  const words = (await api.listWords({ level: 3, size: 50 })).data.list;
+  // 用全量词表做判题映射：组卷可能在「本级词不够」时补足别的级别
   const map = {};
-  words.forEach((w) => { map[w.id] = w; });
+  store.get().words.forEach((w) => { map[w.id] = w; });
 
   st.answers = st.answers.filter((a) => a.source !== 'quiz');
   const start = await api.quizStart({ level: 3, count: 5 });
@@ -1022,6 +1022,94 @@ async function testMasterAll() {
   store.get().sessions.forEach((x) => { if (x.id === again.data.sessionId) x.status = 2; });
 }
 
+/* ============================ 运行 ============================ */
+async function testRateWithMastered() {
+  console.log('\n【D17】正确率与「已掌握」单词的口径');
+  store.get().answers = store.get().answers.filter((a) => a.source !== 'quiz');
+
+  // 用全量词表做判题映射：组卷可能在「本级词不够」时补足别的级别
+  const map = {};
+  store.get().words.forEach((w) => { map[w.id] = w; });
+
+  async function answerAll(sessionId, qs) {
+    for (let i = 0; i < qs.length; i += 1) {
+      await api.submitAnswer({ sessionId, questionId: qs[i].id, answer: answerOf(qs[i], map) });
+    }
+  }
+
+  /* —— 场景 1：全部未掌握，9 题全对 —— */
+  let st = await api.quizStart({ level: 3, count: 3 });
+  eq('组卷成功（3 个词 / 9 题）', st.data.questions.length, 9);
+  await answerAll(st.data.sessionId, st.data.questions);
+  let fin = await api.quizFinish({ sessionId: st.data.sessionId });
+  eq('全部未掌握：总题数 9', fin.data.total, 9);
+  eq('全部未掌握：一次答对 9', fin.data.correctCount, 9);
+  eq('全部未掌握：正确率 100%', Math.round(fin.data.rate * 100), 100);
+  eq('全部未掌握：没有排除的题', fin.data.masteredSkipped, 0);
+
+  /* —— 场景 2a：先掌握一个没作答的词，其余答对 —— */
+  st = await api.quizStart({ level: 3, count: 3 });
+  const q2 = st.data.questions;
+  const wordA = q2[0].wordId;
+  const m2 = await api.masterWord({ wordId: wordA, sessionId: st.data.sessionId });
+  eq('掌握一个未作答的词', m2.code, 0);
+  const rest2 = q2.filter((q) => q.wordId !== wordA);
+  await answerAll(st.data.sessionId, rest2);
+  fin = await api.quizFinish({ sessionId: st.data.sessionId });
+  eq('部分掌握：分母只剩未掌握的 6 题', fin.data.total, 6);
+  eq('部分掌握：6 题全对', fin.data.correctCount, 6);
+  eq('部分掌握：正确率仍 100%', Math.round(fin.data.rate * 100), 100);
+  eq('部分掌握：已作答数 6', fin.data.answeredCount, 6);
+  eq('部分掌握：被摘掉的题不算「排除」', fin.data.masteredSkipped, 0);
+
+  /* —— 场景 2b：先答对再掌握该词，已答题也要从正确率里排除 —— */
+  st = await api.quizStart({ level: 3, count: 3 });
+  const q3 = st.data.questions;
+  const wordB = q3[0].wordId;
+  const bQs = q3.filter((q) => q.wordId === wordB);
+  await answerAll(st.data.sessionId, bQs);
+  await api.masterWord({ wordId: wordB, sessionId: st.data.sessionId });
+  await answerAll(st.data.sessionId, q3.filter((q) => q.wordId !== wordB));
+  fin = await api.quizFinish({ sessionId: st.data.sessionId });
+  // 直接掌握的词要能跨请求保留（云端按 QUIZ_SESSION.Extra 存）
+  const repo = require('../cloudfunctions/pe-api/server/repo');
+  const sRow = repo.toRows(store.get()).QUIZ_SESSION.filter((r) => r.SessionID === st.data.sessionId)[0];
+  ok('会话行保留「直接掌握」的词', !!sRow && sRow.Extra.MasteredWordIds.indexOf(wordB) >= 0,
+    sRow ? JSON.stringify(sRow.Extra.MasteredWordIds) : '无行');
+  const sBack = repo.sessionFromRow(sRow);
+  eq('读回后仍是同一批词', !!sBack.masteredWordIds[wordB], true);
+
+  eq('先答后掌握：已答题被排除，分母 6', fin.data.total, 6);
+  eq('先答后掌握：排除 3 道', fin.data.masteredSkipped, 3);
+  eq('先答后掌握：剩余 6 题全对', fin.data.correctCount, 6);
+  eq('先答后掌握：正确率 100%', Math.round(fin.data.rate * 100), 100);
+
+  /* —— 场景 3：全部掌握 —— */
+  st = await api.quizStart({ level: 3, count: 3 });
+  const ids3 = [];
+  st.data.questions.forEach((q) => { if (ids3.indexOf(q.wordId) < 0) ids3.push(q.wordId); });
+  for (let i = 0; i < ids3.length; i += 1) await api.masterWord({ wordId: ids3[i], sessionId: st.data.sessionId });
+  fin = await api.quizFinish({ sessionId: st.data.sessionId });
+  eq('全部掌握：总题数 0', fin.data.total, 0);
+  eq('全部掌握：正确率 0（分母为 0）', fin.data.rate, 0);
+  eq('全部掌握：不会升级', fin.data.upgraded, false);
+  eq('全部掌握：没有作答', fin.data.answeredCount, 0);
+
+  /* —— 场景 4：测试开始前就掌握的词混进会话（旧数据 / 缓存不一致） —— */
+  st = await api.quizStart({ level: 3, count: 3 });
+  const q4 = st.data.questions;
+  const staleWord = q4[0].wordId;
+  const session4 = store.get().sessions.filter((x) => x.id === st.data.sessionId)[0];
+  const st4 = store.get().wordStates[staleWord];
+  st4.state = 3;
+  st4.masteredAt = (session4.startTime || Date.now()) - 60000; // 测试开始前就已掌握
+  await answerAll(st.data.sessionId, q4.filter((q) => q.wordId !== staleWord));
+  fin = await api.quizFinish({ sessionId: st.data.sessionId });
+  eq('旧数据：已掌握词的 3 道题被排除', fin.data.masteredSkipped, 3);
+  eq('旧数据：分母只剩 6 题', fin.data.total, 6);
+  eq('旧数据：正确率 100%', Math.round(fin.data.rate * 100), 100);
+}
+
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
@@ -1045,6 +1133,7 @@ async function testMasterAll() {
   await testMasteredHigherLevel();
   await testConcurrentMaster();
   await testMasterAll();
+  await testRateWithMastered();
 
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

@@ -972,6 +972,10 @@ function masterWord(payload) {
           keep.push(q);
         });
         s.questions = keep;
+        // 记下「本轮直接掌握」的词：结算时这些词的题整题排除（哪怕它已经作答过），
+        // 与「靠复习节奏在答题中自然掌握」区分开 —— 后者仍要计入正确率。
+        if (!s.masteredWordIds) s.masteredWordIds = {};
+        s.masteredWordIds[w.id] = true;
         session = s;
       }
     }
@@ -1368,19 +1372,41 @@ function finishSession(payload) {
     const session = state.sessions.find((s) => s.id === sessionId);
     if (!session) throw bizError(1002, '会话已失效');
     if (session.status !== 1) throw bizError(1002, '本次练习已结束，请勿重复提交');
-    const total = session.questions.length;
-    // 正确率口径：一次作答即正确的题数 / 总题数（补答、重练不计入）
-    const correctCount = session.firstCorrectCount || 0;
-    const rate = total ? correctCount / total : 0;
-    const wrongList = sessionWords(state, session);
+    /**
+     * 正确率口径（v1.9.28 重定）
+     *
+     * 分母 = 本轮仍然有效的题：**单词已掌握（state=3）的题整题排除**，不计入分母也不计入分子。
+     *   · 测试中途「一键掌握」的词，未作答的题在 masterWord 里已被摘掉；
+     *   · 已作答后才被掌握的词，题还留在会话里，如果照算就会让「已经掌握的词」继续拉低/抬高正确率；
+     *   · 旧会话 / 多实例缓存不一致时，新测试也可能带上已掌握的词 —— 结算时统一按当前状态再筛一次。
+     * 分子 = 这些有效题里「第一次作答就正确」的题数（补答、重练不计入）。
+     */
+    const now = Date.now();
+    const directMastered = session.masteredWordIds || {};
+    /**
+     * 这一题要不要从正确率里排除：
+     *   1. 本轮用「一键掌握」直接标掉的词（masterWord 记在 session.masteredWordIds）；
+     *   2. 测试开始前就已经掌握的词（旧会话 / 缓存不一致时可能混进新测试）。
+     * 注意：靠答题完成复习节奏、在测试过程中自然变成已掌握的词**不排除** ——
+     * 那正是这次测试测出来的结果，排掉会把正确率算低。
+     */
+    const isExcludedQ = (q) => {
+      if (!q || !q.wordId) return false;
+      if (directMastered[q.wordId]) return true;
+      const st = state.wordStates[q.wordId];
+      return !!(st && st.state === 3 && st.masteredAt && st.masteredAt <= (session.startTime || 0));
+    };
+    const effective = session.questions.filter((q) => !isExcludedQ(q));
+    const masteredSkipped = session.questions.length - effective.length;
+    const total = effective.length;
 
-    // 错题数只能数「真的答错过」的题。
-    // 旧算法用 total - correctCount，把「根本没作答」的题也算成错题 ——
-    // 会话若被跳过题（自动跳题与点「继续」双触发）就会出现「13 题答错但错题本 0 个词」。
     const attempts = session.attempts || {};
-    const attemptedIds = Object.keys(attempts);
-    const answeredCount = attemptedIds.length;
-    const wrongQuestions = attemptedIds.filter((qid) => attempts[qid] && attempts[qid].firstTry === false).length;
+    const ids = effective.map((q) => q.id);
+    const answeredCount = ids.filter((id) => attempts[id]).length;
+    const correctCount = ids.filter((id) => attempts[id] && attempts[id].firstTry === true).length;
+    const wrongQuestions = ids.filter((id) => attempts[id] && attempts[id].firstTry === false).length;
+    const rate = total ? correctCount / total : 0;
+    const wrongList = sessionWords(state, Object.assign({}, session, { questions: effective }));
     session.status = 2;
     session.finishTime = Date.now();
 
@@ -1418,6 +1444,8 @@ function finishSession(payload) {
       correctCount,
       wrongCount: wrongQuestions,
       answeredCount,
+      // 因单词已掌握而排除的题数：结果页据此说明「这些题不计入正确率」
+      masteredSkipped,
       incomplete: answeredCount < total,
       rate,
       durationSec: Math.max(1, Math.round((Date.now() - session.startTime) / 1000)),

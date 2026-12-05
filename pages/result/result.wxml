@@ -46,8 +46,14 @@
       </view>
 
       <!-- 旧会话可能因跳题只作答了一部分：明确说明，避免「30 题里 13 题错」的误解 -->
-      <view wx:if="{{incomplete}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
+      <view wx:if="{{noAnswer}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
+        本轮没有作答任何题目，正确率按 0% 计
+      </view>
+      <view wx:elif="{{incomplete}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
         本次只作答 {{answered}} / {{total}} 题，未作答的题不计入错题
+      </view>
+      <view wx:if="{{masteredSkipped}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
+        有 {{masteredSkipped}} 道题因单词已掌握，未计入正确率
       </view>
 
       <view class="section-head">
@@ -68,10 +74,11 @@
 
       <view wx:else class="empty-box">
         <view class="empty__icon">
-          <w-icon name="check" size="48" color="#18A96B" />
+          <w-icon wx:if="{{noAnswer}}" name="book" size="48" color="#9FB4CB" />
+          <w-icon wx:else name="check" size="48" color="#18A96B" />
         </view>
-        <view class="empty__title">全对！继续保持</view>
-        <view class="empty__desc">本次没有产生新错题</view>
+        <view class="empty__title">{{noAnswer ? '本轮没有作答' : '全对！继续保持'}}</view>
+        <view class="empty__desc">{{noAnswer ? '没有作答记录，未作答的题不计入错题' : '本次没有产生新错题'}}</view>
       </view>
     </view>
   </scroll-view>

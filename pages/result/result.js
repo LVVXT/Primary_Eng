@@ -32,14 +32,20 @@ Page({
     }
     const rate = result.rate || 0;
     const mins = Math.max(1, Math.round((result.durationSec || 0) / 60));
+    // 作答数必须用真实值：以前写 `answeredCount || total`，0 题时会显示成「3 / 3」，
+    // 看起来像「全答了却 0%」，其实是「一题没答」。
+    const answered = result.answeredCount || 0;
     this.setData({
       ready: true,
       rate: Math.round(rate * 100),
       correctCount: result.correctCount,
       wrongCount: result.wrongCount,
       total: result.total,
-      answered: result.answeredCount || result.total,
+      answered,
       incomplete: !!result.incomplete,
+      // 已掌握的词已从正确率里排除，这里给一句说明（0 时不显示）
+      masteredSkipped: result.masteredSkipped || 0,
+      noAnswer: answered === 0,
       durationText: mins + ' 分',
       oldLevel: result.oldLevel,
       newLevel: result.newLevel,
