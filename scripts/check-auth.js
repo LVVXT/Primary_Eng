@@ -242,6 +242,9 @@ async function main() {
   ok('家长可看报告', auth.canAccess(3, 'getReport') === true);
   ok('教师可看报告', auth.canAccess(2, 'getReport') === true);
   ok('学生不可看报告（v1.9.29 起仅教师/家长）', auth.canAccess(1, 'getReport') === false);
+  ok('学生可用单词预览（v1.9.30）', auth.canAccess(1, 'previewWords') === true);
+  ok('教师也可用单词预览', auth.canAccess(2, 'previewWords') === true);
+  ok('家长不可用单词预览', auth.canAccess(3, 'previewWords') === false);
   ok('家长不可取消掌握', auth.canAccess(3, 'unmasterWord') === false);
   ok('家长可看错题', auth.canAccess(3, 'wrongList') === true);
   ok('未登记的 action 默认放行（需登录）', auth.canAccess(3, 'getProfile') === true);

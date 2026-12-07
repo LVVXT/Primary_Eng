@@ -4,6 +4,8 @@
       <w-icon name="chevron" size="34" color="#10243C" />
     </view>
     <view class="nav__title">{{title}}</view>
+    <!-- 标题右侧的自定义操作位（如学词页的「单词预览」切换按钮） -->
+    <slot name="title-after"></slot>
     <slot name="right"></slot>
   </view>
 </view>

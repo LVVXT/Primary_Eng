@@ -1136,6 +1136,55 @@ async function testRateWithMastered() {
   eq('旧数据：正确率 100%', Math.round(fin.data.rate * 100), 100);
 }
 
+/* ============================ 运行 ============================ */
+async function testPreviewWords() {
+  console.log('\n【D18】单词预览：总览 / 级别筛选 / 字母排序');
+  const lg = await api.login({ role: 1, bindCode: 'A7K2P9QX' });
+  eq('学生可用预览接口', lg.code, 0);
+
+  const publishedTotal = store.get().words.filter((w) => w.status === 1).length;
+  const all = await api.previewWords({});
+  eq('默认返回全部已发布单词', all.data.total, publishedTotal);
+  ok('不含未发布的词',
+    all.data.list.every((w) => (store.get().words.filter((x) => x.id === w.id)[0] || {}).status === 1));
+  eq('级别计数之和 = 总数', all.data.levelCounts.reduce((n, x) => n + x.count, 0), publishedTotal);
+  ok('默认按级别升序排列', all.data.list.every((w, i) => i === 0 || all.data.list[i - 1].level <= w.level));
+  ok('每条带掌握状态与音标', all.data.list.every((w) => !!w.stateText && !!w.stateTag && !!w.us),
+    JSON.stringify(all.data.list[0]));
+  eq('默认没有排序值', all.data.sort, '');
+
+  const lv3 = await api.previewWords({ level: 3 });
+  ok('级别筛选后只剩该级', lv3.data.list.every((w) => w.level === 3), lv3.data.list.length + ' 个');
+  eq('条数等于该级计数', lv3.data.total, all.data.levelCounts.filter((x) => x.level === 3)[0].count);
+  eq('计数仍在级别过滤前统计', lv3.data.levelTotal, publishedTotal);
+
+  const kw = await api.previewWords({ keyword: 'app' });
+  ok('关键词可匹配英文', kw.data.total > 0 && kw.data.total < publishedTotal, kw.data.total + ' 个');
+  ok('英文匹配结果正确',
+    kw.data.list.every((w) => w.word.toLowerCase().indexOf('app') >= 0 || w.cn.indexOf('app') >= 0));
+  const cnKw = await api.previewWords({ keyword: '苹果' });
+  ok('关键词可匹配中文释义', cnKw.data.list.some((w) => w.cn.indexOf('苹果') >= 0), cnKw.data.total + ' 个');
+
+  const asc = await api.previewWords({ level: 3, sort: 'alpha-asc' });
+  ok('正序单调不减',
+    asc.data.list.every((w, i) => i === 0 || asc.data.list[i - 1].word.toLowerCase() <= w.word.toLowerCase()));
+  const desc = await api.previewWords({ level: 3, sort: 'alpha-desc' });
+  eq('倒序等于正序反转', desc.data.list.map((w) => w.id).join(','), asc.data.list.map((w) => w.id).reverse().join(','));
+  eq('回填生效的排序', desc.data.sort, 'alpha-desc');
+
+  const bad = await api.previewWords({ level: 3, sort: 'nope' });
+  eq('非法排序值按默认顺序', bad.data.sort, '');
+  eq('非法排序不影响条数', bad.data.total, asc.data.total);
+
+  const combo = await api.previewWords({ keyword: 'a', level: 3, sort: 'alpha-asc' });
+  ok('关键词 + 级别 + 排序可叠加',
+    combo.data.list.every((w) => w.level === 3
+      && (w.word.toLowerCase().indexOf('a') >= 0 || w.cn.indexOf('a') >= 0))
+      && combo.data.list.every((w, i) => i === 0
+        || combo.data.list[i - 1].word.toLowerCase() <= w.word.toLowerCase()),
+    combo.data.total + ' 个');
+}
+
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
@@ -1160,6 +1209,7 @@ async function testRateWithMastered() {
   await testConcurrentMaster();
   await testMasterAll();
   await testRateWithMastered();
+  await testPreviewWords();
 
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

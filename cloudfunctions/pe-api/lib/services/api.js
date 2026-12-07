@@ -2314,6 +2314,82 @@ function listAllWords(payload) {
   });
 }
 
+/**
+ * 单词预览（学生端「学词」页左上角切换按钮进入，v1.9.30）
+ *
+ * 只读总览：全部**已发布**单词，可按关键词、级别筛选，按字母正 / 倒序排序。
+ * 与教师端 listAllWords 的差别：不带审核状态（学生只看已发布）、每条带掌握状态与音标；
+ * 级别计数同样在级别过滤之前统计 —— 切到 L3 之后仍能看到别的级别还有多少词。
+ */
+function previewWords(payload) {
+  const { keyword, level, sort } = payload || {};
+  const STATE_TAG = { 0: 'mute', 1: 'primary', 2: 'warn', 3: 'success' };
+  return request((state) => {
+    const now = Date.now();
+    let list = published(state).slice();
+    if (keyword) {
+      const k = String(keyword).toLowerCase();
+      list = list.filter((w) => String(w.word).toLowerCase().indexOf(k) >= 0
+        || String(w.cn).indexOf(keyword) >= 0);
+    }
+
+    const levelTotal = list.length;
+    const levelCounts = LEVELS.map((x) => ({
+      level: x.level,
+      count: list.filter((w) => w.level === x.level).length
+    }));
+
+    const lv = Number(level) || 0;
+    if (lv) list = list.filter((w) => w.level === lv);
+
+    const dir = sort === 'alpha-asc' ? 1 : sort === 'alpha-desc' ? -1 : 0;
+    if (dir) {
+      list.sort((a, b) => {
+        const x = String(a.word || '').toLowerCase();
+        const y = String(b.word || '').toLowerCase();
+        if (x === y) return 0;
+        return (x < y ? -1 : 1) * dir;
+      });
+    } else {
+      // 默认顺序：级别升序 + 同级别按字母 —— 总览时先看低级别，词条顺序稳定可预期
+      list.sort((a, b) => {
+        if (a.level !== b.level) return a.level - b.level;
+        const x = String(a.word || '').toLowerCase();
+        const y = String(b.word || '').toLowerCase();
+        if (x === y) return 0;
+        return x < y ? -1 : 1;
+      });
+    }
+
+    return {
+      list: list.map((w) => {
+        const st = stateOf(state, w.id, now);
+        const info = review.label(st, now);
+        return {
+          id: w.id,
+          word: w.word,
+          cn: w.cn,
+          pos: w.pos,
+          posLabel: w.posLabel || '',
+          us: w.us || '',
+          unit: w.unit || '',
+          level: w.level,
+          freq: w.freq,
+          freqLabel: FREQ_LABEL[w.freq] || '',
+          state: st.state,
+          stateText: info.stateText,
+          stateTag: STATE_TAG[st.state] || 'mute'
+        };
+      }),
+      total: list.length,
+      levelTotal,
+      levelCounts,
+      level: lv,
+      sort: dir ? sort : ''
+    };
+  });
+}
+
 function saveWord(payload) {
   return request((state) => {
     const p = payload || {};
@@ -2665,6 +2741,7 @@ const api = {
   classReport,
   exportClass,
   listAllWords,
+  previewWords,
   listBank,
   importBankWords,
   listListenBank,

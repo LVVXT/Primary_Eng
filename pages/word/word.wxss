@@ -1,3 +1,72 @@
+/* ============ 标题旁的「单词预览」切换按钮（v1.9.30） ============
+ * 按钮本身无边框、无底色，只留一个图标；图标按参考图重绘：
+ * 左边一根竖杆、底部一个指向左的实心三角；右边一根竖杆、顶部一个指向右的实心三角。
+ * 全部用 CSS 画（竖杆 = 圆角矩形，三角 = 45° 渐变的半块正方形），不使用任何图片素材。
+ */
+.preview-btn {
+  flex-shrink: 0;
+  width: 68rpx;
+  height: 68rpx;
+  margin-left: 10rpx;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+
+.preview-btn--on {
+  transform: scale(0.9);
+  opacity: 0.65;
+}
+
+.pv-ic {
+  position: relative;
+  width: 50rpx;
+  height: 50rpx;
+}
+
+.pv-arrow {
+  position: absolute;
+  width: 7rpx;
+  height: 46rpx;
+  background: #1F61FE;
+  border-radius: 3.5rpx;
+}
+
+.pv-arrow::after {
+  content: '';
+  position: absolute;
+  width: 18rpx;
+  height: 18rpx;
+}
+
+/* 左箭头：竖杆靠左，三角在底部、尖朝左 */
+.pv-arrow--down {
+  left: 11rpx;
+  top: 2rpx;
+}
+
+.pv-arrow--down::after {
+  left: -11rpx;
+  bottom: 0;
+  background-image: linear-gradient(225deg, #1F61FE 50%, rgba(31, 97, 254, 0) 50%);
+}
+
+/* 右箭头：竖杆靠右，三角在顶部、尖朝右 */
+.pv-arrow--up {
+  left: 32rpx;
+  top: 2rpx;
+}
+
+.pv-arrow--up::after {
+  left: 0;
+  top: 0;
+  background-image: linear-gradient(135deg, #1F61FE 50%, rgba(31, 97, 254, 0) 50%);
+}
+
 .level-bar {
   display: flex;
   align-items: center;

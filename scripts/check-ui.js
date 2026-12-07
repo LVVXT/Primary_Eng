@@ -707,7 +707,7 @@ function loadPage(rel, apiStub) {
     wordPageJs.indexOf('options.ids') > 0 && wordPageJs.indexOf('params.ids') > 0
     && wordPageJs.indexOf('cloudMode') > 0);
   ok('回到前台重取仍带 ids（不会退回整级全量）',
-    /onShow\(\)[\s\S]{0,200}this\.cloudIds/.test(wordPageJs));
+    /onShow\(\)[\s\S]{0,1600}this\.loadWords\(this\.data\.activeLevel, '', this\.cloudIds\)/.test(wordPageJs));
   ok('星云模式隐藏级别切换与已掌握入口',
     wordPageWxml.indexOf('wx:if="{{cloudMode}}"') > 0
     && wordPageWxml.indexOf('wx:if="{{!cloudMode}}" class="mastered-fab"') > 0);
@@ -1392,6 +1392,138 @@ function loadPage(rel, apiStub) {
   ok('无权限时不渲染内容区与底栏',
     repWxml.indexOf('wx:if="{{!forbidden}}" scroll-y') > 0
       && repWxml.indexOf('wx:if="{{!forbidden}}" role=') > 0);
+
+  /* -------------------- S 学词页「单词预览」入口与预览页（v1.9.30） -------------------- */
+  console.log('\n【S】单词预览：标题旁按钮、图标与页面联动');
+
+  const pvWordWxml = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
+  const pvWordWxss = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxss'), 'utf8');
+  const pvNavWxml = fs.readFileSync(path.join(ROOT, 'components', 'nav-bar', 'nav-bar.wxml'), 'utf8');
+  const pvApp = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
+
+  ok('导航栏提供标题右侧插槽', pvNavWxml.indexOf('<slot name="title-after">') > 0);
+  ok('学词页把按钮放进标题右侧',
+    pvWordWxml.indexOf('slot="title-after"') > 0 && pvWordWxml.indexOf('bindtap="goPreview"') > 0);
+  ok('按钮无边框、无底色',
+    pvWordWxss.indexOf('.preview-btn') > 0
+      && pvWordWxss.indexOf('border: 0;') > 0
+      && pvWordWxss.indexOf('background: transparent;') > 0);
+  ok('左箭头尖朝左、右箭头尖朝右（两块 45° 渐变三角）',
+    pvWordWxss.indexOf('linear-gradient(225deg') > 0 && pvWordWxss.indexOf('linear-gradient(135deg') > 0);
+  ok('预览页已注册', pvApp.pages.indexOf('pages/preview/preview') >= 0);
+
+  // —— 预览页：加载、级别筛选、排序、关键词、点词回学词页 ——
+  const pvApi = require(path.join(ROOT, 'services', 'api.js'));
+  const pvCalls = [];
+  const pvAll = [
+    { id: 'P1', word: 'apple', cn: '苹果', pos: 'n.', level: 1, unit: '三上 U1', freqLabel: '高频', us: '/ˈæp.əl/', stateText: '已掌握', stateTag: 'success' },
+    { id: 'P2', word: 'bag', cn: '包', pos: 'n.', level: 1, unit: '三上 U2', freqLabel: '中频', us: '/bæɡ/', stateText: '待复习', stateTag: 'warn' },
+    { id: 'P3', word: 'cake', cn: '蛋糕', pos: 'n.', level: 2, unit: '四上 U1', freqLabel: '低频', us: '/keɪk/', stateText: '未学习', stateTag: 'mute' }
+  ];
+  pvApi.previewWords = (p) => {
+    const q = p || {};
+    pvCalls.push(q);
+    let list = pvAll.slice();
+    if (q.keyword) list = list.filter((w) => w.word.indexOf(q.keyword) >= 0 || w.cn.indexOf(q.keyword) >= 0);
+    if (q.level) list = list.filter((w) => w.level === q.level);
+    if (q.sort === 'alpha-desc') list = list.reverse();
+    return Promise.resolve({
+      code: 0,
+      data: {
+        list,
+        total: list.length,
+        levelTotal: pvAll.length,
+        levelCounts: [{ level: 1, count: 2 }, { level: 2, count: 1 }],
+        sort: q.sort === 'alpha-desc' ? 'alpha-desc' : ''
+      }
+    });
+  };
+
+  const pvPage = loadPage('pages/preview/preview.js', {});
+  const pvBacks = [];
+  const pvRelaunch = [];
+  global.wx.navigateBack = () => pvBacks.push(1);
+  global.wx.reLaunch = (o) => pvRelaunch.push(o.url);
+  pvPage.onLoad();
+  await flush();
+  eq('进入预览页即加载全部词', pvPage.data.total, 3);
+  eq('级别胶囊带计数', pvPage.data.levelOptions.length, 2);
+  eq('默认按级别筛选「全部」', pvPage.data.levelKey, 0);
+
+  pvPage.pickLevel({ currentTarget: { dataset: { level: 1 } } });
+  await flush();
+  eq('点级别立即重新拉列表', pvCalls[pvCalls.length - 1].level, 1);
+  eq('列表只剩该级别', pvPage.data.total, 2);
+  pvPage.pickLevel({ currentTarget: { dataset: { level: 1 } } });
+  await flush();
+  eq('再点同一级别回到全部', pvPage.data.levelKey, 0);
+
+  pvPage.pickSort({ currentTarget: { dataset: { sort: 'alpha-desc' } } });
+  await flush();
+  eq('点排序立即重查', pvCalls[pvCalls.length - 1].sort, 'alpha-desc');
+  eq('列表按倒序展示', pvPage.data.list[0].word, 'cake');
+  pvPage.pickSort({ currentTarget: { dataset: { sort: 'alpha-desc' } } });
+  await flush();
+  eq('再点同一方向恢复默认顺序', pvPage.data.sort, '');
+
+  pvPage.onKeyword({ detail: { value: 'app' } });
+  await new Promise((r) => setTimeout(r, 320));
+  eq('关键词带进请求', pvCalls[pvCalls.length - 1].keyword, 'app');
+  eq('搜索结果只有一条', pvPage.data.total, 1);
+  pvPage.clearKeyword();
+  await flush();
+  eq('清空关键词回到全量', pvPage.data.total, 3);
+
+  // 点词：页面栈里有上一页 → 把选择交给学词页并返回
+  const pvGlobal = { globalData: {} };
+  global.getApp = () => pvGlobal;
+  global.getCurrentPages = () => [{}, {}];
+  pvPage.pickWord({ currentTarget: { dataset: { id: 'P3', level: 2 } } });
+  eq('点词把选择写进 globalData', pvGlobal.globalData.previewPick.id + '/L' + pvGlobal.globalData.previewPick.level, 'P3/L2');
+  eq('随后返回上一页', pvBacks.length, 1);
+
+  // 直接打开预览页（栈里只有自己）→ 用 reLaunch 带查询参数
+  global.getCurrentPages = () => [{}];
+  pvPage.pickWord({ currentTarget: { dataset: { id: 'P3', level: 2 } } });
+  ok('无上一页时直接跳到学词页并定位',
+    pvRelaunch.length === 1 && pvRelaunch[0].indexOf('/pages/word/word?level=2&wordId=P3') >= 0,
+    pvRelaunch.join(','));
+
+  // —— 学词页接住选择：退出星云模式、按该词级别取列表并定位 ——
+  const pvWordApi = require(path.join(ROOT, 'services', 'api.js'));
+  const pvWordCalls = [];
+  pvWordApi.getWordBooks = () => Promise.resolve({ code: 0, data: [] });
+  pvWordApi.touchWord = () => Promise.resolve({ code: 0 });
+  pvWordApi.listWords = (p) => {
+    pvWordCalls.push(p || {});
+    return Promise.resolve({
+      code: 0,
+      data: {
+        list: [{
+          id: 'P3', word: 'cake', cn: '蛋糕', pos: 'n.', us: '/keɪk/', level: 2,
+          state: 0, stateText: '未学习', stateTag: 'mute'
+        }],
+        total: 1,
+        filterCounts: { all: 1, learn: 1, review: 0, mastered: 0, high: 0, mid: 0, low: 0 },
+        baseTotal: 1,
+        scoped: false,
+        masteredTotal: 0
+      }
+    });
+  };
+  const pvWordPage = loadPage('pages/word/word.js', {});
+  pvWordPage.data.cloudMode = true;
+  pvGlobal.globalData.previewPick = { id: 'P3', level: 2 };
+  pvWordPage.onShow();
+  await flush();
+  eq('从预览回来按选中词的级别取列表', pvWordCalls[pvWordCalls.length - 1].level, 2);
+  eq('从星云模式进入预览后不再按星云过滤', pvWordCalls[pvWordCalls.length - 1].ids, undefined);
+  eq('退出星云模式', pvWordPage.data.cloudMode, false);
+  eq('定位到选中的词', pvWordPage.data.index, 0);
+  eq('选择用掉后清空', pvGlobal.globalData.previewPick, null);
+
+  delete global.getApp;
+  delete global.getCurrentPages;
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

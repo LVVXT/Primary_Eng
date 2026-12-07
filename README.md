@@ -839,6 +839,30 @@ node scripts/check-auth.js
 
 自检：`check.js`【D17】+7 项（答对/答错清单互斥、带级别、总数守恒）；`check-ui.js`【R】23 项（结果页无圆环、双清单渲染与空态、学生 tab 无报告、家长 tab 保留、报告页 forbidden 态）；`check-auth.js` 增加「学生不可看报告 / 教师可看」；`check-e2e.js` 学生 `getReport` → 3002、家长仍 0。
 
+### 6.31 学词页「单词预览」入口与预览页（v1.9.30）
+
+**需求**：学生想一眼看全词表（某个词在哪一级、还有哪些词），但学词页一次只显示一屏卡片，只能逐级翻。在「学词」标题旁加一个切换按钮，进入只读的单词总览页，形态与教师端词库一致。
+
+**① 入口与图标**
+
+| 项 | 做法 |
+| --- | --- |
+| 位置 | `components/nav-bar` 新增 `title-after` 具名插槽，学词页把按钮放在标题右侧（与「学词」同一行，不占第二行） |
+| 外观 | 无边框、无底色、无阴影，只有图标；按下时 `scale(0.9)` + 透明度降到 0.65，`hover-stay-time=80` 保证轻点也有反馈 |
+| 图标 | 按参考图重绘：两根 7rpx 圆角竖杆 + 两块 18rpx 的实心三角（左杆底部尖朝左、右杆顶部尖朝右）。三角用 `linear-gradient(225deg/135deg, 主色 50%, 透明 50%)` 切半块正方形得到，**全部 CSS 绘制，没有图片、base64 或截图** |
+| 尺寸 | 按钮 68rpx（热区约 34px）、图标 50rpx，与 36rpx 标题视觉重量相当 |
+
+**② 预览页**（`pages/preview/preview`，新增 P16）
+
+- 结构照搬教师端「我的词库」：搜索框 → 计数行（`N 个词` + 一句操作提示）→ 级别胶囊（全部 / L1~L6，带计数）→ 字母排序（A→Z / Z→A / 恢复默认）→ 词条卡片（级别块 + 单词 + 状态标签 + 释义 + 单元 / 频次 / 音标）。
+- 数据走新增的 `previewWords`：只取**已发布**词，支持 `keyword` / `level` / `sort` 组合；级别计数在级别过滤**之前**统计；默认顺序为「级别升序 + 同级别字母」，排序值非法时回落到默认。
+- 权限：`ROLE_RULES.previewWords = [1, 2]`，学生与教师可用，家长不可（家长只有孩子报告）。
+- 交互衔接：点任意词 → 把 `{ id, level }` 写进 `globalData.previewPick` 并 `navigateBack`，学词页 `onShow` 读到后按该词级别取列表并定位；若预览页是被直接打开（栈里只有自己），退化为 `reLaunch` 带 `?level=&wordId=`。从星云模式进入预览时，回来会清掉 `cloudIds`、退出星云模式，避免「选了词却不在星云列表里」。
+
+**边界**：预览页只读 —— 不改词条、不改掌握状态、不写学习记录；「恢复默认」只在排序生效时出现；筛到 0 条时给「重置筛选」。
+
+自检：`check.js`【D18】19 项（只返回已发布词、级别计数口径、默认级别升序、关键词中英文、正序单调 / 倒序反转、非法排序、三条件叠加）；`check-ui.js`【S】25 项（插槽与按钮接线、无边框、无图片素材、两个渐变三角、页面注册、级别 / 排序 / 关键词联动、点词回传与 reLaunch 兜底、学词页退出星云并定位）；`check-auth.js` 预览权限 3 项。预览：`docs/preview-word-preview.png`。
+
 ## 七、内置题库与单词发音
 
 ### 7.1 内置题库（教师端）
@@ -1071,17 +1095,17 @@ node scripts/check-audio-playable.js     # 用无头 Edge 真实解码，确认 
 
 ```bash
 node scripts/verify.js      # 结构与语法：页面四件套、usingComponents、组件声明、WXML 标签/插值/引号、WXSS、JS
-node scripts/check.js       # 业务回归：复习节奏、星云取词、取消掌握、学习日历（62 项断言）
-node scripts/check-auth.js  # 登录鉴权与注册：口令、双令牌、退出失效、微信绑定、角色绑定（105 项断言）
+node scripts/check.js       # 业务回归：复习节奏、星云取词、取消掌握、学习日历、词库筛选、正确率口径、单词预览（315 项断言）
+node scripts/check-auth.js  # 登录鉴权与注册：口令、双令牌、退出失效、微信绑定、角色绑定、报告与预览权限（109 项断言）
 node scripts/check-e2e.js   # 前后端联调：客户端 api → 云函数 main → 鉴权 → 业务（112 项断言）
-node scripts/check-db.js    # 数据库：表/字段/索引对照说明书、约束与唯一键、往返转换、差量写、迁移（89 项）
+node scripts/check-db.js    # 数据库：表/字段/索引对照说明书、约束与唯一键、往返转换、差量写、迁移（95 项）
 # 详细设计说明书逐项对照见 docs/dd-mapping.md
 node scripts/check-audio.js # 发音：TTS 拼接、缓存、暂停/定位/变速、固定录音、失败降级（83 项）
-node scripts/check-listen.js # 听力题库：字段完整性、覆盖度、判题、对话录音下发与对照（80 项）
+node scripts/check-listen.js # 听力题库：字段完整性、覆盖度、判题、对话录音下发与对照（85 项）
 node scripts/check-isolation.js # 数据隔离与班级同步：两个学生互不可见、邀请码进班、名册与趋势由真实数据计算（66 项）
 node scripts/check-session.js # 会话稳定与请求体验：跨实例读回会话、续考/结算、缓存去重、超时与续期（37 项）
 node scripts/check-fast.js    # 点击即响应：答案指纹、本地判题与服务端逐题一致、页面级时序（38 项）
-node scripts/check-ui.js      # 弹层互斥、题库筛选、对话录音卡事件与接线（64 项）
+node scripts/check-ui.js      # 弹层互斥、题库筛选、长按提示、一键掌握并发、结果页与单词预览（344 项）
 node scripts/check-avatar.js  # 头像：微信头像与首字母头像两种状态、协议校验、落库与回退（46 项）
 node scripts/check-docs.js  # 文档一致性：PRD/README/design 与代码（页面数、接口数、环境 ID、规则）对齐
 ```

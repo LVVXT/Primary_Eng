@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>单词预览入口与预览页 · 静态预览</title>
+<style>
+  :root {
+    --c-ink: #10243C;
+    --c-ink-2: #4A6785;
+    --c-ink-3: #7C97B4;
+    --c-primary: #1F61FE;
+    --c-primary-deep: #1649D6;
+    --c-primary-soft: #E3EDFF;
+    --c-line: rgba(16, 36, 60, 0.08);
+    --r-pill: 999px;
+    --r-lg: 14px;
+    --r-sm: 6px;
+    --sh-card: 0 4px 14px rgba(31, 97, 254, 0.06);
+    --sh-float: 0 10px 30px rgba(23, 66, 138, 0.12);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #C5E1FF;
+  }
+  .phone {
+    width: 375px;
+    min-height: 720px;
+    background: linear-gradient(180deg, #C5E1FF 0%, #DCEBFF 46%, #EDF7FF 100%);
+    padding-bottom: 20px;
+  }
+  /* —— 自定义导航栏（rpx ÷ 2 = px） —— */
+  .nav { display: flex; align-items: center; height: 44px; padding: 0 95px 0 16px; }
+  .nav__title { font-size: 18px; font-weight: 700; color: var(--c-ink); letter-spacing: .25px; }
+
+  .preview-btn {
+    flex-shrink: 0; width: 32px; height: 32px; margin-left: 6px; padding: 0;
+    border: 0; background: transparent; display: flex; align-items: center; justify-content: center;
+  }
+  .pv-ic { position: relative; width: 25px; height: 25px; }
+  .pv-arrow { position: absolute; width: 3.5px; height: 23px; background: #1F61FE; border-radius: 1.75px; }
+  .pv-arrow::after { content: ''; position: absolute; width: 9px; height: 9px; }
+  .pv-arrow--down { left: 5.5px; top: 1px; }
+  .pv-arrow--down::after { left: -5.5px; bottom: 0; background-image: linear-gradient(225deg, #1F61FE 50%, rgba(31,97,254,0) 50%); }
+  .pv-arrow--up { left: 16px; top: 1px; }
+  .pv-arrow--up::after { left: 0; top: 0; background-image: linear-gradient(135deg, #1F61FE 50%, rgba(31,97,254,0) 50%); }
+
+  /* 顶部级别条（学词页原样） */
+  .level-bar { display: flex; align-items: center; gap: 5px; padding: 4px 16px 8px; }
+  .level-chip { min-width: 38px; height: 32px; border-radius: 999px; background: rgba(255,255,255,.6);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--c-ink-3); }
+  .level-chip.is-active { background: var(--c-primary); color: #fff; box-shadow: 0 4px 9px rgba(31,97,254,.24); }
+  .grow { flex: 1; }
+  .search-trigger { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.86);
+    display: flex; align-items: center; justify-content: center; box-shadow: var(--sh-card); }
+
+  /* —— 单词预览页 —— */
+  .sheet-title { padding: 10px 16px 0; }
+  .sheet-title h2 { margin: 0; font-size: 18px; color: var(--c-ink); }
+  .back { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 6px; color: var(--c-ink); }
+  .nav-row { display: flex; align-items: center; padding: 8px 16px 0; }
+  .nav-row .nav__title { font-size: 18px; }
+
+  .head { display: flex; align-items: center; gap: 8px; padding: 8px 16px 0; }
+  .search { flex: 1; height: 44px; border-radius: 999px; background: rgba(255,255,255,.86);
+    display: flex; align-items: center; gap: 6px; padding: 0 13px; box-shadow: var(--sh-card); }
+  .search__input { flex: 1; font-size: 14px; color: var(--c-ink); border: 0; outline: 0; background: transparent; }
+  .search__ph { color: #B4C6D8; font-size: 13px; }
+
+  .stats { display: flex; align-items: baseline; gap: 4px; padding: 9px 16px 0; }
+  .stats__num { font-size: 17px; font-weight: 800; color: var(--c-ink); }
+  .stats__label { font-size: 11px; color: var(--c-ink-3); }
+  .stats__tip { font-size: 10px; color: var(--c-ink-3); }
+
+  .frow { display: flex; align-items: center; padding: 6px 0 0; }
+  .frow__k { flex-shrink: 0; width: 44px; padding-left: 16px; font-size: 10px; color: var(--c-ink-3); letter-spacing: .5px; }
+  .frow__scroll { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .fchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; margin-right: 6px;
+    border-radius: 999px; background: rgba(255,255,255,.72); color: var(--c-ink-2); font-size: 12px; line-height: 1; }
+  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(31,97,254,.24); }
+  .fchip__num { font-size: 10px; color: var(--c-ink-3); }
+  .fchip.is-on .fchip__num { color: rgba(255,255,255,.82); }
+  .frow--sort { padding-bottom: 4px; }
+  .frow__sum { flex-shrink: 0; padding: 0 16px 0 4px; font-size: 10px; color: var(--c-ink-3); white-space: nowrap; }
+  .fchip--plain { background: transparent; border: 1px dashed rgba(31,97,254,.35); color: var(--c-primary); }
+
+  .body { padding: 4px 16px 24px; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 13px 12px; margin-bottom: 8px;
+    border-radius: var(--r-lg); background: rgba(255,255,255,.9); box-shadow: var(--sh-card); }
+  .item__level { width: 32px; height: 32px; border-radius: 10px; background: var(--c-primary-soft); color: var(--c-primary-deep);
+    font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .item__top { display: flex; align-items: center; gap: 6px; }
+  .item__word { font-size: 16px; font-weight: 700; color: var(--c-ink); }
+  .item__cn { font-size: 12px; color: var(--c-ink-2); margin-top: 2px; }
+  .item__meta { font-size: 10px; color: var(--c-ink-3); margin-top: 2px; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; }
+  .tag--success { background: #E4F7EE; color: #18A96B; }
+  .tag--warn { background: #FFF3DF; color: #B26A00; }
+  .tag--mute { background: rgba(16,36,60,.06); color: var(--c-ink-3); }
+  .tag--primary { background: var(--c-primary-soft); color: var(--c-primary-deep); }
+  .chev { color: #B4C6D8; font-size: 14px; }
+
+  .caption { padding: 6px 16px 12px; font-size: 11px; color: #4A6785; }
+  .split { height: 10px; background: rgba(16,36,60,.06); }
+  .zoom { padding: 12px 16px 4px; display: flex; align-items: center; gap: 14px; }
+  .zoom .box { width: 96px; height: 96px; border-radius: 18px; background: #1F61FE; display: flex; align-items: center; justify-content: center; }
+  .zoom .box .pv-ic { width: 50px; height: 50px; }
+  .zoom .box .pv-arrow { width: 7px; height: 46px; border-radius: 3.5px; background: #fff; }
+  .zoom .box .pv-arrow--down { left: 11px; top: 2px; }
+  .zoom .box .pv-arrow--down::after { left: -11px; bottom: 0; width: 18px; height: 18px;
+    background-image: linear-gradient(225deg, #fff 50%, rgba(255,255,255,0) 50%); }
+  .zoom .box .pv-arrow--up { left: 32px; top: 2px; }
+  .zoom .box .pv-arrow--up::after { left: 0; top: 0; width: 18px; height: 18px;
+    background-image: linear-gradient(135deg, #fff 50%, rgba(255,255,255,0) 50%); }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <!-- ① 学词页标题旁的新按钮 -->
+    <div class="nav">
+      <div class="nav__title">学词</div>
+      <div class="preview-btn">
+        <div class="pv-ic">
+          <div class="pv-arrow pv-arrow--down"></div>
+          <div class="pv-arrow pv-arrow--up"></div>
+        </div>
+      </div>
+    </div>
+    <div class="level-bar">
+      <div class="level-chip">01</div>
+      <div class="level-chip">02</div>
+      <div class="level-chip">03</div>
+      <div class="level-chip">04</div>
+      <div class="level-chip">05</div>
+      <div class="level-chip is-active">06</div>
+      <div class="grow"></div>
+      <div class="search-trigger">🔊</div>
+      <div class="search-trigger">🔍</div>
+    </div>
+    <div class="caption">① 「学词」标题右侧新增无边框切换按钮（图标为纯 CSS 重绘）</div>
+
+    <div class="split"></div>
+
+    <!-- ② 单词预览页 -->
+    <div class="nav-row">
+      <span class="back">‹</span>
+      <div class="nav__title">单词预览</div>
+    </div>
+
+    <div class="head">
+      <div class="search">
+        <span style="color:#7C97B4">🔍</span>
+        <input class="search__input" placeholder="搜索单词或中文释义" />
+      </div>
+    </div>
+
+    <div class="stats">
+      <span class="stats__num">73</span>
+      <span class="stats__label">个词</span>
+      <span class="grow"></span>
+      <span class="stats__tip">点任意单词回到学词页</span>
+    </div>
+
+    <div class="frow">
+      <div class="frow__k">级别</div>
+      <div class="frow__scroll">
+        <span class="fchip is-on">全部<span class="fchip__num">73</span></span>
+        <span class="fchip">L1<span class="fchip__num">12</span></span>
+        <span class="fchip">L2<span class="fchip__num">12</span></span>
+        <span class="fchip">L3<span class="fchip__num">12</span></span>
+        <span class="fchip">L4<span class="fchip__num">13</span></span>
+      </div>
+    </div>
+
+    <div class="frow frow--sort">
+      <div class="frow__k">排序</div>
+      <div class="frow__scroll">
+        <span class="fchip">字母 A→Z</span>
+        <span class="fchip">字母 Z→A</span>
+      </div>
+      <div class="frow__sum">73 个词</div>
+    </div>
+
+    <div class="body">
+      <div class="item">
+        <div class="item__level">L1</div>
+        <div class="grow">
+          <div class="item__top"><span class="item__word">apple</span><span class="tag tag--success">已掌握</span></div>
+          <div class="item__cn">n. 苹果</div>
+          <div class="item__meta">三上 U1 · 高频 · /ˈæp.əl/</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
+      <div class="item">
+        <div class="item__level">L1</div>
+        <div class="grow">
+          <div class="item__top"><span class="item__word">bag</span><span class="tag tag--warn">待复习</span></div>
+          <div class="item__cn">n. 包；袋</div>
+          <div class="item__meta">三上 U2 · 中频 · /bæɡ/</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
+      <div class="item">
+        <div class="item__level">L1</div>
+        <div class="grow">
+          <div class="item__top"><span class="item__word">cake</span><span class="tag tag--primary">学习中</span></div>
+          <div class="item__cn">n. 蛋糕</div>
+          <div class="item__meta">三上 U3 · 高频 · /keɪk/</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
+      <div class="item">
+        <div class="item__level">L1</div>
+        <div class="grow">
+          <div class="item__top"><span class="item__word">cat</span><span class="tag tag--mute">未学习</span></div>
+          <div class="item__cn">n. 猫</div>
+          <div class="item__meta">三上 U1 · 中频 · /kæt/</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
+    </div>
+
+    <div class="caption">② 单词预览：搜索 / 级别 / 字母排序与教师端词库同一套形态，列表带掌握状态</div>
+
+    <div class="split"></div>
+
+    <!-- ③ 图标放大对照 -->
+    <div class="zoom">
+      <div class="box">
+        <div class="pv-ic">
+          <div class="pv-arrow pv-arrow--down"></div>
+          <div class="pv-arrow pv-arrow--up"></div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#4A6785;line-height:1.6">
+        图标几何：两根 6rpx 圆角竖杆 +<br />
+        两个 45° 渐变的实心三角（左尖朝左、右尖朝右）<br />
+        无边框、无底色、无图片素材
+      </div>
+    </div>
+  </div>
+</body>
+</html>

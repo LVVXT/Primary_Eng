@@ -47,9 +47,9 @@ const api = require(path.join(ROOT, 'services', 'api.js'));
 
 console.log('\n【文档一致性】');
 
-ok('PRD 存在且为 v1.9.29', prd.indexOf('version: v1.9.29') >= 0);
+ok('PRD 存在且为 v1.9.30', prd.indexOf('version: v1.9.30') >= 0);
 ok('PRD 含实现差异表（0.4）', prd.indexOf('### 0.4 与当前实现的差异及处理') >= 0);
-ok('PRD 页面数与 app.json 一致（15）', prd.indexOf('15 页') >= 0 && app.pages.length === 15, 'app.json ' + app.pages.length + ' 页');
+ok('PRD 页面数与 app.json 一致（16）', prd.indexOf('16 页') >= 0 && app.pages.length === 16, 'app.json ' + app.pages.length + ' 页');
 ok('app.json 注册页已注册', app.pages.indexOf('pages/register/register') === 1);
 ok('PRD 含学习日历页 P13', prd.indexOf('P13') >= 0 && app.pages.indexOf('pages/calendar/calendar') >= 0);
 ok('PRD 含复习节奏 5 / 15 / 25', prd.indexOf('5 / 15 / 25') >= 0 && prd.indexOf('F3.4') >= 0);
@@ -66,7 +66,7 @@ ok('代码表定义与说明书一致（8 张核心表）', (() => {
 ok('数据映射文档存在', fs.existsSync(path.join(ROOT, 'docs', 'db-mapping.md')) && read(path.join(ROOT, 'docs', 'db-mapping.md')).indexOf('db-design-v1.0') >= 0);
 const methodCount = Object.keys(api).filter((k) => typeof api[k] === 'function').length;
 const actionCount = methodCount - 1; // quizFinish 与 finishSession 同一 action
-ok('PRD action 数与代码一致（' + actionCount + ' action / ' + methodCount + ' 方法）', prd.indexOf(actionCount + ' 个 action') >= 0 && methodCount === 47);
+ok('PRD action 数与代码一致（' + actionCount + ' action / ' + methodCount + ' 方法）', prd.indexOf(actionCount + ' 个 action') >= 0 && methodCount === 48);
 ok('README 含听力题库与听力专练说明', readme.indexOf('mock/listen.js') >= 0 && readme.indexOf('listenStart') >= 0 && readme.indexOf('audioSentenceBase') >= 0);
 ok('PRD 含听力题库与听力专练章节', prd.indexOf('F2.1.2 听力题库') >= 0 && prd.indexOf('F3.5 听力专练') >= 0 && prd.indexOf('AC-42') >= 0);
 ok('design.md 含听音题规范', design.indexOf('5.6 听力题库与听音题') >= 0 && design.indexOf('minimum') < 0);

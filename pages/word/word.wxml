@@ -1,5 +1,19 @@
 <view class="page">
-  <nav-bar title="学词" />
+  <nav-bar title="学词">
+    <!-- 单词预览入口（v1.9.30）：图标为两根竖杆 + 左/右向箭头，纯 CSS 绘制，无图片素材 -->
+    <view
+      slot="title-after"
+      class="preview-btn"
+      hover-class="preview-btn--on"
+      hover-stay-time="80"
+      bindtap="goPreview"
+    >
+      <view class="pv-ic">
+        <view class="pv-arrow pv-arrow--down"></view>
+        <view class="pv-arrow pv-arrow--up"></view>
+      </view>
+    </view>
+  </nav-bar>
 
   <!-- 星云点词进来：只展示星云里的这些词，不提供级别切换 / 搜索 / 听力入口 -->
   <view wx:if="{{cloudMode}}" class="level-bar level-bar--cloud">

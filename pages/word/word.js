@@ -71,11 +71,31 @@ Page({
   },
 
   onShow() {
+    // 从「单词预览」点词回来：定位到选中的那个词（预览页把选择放在 globalData 里）
+    const app = typeof getApp === 'function' ? getApp() : null;
+    const pick = app && app.globalData ? app.globalData.previewPick : null;
+    if (pick && pick.id) {
+      app.globalData.previewPick = null;
+      this._loadedOnce = true;
+      const level = Number(pick.level) || this.data.activeLevel;
+      // 星云模式下列表只有星云里的词，选中的词未必在其中 —— 退出星云模式再按级别定位
+      this.cloudIds = [];
+      if (!this.data.levels.length) this.loadLevels();
+      this.setData({ cloudMode: false }, () => this.loadWords(level, pick.id, []));
+      return;
+    }
     // 回到前台重取时必须继续带 ids，否则会退回「整级全量」
     if (this._loadedOnce) {
       this.loadWords(this.data.activeLevel, '', this.cloudIds);
     }
     this._loadedOnce = true;
+  },
+
+  /** 打开「单词预览」（标题旁按钮）：只读总览全部已发布单词 */
+  goPreview() {
+    this.closeSheets();
+    audio.stop();
+    wx.navigateTo({ url: '/pages/preview/preview' });
   },
 
   loadLevels() {

@@ -1,0 +1,197 @@
+/* 单词预览（v1.9.30）——与教师端「词库维护 · 我的词库」同一套列表形态，
+   这里只保留只读浏览需要的部分：搜索、级别筛选、字母排序、词条列表。 */
+
+.head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 8rpx 32rpx 0;
+}
+
+.search {
+  flex: 1;
+  height: 88rpx;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.86);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 0 26rpx;
+  box-shadow: var(--sh-card);
+}
+
+.search__input {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--c-ink);
+}
+
+.search__ph {
+  color: #B4C6D8;
+  font-size: 26rpx;
+}
+
+.search__clear {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: rgba(31, 97, 254, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stats {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  padding: 18rpx 32rpx 0;
+}
+
+.stats__num {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+
+.stats__label {
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.stats__tip {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+/* —— 级别 / 排序两行：与教师词库完全一致的胶囊 —— */
+.frow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0 0;
+}
+
+.frow__k {
+  flex-shrink: 0;
+  width: 88rpx;
+  padding-left: 32rpx;
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  letter-spacing: 1rpx;
+}
+
+.frow__scroll {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  height: 56rpx;
+  padding: 0 20rpx;
+  margin-right: 12rpx;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--c-ink-2);
+  font-size: 24rpx;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 120ms ease-out;
+}
+
+.fchip.is-on {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.24);
+}
+
+.fchip__num {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.fchip.is-on .fchip__num {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.frow--sort {
+  padding-bottom: 8rpx;
+}
+
+.frow__sum {
+  flex-shrink: 0;
+  padding: 0 32rpx 0 8rpx;
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  white-space: nowrap;
+}
+
+/* 「恢复默认」：虚线描边表示是一键清除，而不是又一种排序值 */
+.fchip--plain {
+  background: transparent;
+  border: 1rpx dashed rgba(31, 97, 254, 0.35);
+  color: var(--c-primary);
+}
+
+/* —— 词条：与教师词库同一套卡片 —— */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 26rpx 24rpx;
+  margin-bottom: 16rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sh-card);
+}
+
+.item__level {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 20rpx;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-deep);
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.item__top {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.item__word {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.item__cn {
+  font-size: 24rpx;
+  color: var(--c-ink-2);
+  margin-top: 4rpx;
+}
+
+.item__meta {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  margin-top: 4rpx;
+}
+
+.loading {
+  padding-top: 8rpx;
+}

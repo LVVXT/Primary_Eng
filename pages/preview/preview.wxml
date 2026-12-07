@@ -1,0 +1,105 @@
+<view class="page">
+  <nav-bar title="单词预览" showBack />
+
+  <view class="head">
+    <view class="search">
+      <w-icon name="search" size="30" color="#7C97B4" />
+      <input
+        class="search__input"
+        value="{{keyword}}"
+        placeholder="搜索单词或中文释义"
+        placeholder-class="search__ph"
+        confirm-type="search"
+        bindinput="onKeyword"
+      />
+      <view wx:if="{{keyword}}" class="search__clear" bindtap="clearKeyword">
+        <w-icon name="close" size="22" color="#7C97B4" />
+      </view>
+    </view>
+  </view>
+
+  <view class="stats">
+    <text class="stats__num">{{levelTotal}}</text>
+    <text class="stats__label">个词</text>
+    <view class="grow"></view>
+    <text class="stats__tip">点任意单词回到学词页</text>
+  </view>
+
+  <!-- 与教师端词库同一套控件：级别胶囊（带计数）+ 字母正/倒序，两者可与关键词叠加 -->
+  <view class="frow">
+    <text class="frow__k">级别</text>
+    <scroll-view scroll-x class="frow__scroll" enable-flex>
+      <view class="fchip {{levelKey === 0 ? 'is-on' : ''}}" data-level="0" bindtap="pickLevel">
+        <text>全部</text>
+        <text class="fchip__num">{{levelTotal}}</text>
+      </view>
+      <block wx:for="{{levelOptions}}" wx:key="level">
+        <view
+          wx:if="{{item.count || levelKey === item.level}}"
+          class="fchip {{levelKey === item.level ? 'is-on' : ''}}"
+          data-level="{{item.level}}"
+          bindtap="pickLevel"
+        >
+          <text>L{{item.level}}</text>
+          <text class="fchip__num">{{item.count}}</text>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+
+  <view class="frow frow--sort">
+    <text class="frow__k">排序</text>
+    <scroll-view scroll-x class="frow__scroll" enable-flex>
+      <view class="fchip {{sort === 'alpha-asc' ? 'is-on' : ''}}" data-sort="alpha-asc" bindtap="pickSort">
+        <text>字母 A→Z</text>
+      </view>
+      <view class="fchip {{sort === 'alpha-desc' ? 'is-on' : ''}}" data-sort="alpha-desc" bindtap="pickSort">
+        <text>字母 Z→A</text>
+      </view>
+      <view wx:if="{{sort}}" class="fchip fchip--plain" data-sort="" bindtap="pickSort">恢复默认</view>
+    </scroll-view>
+    <text class="frow__sum">{{total}} 个词</text>
+  </view>
+
+  <scroll-view scroll-y class="page-body">
+    <view class="body-inner">
+      <block wx:if="{{list.length}}">
+        <view
+          wx:for="{{list}}"
+          wx:key="id"
+          class="item"
+          hover-class="press"
+          data-level="{{item.level}}"
+          data-id="{{item.id}}"
+          bindtap="pickWord"
+        >
+          <view class="item__level">L{{item.level}}</view>
+          <view class="grow">
+            <view class="item__top">
+              <text class="item__word">{{item.word}}</text>
+              <view class="tag tag--{{item.stateTag}}">{{item.stateText}}</view>
+            </view>
+            <view class="item__cn">{{item.pos}} {{item.cn}}</view>
+            <view class="item__meta">{{item.unit}} · {{item.freqLabel}} · {{item.us}}</view>
+          </view>
+          <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+        </view>
+      </block>
+
+      <view wx:elif="{{loading}}" class="loading">
+        <view class="skeleton" style="height:132rpx"></view>
+        <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+        <view class="skeleton" style="height:132rpx;margin-top:16rpx"></view>
+      </view>
+
+      <view wx:else class="empty">
+        <view class="empty__icon">
+          <w-icon name="book" size="56" color="#9FB4CB" />
+        </view>
+        <view class="empty__title">没有匹配的单词</view>
+        <view class="empty__desc">换个关键词或级别再试</view>
+        <view wx:if="{{keyword || levelKey}}" class="btn btn--soft btn--sm mt-32" bindtap="resetFilter">重置筛选</view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

@@ -110,6 +110,8 @@ const ROLE_RULES = {
   classReport: [2],
   exportClass: [2],
   listAllWords: [2],
+  // 学生端「单词预览」：只读已发布词，教师也能用（v1.9.30）
+  previewWords: [1, 2],
   listBank: [2],
   importBankWords: [2],
   listListenBank: [1, 2],
