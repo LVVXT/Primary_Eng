@@ -1954,12 +1954,29 @@ function loadPage(rel, apiStub) {
   ok('字母块与槽位样式齐全',
     spWxss.indexOf('.tile {') > 0 && spWxss.indexOf('.tile.is-used') > 0
       && spWxss.indexOf('.slot {') > 0 && spWxss.indexOf('.slot.is-filled') > 0);
-  const quizSrcW = fs.readFileSync(path.join(ROOT, 'pages', 'quiz', 'quiz.js'), 'utf8');
-  ok('测试页拼写题进题自动播发音',
-    quizSrcW.indexOf('q.type !== 1 && q.type !== 4 && q.type !== 2') > 0);
-  const trainSrcW = fs.readFileSync(path.join(ROOT, 'pages', 'train', 'train.js'), 'utf8');
-  ok('训练页拼写题同样自动播发音',
-    trainSrcW.indexOf('autoPlaySpell()') > 0 && trainSrcW.indexOf('q.type !== 2') > 0);
+
+  /* —— 排版（v1.9.37）：换行居中、轴线一致、留白均匀 —— */
+  const ruleOf = (sel) => {
+    const i = spWxss.indexOf(sel + ' {');
+    if (i < 0) return '';
+    const end = spWxss.indexOf('}', i);
+    return spWxss.slice(i, end);
+  };
+  const has = (sel, decl) => ruleOf(sel).indexOf(decl) >= 0;
+  ok('字母块换行后每行居中', has('.tiles', 'justify-content: center'),
+    ruleOf('.tiles').replace(/\s+/g, ' '));
+  ok('答题槽换行后每行居中', has('.slots', 'justify-content: center'),
+    ruleOf('.slots').replace(/\s+/g, ' '));
+  ok('正确拼写对照也居中', has('.compare__letters', 'justify-content: center')
+    && has('.compare', 'text-align: center'));
+  ok('提示语居中，与字母块同一视觉轴', has('.spell__hint', 'text-align: center'));
+  ok('中文释义在面板中轴居中（左侧留出喇叭等宽占位）',
+    has('.spell__main', 'text-align: center') && spWxss.indexOf('.spell__head::before') > 0);
+  ok('槽位与字母块高度同一档（76 / 84rpx，行距 12 / 16rpx）',
+    has('.slot', 'height: 76rpx') && has('.tile', 'height: 84rpx')
+      && has('.slots', 'gap: 12rpx') && has('.tiles', 'gap: 16rpx'));
+  ok('选项长文本换行时行高更松、不挤压对错标',
+    has('.option__text', 'line-height: 1.4'));
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

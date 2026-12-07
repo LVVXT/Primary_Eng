@@ -304,12 +304,22 @@
 .spell__head {
   display: flex;
   align-items: center;
-  gap: 20rpx;
+  gap: 16rpx;
+  padding-top: 2rpx;
+}
+
+/* 左侧留出与喇叭等宽的占位：中文释义在面板中轴居中，和下面的槽位 / 字母块同一视觉轴 */
+.spell__head::before {
+  content: '';
+  width: 72rpx;
+  height: 1rpx;
+  flex-shrink: 0;
 }
 
 .spell__main {
   flex: 1;
   min-width: 0;
+  text-align: center;
 }
 
 .spell__cn {
@@ -329,13 +339,16 @@
 .slots {
   display: flex;
   flex-wrap: wrap;
+  /* 居中而不是左对齐：长单词换行时，第二行从中间开始，两侧留白对称 */
+  justify-content: center;
+  align-content: center;
   gap: 12rpx;
-  margin-top: 26rpx;
-  padding: 22rpx 20rpx;
+  margin-top: 24rpx;
+  padding: 20rpx 18rpx;
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.92);
   box-shadow: var(--sh-card);
-  min-height: 112rpx;
+  min-height: 116rpx;
   align-items: center;
   transition: box-shadow 160ms ease-out;
 }
@@ -350,8 +363,8 @@
 
 .slot {
   width: 62rpx;
-  height: 72rpx;
-  border-radius: 12rpx;
+  height: 76rpx;
+  border-radius: 14rpx;
   border-bottom: 4rpx solid rgba(31, 97, 254, 0.22);
   background: rgba(31, 97, 254, 0.05);
   display: flex;
@@ -372,14 +385,15 @@
 .tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 14rpx;
-  margin-top: 24rpx;
+  justify-content: center;
+  gap: 16rpx;
+  margin-top: 20rpx;
 }
 
 .tile {
   width: 84rpx;
   height: 84rpx;
-  border-radius: 18rpx;
+  border-radius: 20rpx;
   background: #FFFFFF;
   box-shadow: var(--sh-card);
   display: flex;
@@ -398,15 +412,17 @@
 }
 
 .spell__hint {
-  margin-top: 18rpx;
+  margin-top: 16rpx;
   font-size: 22rpx;
+  line-height: 1.5;
   color: var(--c-ink-3);
+  text-align: center;
 }
 
 .spell__actions {
   display: flex;
   gap: 20rpx;
-  margin-top: 28rpx;
+  margin-top: 32rpx;
 }
 
 .spell__back {
@@ -421,6 +437,7 @@
 .compare {
   margin-top: 24rpx;
   padding: 24rpx;
+  text-align: center;
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.8);
 }
@@ -433,6 +450,7 @@
 .compare__letters {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4rpx;
   margin-top: 12rpx;
 }
@@ -465,7 +483,7 @@
   display: flex;
   align-items: center;
   gap: 20rpx;
-  padding: 20rpx 24rpx;
+  padding: 22rpx 24rpx;
   box-shadow: var(--sh-card);
   transition: transform 120ms ease-out;
 }
@@ -496,6 +514,7 @@
   flex: 1;
   font-size: 34rpx;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--c-ink);
   word-break: break-word;
 }
