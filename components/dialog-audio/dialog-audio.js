@@ -20,7 +20,6 @@ Component({
     state: { type: String, value: 'idle' },
     // 当前播到第几句（0 起，-1 表示还没开始）
     lineIndex: { type: Number, value: -1 },
-    playCount: { type: Number, value: 0 },
     rate: { type: Number, value: 1 },
     error: { type: String, value: '' }
   },

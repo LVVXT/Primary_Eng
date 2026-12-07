@@ -22,7 +22,7 @@
 
     <view class="dlg__info">
       <view class="dlg__status">
-        <text class="dlg__label">{{state === 'playing' ? '正在播放' : (state === 'paused' ? '已暂停' : (state === 'loading' ? '正在加载录音…' : (playCount ? '已听 ' + playCount + ' 遍' : '点击播放录音')))}}</text>
+        <text class="dlg__label">{{state === 'playing' ? '正在播放' : (state === 'paused' ? '已暂停' : (state === 'loading' ? '正在加载录音…' : '点击播放录音'))}}</text>
         <text wx:if="{{lineIndex >= 0}}" class="dlg__pos">· 第 {{lineIndex + 1}}/{{lines.length}} 句</text>
       </view>
       <view class="dlg__rail">

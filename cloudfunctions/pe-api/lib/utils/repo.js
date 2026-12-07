@@ -146,7 +146,17 @@ function wrongRows(state) {
     LastWrongTime: S.toTime(x.lastWrongTime),
     FirstWrongTime: S.toTime(x.firstWrongTime),
     Mastered: x.mastered ? 1 : 0,
-    Extra: { Type: S.num(x.type, 1), LastRightTime: S.toTime(x.lastRightTime) }
+    Extra: {
+      Type: S.num(x.type, 1),
+      LastRightTime: S.toTime(x.lastRightTime),
+      // 听力错题的题目快照（v1.9.34）：WordID 是「Q + 题号」，单词库里没有对应词
+      Listen: x.listen ? 1 : 0,
+      Word: x.word || '',
+      CN: x.cn || '',
+      Level: S.num(x.level, 0),
+      Stem: x.stem || '',
+      Subtype: x.subtypeLabel || ''
+    }
   }));
 }
 
@@ -436,7 +446,13 @@ function fromRows(rows) {
       firstWrongTime: x.FirstWrongTime,
       lastWrongTime: x.LastWrongTime,
       mastered: x.Mastered,
-      lastRightTime: ex.LastRightTime || null
+      lastRightTime: ex.LastRightTime || null,
+      listen: !!ex.Listen,
+      word: ex.Word || '',
+      cn: ex.CN || '',
+      level: S.num(ex.Level, 0),
+      stem: ex.Stem || '',
+      subtypeLabel: ex.Subtype || ''
     };
   });
 

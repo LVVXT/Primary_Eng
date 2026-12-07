@@ -497,6 +497,45 @@ function applyWrong(state, wordId, type) {
   return st;
 }
 
+/**
+ * 听力错题入错题本（v1.9.34）
+ *
+ * 听力题没有 wordId，过去答错什么都不记，错题本里看不到。这里用题目 id 派生一个
+ * 「Q + 题号」的虚拟 WordID，并带上答案词 / 释义 / 题干快照：
+ *   · 只写错题记录，不调用 review.markWrong —— 听力不改变单词复习与掌握状态；
+ *   · 同一题重复答错只累加次数，不产生多条；
+ *   · 展示时优先用答案词的英文 + 中文（能对上题库时），对不上就退回选项原文。
+ */
+function recordListenWrong(state, q) {
+  if (!q || !q.id) return;
+  const key = 'Q' + String(q.id);
+  const now = Date.now();
+  const exist = state.wrongWords.find((x) => x.wordId === key && x.userId === state.user.id);
+  if (exist) {
+    exist.wrongCount += 1;
+    exist.lastWrongTime = now;
+    exist.mastered = 0;
+    return;
+  }
+  state.wrongWords.push({
+    id: wrongKey(state.user.id, key),
+    userId: state.user.id,
+    wordId: key,
+    type: q.type || 3,
+    wrongCount: 1,
+    firstWrongTime: now,
+    lastWrongTime: now,
+    mastered: 0,
+    // 快照：错题本不依赖单词库也能展示这道听力题
+    listen: true,
+    word: q.answerWord || q.answerText || q.word || '听力题',
+    cn: q.answerCn || '',
+    level: q.level || 0,
+    stem: q.stem || '',
+    subtypeLabel: q.subtypeLabel || ''
+  });
+}
+
 function startSession(state, mode, level, questions, extra) {
   const session = Object.assign({
     id: 'S' + Date.now() + Math.floor(Math.random() * 100),
@@ -1387,6 +1426,9 @@ function submitAnswer(payload) {
       if (q.wordId) {
         session.wordWronged[q.wordId] = true;
         if (firstAttempt) applyWrong(state, q.wordId, q.type);
+      } else if (q.type === 3 && firstAttempt) {
+        // 听力题：只入错题本，不改单词复习进度（v1.9.34）
+        recordListenWrong(state, q);
       }
     }
 
@@ -1473,16 +1515,22 @@ function finishSession(payload) {
      * 一题只要首次答错就进「答错」，作答过且首次答对才进「答对」，未作答两边都不出现。
      */
     const listenQuestions = effective.filter((q) => q.type === 3);
-    const listenBrief = (q) => ({
-      id: q.id,
-      subtype: q.subtype || '',
-      subtypeLabel: q.subtypeLabel || '听音题',
-      stageLabel: q.stageLabel || '',
-      level: q.level || 0,
-      difficultyLabel: q.difficultyLabel || '',
-      stem: q.stem || '',
-      answerText: q.answerText || ''
-    });
+    const listenBrief = (q) => {
+      const idx = (q.options || []).findIndex((o) => o.id === q.answer);
+      return {
+        id: q.id,
+        subtype: q.subtype || '',
+        subtypeLabel: q.subtypeLabel || '听音题',
+        stageLabel: q.stageLabel || '',
+        level: q.level || 0,
+        difficultyLabel: q.difficultyLabel || '',
+        stem: q.stem || '',
+        // 与教师端听力题库同一套展示：题号 / 题干 / 朗读内容 / 级别 · 难度 · 答案
+        audioText: q.audioText || '',
+        answerText: q.answerText || '',
+        answerLetter: idx >= 0 ? 'ABCD'.charAt(idx) : ''
+      };
+    };
     const listenWrongList = listenQuestions
       .filter((q) => attempts[q.id] && attempts[q.id].firstTry === false)
       .map(listenBrief);
@@ -1557,15 +1605,21 @@ function wrongList(payload) {
 
     const items = list.map((x) => {
       const w = findWord(state, x.wordId);
+      // 听力错题用题目快照展示：没有单词库条目，但答案词 / 释义 / 题干都在记录里（v1.9.34）
+      const isListen = !w && !!x.listen;
       return {
         id: x.id,
         wordId: x.wordId,
-        word: w ? w.word : '—',
-        cn: w ? w.cn : '',
+        word: w ? w.word : (x.word || '—'),
+        cn: w ? w.cn : (x.cn || ''),
         pos: w ? w.pos : '',
         us: w ? w.us : '',
-        level: w ? w.level : 0,
+        level: w ? w.level : (x.level || 0),
         audio: w ? w.audio : '',
+        isListen,
+        stem: isListen ? (x.stem || '') : '',
+        subtypeLabel: isListen ? (x.subtypeLabel || '') : '',
+        retryable: !!w,
         type: x.type,
         typeLabel: question.TYPE_LABEL[x.type] || '选择',
         typeTag: question.TYPE_TAG[x.type] || 'choice',
@@ -1586,7 +1640,9 @@ function wrongList(payload) {
 
     const unmastered = state.wrongWords.filter((x) => !x.mastered).length;
     const total = state.wrongWords.length;
-    return { list: items, total, unmastered, masteredTotal: total - unmastered };
+    // 可重练的只有「能对上单词库」的错题；听力错题只在列表里展示（v1.9.34）
+    const retryable = items.filter((x) => x.retryable && !x.mastered).length;
+    return { list: items, total, unmastered, retryable, masteredTotal: total - unmastered };
   });
 }
 
@@ -1594,9 +1650,12 @@ function retryWrong(payload) {
   return request((state) => {
     let ids = (payload && payload.wordIds) || [];
     if (!ids.length) {
-      ids = trainUtil.rank(wrongUnmastered(state).map((x) => Object.assign({}, x, {
-        lastWrongTime: x.lastWrongTime
-      })), {
+      // 听力错题没有单词库条目，不参与「按词重练」的排序
+      ids = trainUtil.rank(wrongUnmastered(state)
+        .filter((x) => findWord(state, x.wordId))
+        .map((x) => Object.assign({}, x, {
+          lastWrongTime: x.lastWrongTime
+        })), {
         wrongCoef: state.rules.trainWeight.wrong,
         decayCoef: state.rules.trainWeight.decay,
         decayDays: state.rules.decayDays,
@@ -1604,7 +1663,9 @@ function retryWrong(payload) {
       }).map((x) => x.wordId);
     }
     const words = ids.map((id) => findWord(state, id)).filter(Boolean);
-    if (!words.length) throw bizError(1002, '暂无未掌握错题');
+    if (!words.length) {
+      throw bizError(1002, ids.length ? '听力错题请在听力专练中继续巩固' : '暂无未掌握错题');
+    }
     // 只重练 1~2 个错词时，选项也要凑满 4 个：干扰项从整库取
     const questions = question.buildForWords(words, published(state));
     const session = startSession(state, 'retry', state.user.level, questions, { wordIds: ids });

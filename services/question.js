@@ -336,9 +336,15 @@ function buildListen(item, index) {
     };
   });
   const correct = options.filter((o) => o.correct)[0];
+  // 正确答案对应的词库条目（英文按词形、中文按义项）：听力题不写单词状态，但错题要进错题本，
+  // 有对照时用英文词 + 中文释义展示，没有就退回选项原文（v1.9.34）
+  const answerHit = faceOf(item.answerText);
   return {
     id: item.id || 'L' + String((index || 0) + 1).padStart(3, '0'),
     wordId: '',
+    // 仅用于错题本展示与归类，不参与复习 / 掌握状态
+    answerWord: answerHit ? answerHit.word : '',
+    answerCn: answerHit ? answerHit.cn : '',
     type: TYPE.LISTEN,
     stage: 1,
     stageLabel: '听力专练 · ' + item.subtypeLabel,

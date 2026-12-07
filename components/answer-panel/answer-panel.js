@@ -39,7 +39,6 @@ Component({
     locked: { type: Boolean, value: false },
     // 听音题播放状态：idle 待播 / loading 正在加载 / playing 正在播放 / paused 已暂停
     audioState: { type: String, value: 'idle' },
-    playCount: { type: Number, value: 0 },
     audioError: { type: String, value: '' },
     // 对话录音：当前播到第几句（0 起，-1 表示未开始）与语速（1 / 0.8）
     lineIndex: { type: Number, value: -1 },
@@ -184,7 +183,7 @@ Component({
     },
 
     playAudio() {
-      // 播放状态由页面驱动（audioState / playCount），组件只负责抛出点击
+      // 播放状态由页面驱动（audioState），组件只负责抛出点击
       this.triggerEvent('playaudio');
     },
 

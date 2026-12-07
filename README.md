@@ -900,6 +900,29 @@ node scripts/check-auth.js
 
 自检：`check-listen.js` +8 项（清单条数、口径、字段）；`check-ui.js`【T】15 项（无正确率、双清单、空态、防重入、失败兜底、老会话兜底）。预览：`docs/preview-listen-done.png`。
 
+### 6.34 听力体验三处修复（v1.9.34）
+
+**① 不再显示「听了几遍」**
+
+- `components/answer-panel`：听音题播放提示从「第 N 次收听 · 可重复播放」改为「点击播放录音 / 正在播放 / 正在加载录音…」；同时删掉 `playCount` 属性与页面的 `play-count` 绑定。
+- `components/dialog-audio`：对话卡同理，去掉「已听 N 遍」，只保留播放状态。
+- `pages/train`：不再维护 `playCount` 计数（播放结束只复位 `audioState`）。重复播放能力本身不变。
+
+**② 结算页对齐教师端听力题库**
+
+- 题清单改为与「词库维护 · 听力题库」同一套行式布局：左侧题号块（L009），中间题干 / 朗读内容 / `题型 · L3 · 进阶 · 答案 A · playground`，右侧对错圆标（绿勾 / 红叉）；分组标题「答错的题 N 题」「答对的题 N 题」。
+- 修复「10 题只列 4 条」的显示歧义：标题按 `incomplete` 判断（本次没做完 / 全部听对 / 再听几遍会更熟），汇总补「未作答 N 题」，并提示未作答不计入清单；`listenBrief` 增加 `answerLetter`、`audioText`，每条题不再只显示同一句题干。
+- 正确率仍不展示（延续 v1.9.29 的口径）。
+
+**③ 听力错题进错题本**
+
+- 根因：听力题 `wordId` 为空，`submitAnswer` 答错时什么都不记。
+- 改法：新增 `recordListenWrong` —— 用「Q + 题号」作为虚拟 `WordID`，把答案词 / 释义 / 题干 / 题型快照写进 `wrongWords`；只写错题记录，**不调用 `review.markWrong`**，因此听力仍不改变单词复习与掌握状态；同题重复答错只累加次数。
+- 展示：`wrongList` 对找不到单词库条目的记录改用快照，返回 `isListen`、`stem`、`retryable`；错题本列表显示「答案词 + 释义 + 听音」，详情用题干代替词性释义，听力错题不提供「去重练」（提示回听力专练巩固），重练按钮按 `retryable` 计数。
+- 持久化：`WRONG_WORD.Extra` 增加 `Listen / Word / CN / Level / Stem / Subtype`，云端读写往返不丢。
+
+自检：`check-listen.js` +10 项（错题入库、类型 / 词义 / 次数、不参与重练、落库往返）；`check-ui.js`【T】+2、【U】+8（无播放次数、完成页行式布局、未作答说明、错题本展示与重练口径）。预览：`docs/preview-listen-done.png`。
+
 ## 七、内置题库与单词发音
 
 ### 7.1 内置题库（教师端）
@@ -1138,11 +1161,11 @@ node scripts/check-e2e.js   # 前后端联调：客户端 api → 云函数 main
 node scripts/check-db.js    # 数据库：表/字段/索引对照说明书、约束与唯一键、往返转换、差量写、迁移（95 项）
 # 详细设计说明书逐项对照见 docs/dd-mapping.md
 node scripts/check-audio.js # 发音：TTS 拼接、缓存、暂停/定位/变速、固定录音、失败降级（83 项）
-node scripts/check-listen.js # 听力题库：字段完整性、覆盖度、判题、对话录音、完成清单（93 项）
+node scripts/check-listen.js # 听力题库：字段完整性、判题、对话录音、完成清单、错题入库（103 项）
 node scripts/check-isolation.js # 数据隔离与班级同步：两个学生互不可见、邀请码进班、名册与趋势由真实数据计算（66 项）
 node scripts/check-session.js # 会话稳定与请求体验：跨实例读回会话、续考/结算、缓存去重、超时与续期（37 项）
 node scripts/check-fast.js    # 点击即响应：答案指纹、本地判题与服务端逐题一致、页面级时序（38 项）
-node scripts/check-ui.js      # 弹层互斥、题库筛选、长按提示、一键掌握并发、结果页、就地预览、查词筛选隔离、听力完成页（384 项）
+node scripts/check-ui.js      # 弹层互斥、题库筛选、长按提示、一键掌握并发、结果页、就地预览、查词筛选隔离、听力完成页与错题本（394 项）
 node scripts/check-avatar.js  # 头像：微信头像与首字母头像两种状态、协议校验、落库与回退（46 项）
 node scripts/check-docs.js  # 文档一致性：PRD/README/design 与代码（页面数、接口数、环境 ID、规则）对齐
 ```

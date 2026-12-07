@@ -56,8 +56,10 @@
               <view class="tag tag--mute">{{item.typeLabel}}</view>
               <view wx:if="{{item.wrongCount >= 3}}" class="item__count">错 {{item.wrongCount}} 次</view>
             </view>
-            <view class="item__cn">{{item.pos}} {{item.cn}}</view>
-            <view class="item__meta">{{item.lastWrongText}} · 权重 {{item.weight}}</view>
+            <view class="item__cn">{{item.cn || item.stem}}</view>
+            <view class="item__meta">
+              <text wx:if="{{item.isListen}}">{{item.subtypeLabel}} · </text>{{item.lastWrongText}} · 权重 {{item.weight}}
+            </view>
           </view>
           <view class="item__right">
             <view wx:if="{{item.mastered}}" class="tag tag--success">已掌握</view>
@@ -85,20 +87,20 @@
     </view>
   </scroll-view>
 
-  <view wx:if="{{unmastered}}" class="retry-bar">
+  <view wx:if="{{retryable}}" class="retry-bar">
     <view class="btn btn--primary btn--block {{retrying ? 'btn--disabled' : ''}}" hover-class="press" bindtap="startRetry">
-      重练未掌握的 {{unmastered}} 个词
+      重练未掌握的 {{retryable}} 个词
     </view>
   </view>
 
   <tab-bar role="{{role}}" active="wrong" />
 
-  <sheet visible="{{detailVisible}}" title="{{detail.word}}" desc="{{detail.pos}} {{detail.cn}}" bind:close="closeDetail">
+  <sheet visible="{{detailVisible}}" title="{{detail.word}}" desc="{{detail.isListen ? detail.stem : (detail.pos + ' ' + detail.cn)}}" bind:close="closeDetail">
     <view class="detail">
       <view class="detail__row">
         <view class="detail__cell">
           <text class="detail__k">音标</text>
-          <text class="detail__v">{{detail.us}}</text>
+          <text class="detail__v">{{detail.us || '—'}}</text>
         </view>
         <view class="detail__cell">
           <text class="detail__k">错误次数</text>
@@ -116,9 +118,10 @@
         </view>
       </view>
       <view class="detail__note">重练答对只记录练习；单词需完成 3 次按时复习才会标记已掌握，历史错误次数保留用于统计。</view>
+      <view wx:if="{{detail.isListen && !detail.retryable}}" class="detail__note">这是听力错题：可在「听力专练」中继续巩固，不计入单词重练。</view>
       <view class="detail__actions">
         <view class="btn btn--soft detail__btn" bindtap="playDetail">听发音</view>
-        <view class="btn btn--primary detail__btn" bindtap="startRetry">去重练</view>
+        <view wx:if="{{detail.retryable}}" class="btn btn--primary detail__btn" bindtap="startRetry">去重练</view>
       </view>
     </view>
   </sheet>

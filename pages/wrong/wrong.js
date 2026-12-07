@@ -25,6 +25,7 @@ Page({
     list: [],
     total: 0,
     unmastered: 0,
+    retryable: 0,
     masteredTotal: 0,
     loading: true,
     detail: null,
@@ -54,6 +55,7 @@ Page({
         list: res.data.list,
         total: res.data.total,
         unmastered: res.data.unmastered,
+        retryable: res.data.retryable === undefined ? res.data.unmastered : res.data.retryable,
         masteredTotal: res.data.masteredTotal,
         loading: false
       });
@@ -97,8 +99,12 @@ Page({
 
   startRetry() {
     if (this.data.retrying) return;
-    if (!this.data.unmastered) {
-      wx.showToast({ title: '暂无未掌握错题', icon: 'none' });
+    if (!this.data.retryable) {
+      // 听力错题没有单词库条目，只能回听力专练巩固
+      wx.showToast({
+        title: this.data.unmastered ? '听力错题请在听力专练中继续巩固' : '暂无未掌握错题',
+        icon: 'none'
+      });
       return;
     }
     this.setData({ retrying: true });

@@ -28,9 +28,8 @@ Page({
     banner: '',
     cardVisible: false,
     cardWord: null,
-    // 听音题播放状态（传给答题组件渲染「加载中 / 正在播放 / 第 N 次」）
+    // 听音题播放状态（传给答题组件渲染「加载中 / 正在播放」）
     audioState: 'idle',
-    playCount: 0,
     audioError: '',
     // 对话录音：当前播到第几句（0 起，-1 未开始）、语速（1 / 0.8）
     lineIndex: -1,
@@ -479,7 +478,6 @@ Page({
       onEnd: () => this.setData({
         audioState: 'idle',
         lineIndex: -1,
-        playCount: (this.data.playCount || 0) + 1
       }),
       onError: (msg, code) => {
         this.setData({
@@ -553,7 +551,7 @@ Page({
       const handlers = {
         onLoading: () => this.setData({ audioState: 'loading', audioError: '' }),
         onStart: () => this.setData({ audioState: 'playing' }),
-        onEnd: () => this.setData({ audioState: 'idle', playCount: (this.data.playCount || 0) + 1 }),
+        onEnd: () => this.setData({ audioState: 'idle' }),
         onError: (msg, code) => {
           this.setData({
             audioState: 'idle',

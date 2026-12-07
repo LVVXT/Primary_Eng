@@ -158,7 +158,6 @@
           result="{{result}}"
           locked="{{locked}}"
           audio-state="{{audioState}}"
-          play-count="{{playCount}}"
           audio-error="{{audioError}}"
           line-index="{{lineIndex}}"
           audio-rate="{{audioRate}}"
@@ -197,11 +196,12 @@
   <block wx:else>
     <scroll-view scroll-y class="page-body">
       <view class="body-inner">
-        <!-- 听力专练：与测试结果页同口径，不显示正确率，改为「答错 / 答对」两份题清单 -->
+        <!-- 听力专练：与测试结果页同口径，不显示正确率；题清单沿用教师端听力题库的行式布局 -->
         <block wx:if="{{mode === 'listen'}}">
           <view class="done-card done-card--listen">
-            <view class="done__title">{{done.correctCount === done.total ? '全部听对' : '再听几遍会更熟'}}</view>
-            <view class="done__desc">共 {{done.total}} 题 · 一次答对 {{done.correctCount}} 题 · 答错 {{done.wrongCount}} 题；听力练习不改变单词掌握进度</view>
+            <view class="done__title">{{done.incomplete ? '本次没做完' : (done.wrongCount === 0 ? '全部听对' : '再听几遍会更熟')}}</view>
+            <view class="done__desc">共 {{done.total}} 题 · 一次答对 {{done.correctCount}} 题 · 答错 {{done.wrongCount}} 题<text wx:if="{{done.incomplete}}"> · 未作答 {{done.total - done.answeredCount}} 题</text>；听力练习不改变单词掌握进度</view>
+            <view wx:if="{{done.incomplete}}" class="done__tip">未作答的题不计入下面两份清单</view>
           </view>
 
           <view class="metric-row">
@@ -223,39 +223,46 @@
             </view>
           </view>
 
-          <view class="qlist">
-            <view class="qlist__head">
-              <text class="qlist__title">答错的题</text>
-              <text class="qlist__num">{{done.listenWrongList.length}}</text>
+          <view class="qgroup">
+            <view class="qgroup__head">
+              <text class="qgroup__title">答错的题</text>
+              <text class="qgroup__count">{{done.listenWrongList.length}} 题</text>
             </view>
             <block wx:if="{{done.listenWrongList.length}}">
-              <view wx:for="{{done.listenWrongList}}" wx:key="id" class="qitem">
-                <view class="qitem__top">
-                  <text class="qitem__tag">{{item.subtypeLabel}}</text>
-                  <text class="qitem__lv">L{{item.level}} · {{item.difficultyLabel}}</text>
+              <view wx:for="{{done.listenWrongList}}" wx:key="id" class="lq">
+                <view class="lq__no">{{item.id}}</view>
+                <view class="grow">
+                  <view class="lq__stem">{{item.stem}}</view>
+                  <view class="lq__audio">{{item.audioText || item.answerText}}</view>
+                  <view class="lq__meta">{{item.subtypeLabel}} · L{{item.level}} · {{item.difficultyLabel}} · 答案 {{item.answerLetter}} · {{item.answerText}}</view>
                 </view>
-                <view class="qitem__stem">{{item.stem}}</view>
-                <view class="qitem__ans">正确答案：{{item.answerText}}</view>
+                <view class="lq__state is-bad">
+                  <w-icon name="close" size="26" color="#F5544B" />
+                </view>
               </view>
             </block>
-            <view wx:else class="qlist__empty">本轮没有答错的题</view>
+            <view wx:else class="qgroup__empty">本轮没有答错的题</view>
           </view>
 
-          <view class="qlist">
-            <view class="qlist__head">
-              <text class="qlist__title">答对的题</text>
-              <text class="qlist__num">{{done.listenCorrectList.length}}</text>
+          <view class="qgroup">
+            <view class="qgroup__head">
+              <text class="qgroup__title">答对的题</text>
+              <text class="qgroup__count">{{done.listenCorrectList.length}} 题</text>
             </view>
             <block wx:if="{{done.listenCorrectList.length}}">
-              <view wx:for="{{done.listenCorrectList}}" wx:key="id" class="qitem">
-                <view class="qitem__top">
-                  <text class="qitem__tag">{{item.subtypeLabel}}</text>
-                  <text class="qitem__lv">L{{item.level}} · {{item.difficultyLabel}}</text>
+              <view wx:for="{{done.listenCorrectList}}" wx:key="id" class="lq">
+                <view class="lq__no">{{item.id}}</view>
+                <view class="grow">
+                  <view class="lq__stem">{{item.stem}}</view>
+                  <view class="lq__audio">{{item.audioText || item.answerText}}</view>
+                  <view class="lq__meta">{{item.subtypeLabel}} · L{{item.level}} · {{item.difficultyLabel}} · 答案 {{item.answerLetter}} · {{item.answerText}}</view>
                 </view>
-                <view class="qitem__stem">{{item.stem}}</view>
+                <view class="lq__state is-ok">
+                  <w-icon name="check" size="26" color="#18A96B" />
+                </view>
               </view>
             </block>
-            <view wx:else class="qlist__empty">本轮没有答对的题</view>
+            <view wx:else class="qgroup__empty">本轮没有答对的题</view>
           </view>
         </block>
 

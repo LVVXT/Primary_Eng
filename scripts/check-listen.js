@@ -269,6 +269,30 @@ function resetState() {
   eq('答错返回 isCorrect=false', wrong.code, 0);
   ok('答错不下发原文（避免直接给答案）', wrong.data.script === '' && wrong.data.explain === '', '脚本为空时前端不展示解析');
 
+  // 听力错题进错题本（v1.9.34）：只写错题记录，不改单词状态
+  const wrongAgain = await api.submitAnswer({ sessionId: start.data.sessionId, questionId: first.id, answer: wrongId, duration: 2 });
+  ok('同一题重复答错仍判错', wrongAgain.code === 0 && wrongAgain.data.isCorrect === false);
+  const wl = await api.wrongList({ mastered: 0 });
+  const listenRows = wl.data.list.filter((x) => x.wordId === 'Q' + first.id);
+  eq('听力错题进入错题本', listenRows.length, 1);
+  ok('错题带答案词与释义', !!listenRows[0].word && !!listenRows[0].cn, JSON.stringify(listenRows[0]));
+  eq('错题类型为听音', listenRows[0].type, 3);
+  eq('错题题型文案', listenRows[0].typeLabel, '听音');
+  eq('同一题重复答错不重复入库（首次答错记一次）', listenRows[0].wrongCount, 1);
+  eq('听力错题不参与按词重练', listenRows[0].retryable, false);
+  ok('错题本统计包含听力错题', wl.data.unmastered >= 1 && wl.data.retryable >= 0);
+
+  const repo = require('../cloudfunctions/pe-api/server/repo');
+  const rows = repo.toRows(store.get());
+  const lrow = rows.WRONG_WORD.filter((x) => x.WordID === 'Q' + first.id)[0];
+  ok('错题行持久化听力快照',
+    !!lrow && lrow.Extra.Listen === 1 && !!lrow.Extra.Word && !!lrow.Extra.CN,
+    lrow ? JSON.stringify(lrow.Extra) : '无行');
+  const back = repo.fromRows(rows);
+  const lrec = back.wrongWords.filter((x) => x.wordId === 'Q' + first.id)[0];
+  ok('读回后仍是听力错题', !!lrec && lrec.listen === true && !!lrec.word && !!lrec.cn,
+    lrec ? JSON.stringify(lrec) : '无记录');
+
   const right = await api.submitAnswer({
     sessionId: start.data.sessionId,
     questionId: first.id,

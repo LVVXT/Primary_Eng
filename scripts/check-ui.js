@@ -1611,7 +1611,13 @@ function loadPage(rel, apiStub) {
   ok('答错题带题型、题干与正确答案',
     listenDone.indexOf('{{item.subtypeLabel}}') > 0
       && listenDone.indexOf('{{item.stem}}') > 0
-      && listenDone.indexOf('正确答案：{{item.answerText}}') > 0);
+      && listenDone.indexOf('答案 {{item.answerLetter}} · {{item.answerText}}') > 0);
+  ok('题清单沿用教师端听力题库的行式布局',
+    listenDone.indexOf('class="lq"') > 0 && listenDone.indexOf('lq__no') > 0
+      && listenDone.indexOf('lq__audio') > 0 && listenDone.indexOf('lq__state') > 0);
+  ok('未作答时给出说明（不再出现 10 题只列 4 条却无解释）',
+    listenDone.indexOf('done.incomplete') > 0 && listenDone.indexOf('未作答') > 0
+      && listenDone.indexOf('done__tip') > 0);
   ok('两份清单都有空态说明',
     listenDone.indexOf('本轮没有答错的题') > 0 && listenDone.indexOf('本轮没有答对的题') > 0);
   ok('训练方案仍保留正确率环（训练反馈）',
@@ -1660,6 +1666,28 @@ function loadPage(rel, apiStub) {
   await flush();
   eq('老会话清单兜底为空',
     trPage2.data.done.listenWrongList.length + trPage2.data.done.listenCorrectList.length, 0);
+
+  /* -------------------- U 听力体验细节：无播放次数、错题本展示（v1.9.34） -------------------- */
+  console.log('\n【U】听力：播放次数下线与错题本展示');
+
+  const apWxml = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxml'), 'utf8');
+  const dlgWxml = fs.readFileSync(path.join(ROOT, 'components', 'dialog-audio', 'dialog-audio.wxml'), 'utf8');
+  const wrongWxml = fs.readFileSync(path.join(ROOT, 'pages', 'wrong', 'wrong.wxml'), 'utf8');
+  const wrongJs = fs.readFileSync(path.join(ROOT, 'pages', 'wrong', 'wrong.js'), 'utf8');
+
+  ok('听音题不再显示「第 N 次收听」', apWxml.indexOf('次收听') < 0 && apWxml.indexOf('playCount') < 0);
+  ok('对话卡不再显示「已听 N 遍」', dlgWxml.indexOf('已听') < 0 && dlgWxml.indexOf('playCount') < 0);
+  ok('播放提示只剩加载 / 播放 / 点击', apWxml.indexOf('正在加载录音…') > 0
+    && apWxml.indexOf('正在播放') > 0 && apWxml.indexOf('点击播放录音') > 0);
+  ok('错题本列表区分听力错题', wrongWxml.indexOf('item.isListen') > 0
+    && wrongWxml.indexOf('{{item.subtypeLabel}}') > 0);
+  ok('听力错题详情用题干代替词性释义', wrongWxml.indexOf('detail.isListen ? detail.stem') > 0);
+  ok('听力错题不提供按词重练入口', wrongWxml.indexOf('detail.retryable') > 0
+    && wrongWxml.indexOf('这是听力错题') > 0);
+  ok('重练按钮按「可重练」计数', wrongWxml.indexOf('重练未掌握的 {{retryable}} 个词') > 0
+    && wrongJs.indexOf('this.data.retryable') > 0);
+  ok('只有听力错题时给出对应提示',
+    wrongJs.indexOf('听力错题请在听力专练中继续巩固') > 0);
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

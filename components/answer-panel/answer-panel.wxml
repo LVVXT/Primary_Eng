@@ -56,7 +56,6 @@
       script="{{result && result.isCorrect ? result.lines : []}}"
       state="{{audioState}}"
       line-index="{{lineIndex}}"
-      play-count="{{playCount}}"
       rate="{{audioRate}}"
       error="{{audioError}}"
       bind:play="onDialogPlay"
@@ -80,7 +79,7 @@
           <view wx:if="{{audioState === 'playing'}}" class="listen__ripple listen__ripple--late"></view>
         </block>
       </view>
-      <text class="listen__hint">{{audioState === 'loading' ? '正在加载录音…' : (audioState === 'playing' ? '正在播放' : (playCount > 0 ? '第 ' + playCount + ' 次收听 · 可重复播放' : '点击播放录音'))}}</text>
+      <text class="listen__hint">{{audioState === 'loading' ? '正在加载录音…' : (audioState === 'playing' ? '正在播放' : '点击播放录音')}}</text>
       <text wx:if="{{audioError}}" class="listen__err" bindtap="playAudio">{{audioError}}，点此重试</text>
 
       <view wx:if="{{result && result.isCorrect && result.script}}" class="listen__script">
