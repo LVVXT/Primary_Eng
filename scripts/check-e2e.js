@@ -378,8 +378,12 @@ async function main() {
     ok('驳回后通知提交人', true, '无待审词汇，跳过');
   }
 
-  // 报告：趋势预警口径（说明书 7.5）
+  // 报告：学生端不再提供（v1.9.29），教师 / 家长仍可查看趋势预警（说明书 7.5）
   await login('stu001', 'Stu@2026');
+  r = await api.getReport({});
+  eq('学生不能看学情报告', r.code, 3002);
+
+  await login('par001', 'Par@2026');
   r = await api.getReport({});
   if (r.code === 0) {
     ok('报告返回预警与趋势字段', typeof r.data.warning === 'number' && typeof r.data.declining === 'boolean',

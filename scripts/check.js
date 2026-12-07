@@ -1046,6 +1046,10 @@ async function testRateWithMastered() {
   eq('全部未掌握：一次答对 9', fin.data.correctCount, 9);
   eq('全部未掌握：正确率 100%', Math.round(fin.data.rate * 100), 100);
   eq('全部未掌握：没有排除的题', fin.data.masteredSkipped, 0);
+  eq('全部答对：答对清单 3 个词', fin.data.correctList.length, 3);
+  eq('全部答对：答错清单为空', fin.data.wrongList.length, 0);
+  ok('答对清单带单词与级别', !!fin.data.correctList[0].word && fin.data.correctList[0].level >= 1,
+    JSON.stringify(fin.data.correctList[0]));
 
   /* —— 场景 2a：先掌握一个没作答的词，其余答对 —— */
   st = await api.quizStart({ level: 3, count: 3 });
@@ -1083,6 +1087,28 @@ async function testRateWithMastered() {
   eq('先答后掌握：排除 3 道', fin.data.masteredSkipped, 3);
   eq('先答后掌握：剩余 6 题全对', fin.data.correctCount, 6);
   eq('先答后掌握：正确率 100%', Math.round(fin.data.rate * 100), 100);
+
+  /* —— 场景 2c：有一个词答错过（先错后对），两个清单互斥 —— */
+  st = await api.quizStart({ level: 3, count: 3 });
+  const q5 = st.data.questions;
+  const badWord = q5[0].wordId;
+  const badQ = q5.filter((q) => q.wordId === badWord)[0];
+  const badAnswer = (() => {
+    if (badQ.type === 2) return 'zzzz';
+    const right = badQ.options.filter((o) => o.text === (badQ.type === 4 ? badQ.cn : badQ.word))[0];
+    const other = badQ.options.filter((o) => !right || o.id !== right.id)[0];
+    return other ? other.id : 'zzzz';
+  })();
+  await api.submitAnswer({ sessionId: st.data.sessionId, questionId: badQ.id, answer: badAnswer });
+  await answerAll(st.data.sessionId, q5);
+  fin = await api.quizFinish({ sessionId: st.data.sessionId });
+  eq('答错过的词进答错清单', fin.data.wrongList.map((w) => w.id).join(','), badWord);
+  ok('答错清单只有它', fin.data.wrongList.length === 1);
+  ok('答对清单不含答错过的词',
+    fin.data.correctList.every((w) => w.id !== badWord) && fin.data.correctList.length === 2,
+    fin.data.correctList.map((w) => w.word).join(','));
+  ok('两张清单词数之和 = 作答过的词数',
+    fin.data.wrongList.length + fin.data.correctList.length === 3);
 
   /* —— 场景 3：全部掌握 —— */
   st = await api.quizStart({ level: 3, count: 3 });

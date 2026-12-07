@@ -1,9 +1,9 @@
 const TABS = {
+  // 学生端不展示学情报告（v1.9.29）：报告只对教师 / 家长开放，入口一并移除
   1: [
     { key: 'home', label: '首页', icon: 'home', url: '/pages/home/home' },
     { key: 'word', label: '学词', icon: 'book', url: '/pages/word/word' },
-    { key: 'wrong', label: '错题本', icon: 'wrong', url: '/pages/wrong/wrong' },
-    { key: 'report', label: '报告', icon: 'chart', url: '/pages/report/report' }
+    { key: 'wrong', label: '错题本', icon: 'wrong', url: '/pages/wrong/wrong' }
   ],
   2: [
     { key: 'class', label: '班级', icon: 'chart', url: '/pages/class/class' },

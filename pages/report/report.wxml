@@ -1,14 +1,26 @@
 <view class="page">
   <nav-bar title="{{isParent ? '孩子报告' : '学情报告'}}" />
 
-  <scroll-view scroll-y class="page-body">
+  <!-- 学生端不再展示学情报告（v1.9.29）：旧链接 / 旧缓存进来时给明确说明 -->
+  <view wx:if="{{forbidden}}" class="page-body">
+    <view class="empty">
+      <view class="empty__icon">
+        <w-icon name="lock" size="56" color="#9FB4CB" />
+      </view>
+      <view class="empty__title">学情报告仅教师和家长可查看</view>
+      <view class="empty__desc">学生端已不再提供报告入口，学习情况可看「错题本」与首页进度</view>
+      <view class="btn btn--soft btn--sm mt-32" bindtap="goHome">返回首页</view>
+    </view>
+  </view>
+
+  <scroll-view wx:if="{{!forbidden}}" scroll-y class="page-body">
     <view class="body-inner">
       <block wx:if="{{report}}">
         <view class="head-card">
           <view class="row between">
             <view class="col">
               <text class="head__name">{{report.name}}</text>
-              <text class="head__meta">{{isParent ? '家长视角 · 只读' : '学生视角'}} · {{report.level}} 级 · 更新于 {{report.updatedAt}}</text>
+              <text class="head__meta">{{isParent ? '家长视角 · 只读' : '教师视角'}} · {{report.level}} 级 · 更新于 {{report.updatedAt}}</text>
             </view>
             <view class="ability {{abilityClass}}">
               <text class="ability__letter">{{report.abilityLevel}}</text>
@@ -89,5 +101,5 @@
     </view>
   </scroll-view>
 
-  <tab-bar role="{{role}}" active="report" />
+  <tab-bar wx:if="{{!forbidden}}" role="{{role}}" active="report" />
 </view>

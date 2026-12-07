@@ -1,12 +1,8 @@
 <view class="page">
   <nav-bar title="测试结果" showBack="{{true}}" />
 
+  <!-- 顶部只讲级别变化，不再展示正确率（v1.9.29） -->
   <view wx:if="{{ready}}" class="summary">
-    <ring value="{{rate}}" size="{{208}}" stroke="{{18}}">
-      <text class="ring__num">{{rate}}<text class="ring__unit">%</text></text>
-      <text class="ring__label">正确率</text>
-    </ring>
-
     <view class="summary__main">
       <view class="lv-row">
         <view class="lv">
@@ -28,12 +24,12 @@
     <view class="body-inner">
       <view class="metric-row">
         <view class="metric">
-          <text class="metric__num t-success">{{correctCount}}</text>
-          <text class="metric__label">一次答对</text>
+          <text class="metric__num t-success">{{correctWords}}</text>
+          <text class="metric__label">答对单词</text>
         </view>
         <view class="metric">
-          <text class="metric__num t-danger">{{wrongCount}}</text>
-          <text class="metric__label">曾答错</text>
+          <text class="metric__num t-danger">{{wrongWords}}</text>
+          <text class="metric__label">答错单词</text>
         </view>
         <view class="metric">
           <text class="metric__num">{{total}}</text>
@@ -47,38 +43,63 @@
 
       <!-- 旧会话可能因跳题只作答了一部分：明确说明，避免「30 题里 13 题错」的误解 -->
       <view wx:if="{{noAnswer}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
-        本轮没有作答任何题目，正确率按 0% 计
+        本轮没有作答任何题目
       </view>
       <view wx:elif="{{incomplete}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
         本次只作答 {{answered}} / {{total}} 题，未作答的题不计入错题
       </view>
       <view wx:if="{{masteredSkipped}}" class="t-cap t-ink-3" style="margin:0 0 8rpx 4rpx">
-        有 {{masteredSkipped}} 道题因单词已掌握，未计入正确率
+        有 {{masteredSkipped}} 道题因单词已掌握，未计入本次清单
       </view>
 
+      <!-- 清单一：答错的单词 -->
       <view class="section-head">
-        <text class="t-h2">本次错题</text>
-        <text class="t-cap t-ink-3">{{wrongList.length}} 个词</text>
+        <text class="t-h2">答错的单词</text>
+        <text class="t-cap t-ink-3">{{wrongWords}} 个词</text>
       </view>
 
-      <view wx:if="{{wrongList.length}}" class="wrong-box">
-        <view wx:for="{{wrongList}}" wx:key="id" class="wrong-item">
-          <view class="wrong-item__dot"></view>
+      <view wx:if="{{wrongList.length}}" class="word-box">
+        <view wx:for="{{wrongList}}" wx:key="id" class="word-item">
+          <view class="word-item__dot is-bad"></view>
           <view class="grow">
-            <view class="wrong-item__word">{{item.word}}</view>
-            <view class="wrong-item__cn">{{item.pos}} {{item.cn}}</view>
+            <view class="word-item__word">{{item.word}}</view>
+            <view class="word-item__cn">{{item.pos}} {{item.cn}}</view>
           </view>
-          <text class="wrong-item__lv">L{{item.level}}</text>
+          <text class="word-item__lv">L{{item.level}}</text>
         </view>
       </view>
 
       <view wx:else class="empty-box">
         <view class="empty__icon">
-          <w-icon wx:if="{{noAnswer}}" name="book" size="48" color="#9FB4CB" />
-          <w-icon wx:else name="check" size="48" color="#18A96B" />
+          <w-icon name="check" size="48" color="#18A96B" />
         </view>
-        <view class="empty__title">{{noAnswer ? '本轮没有作答' : '全对！继续保持'}}</view>
-        <view class="empty__desc">{{noAnswer ? '没有作答记录，未作答的题不计入错题' : '本次没有产生新错题'}}</view>
+        <view class="empty__title">本轮没有答错的单词</view>
+        <view class="empty__desc">这些词都已经会了，继续保持</view>
+      </view>
+
+      <!-- 清单二：答对的单词 -->
+      <view class="section-head">
+        <text class="t-h2">答对的单词</text>
+        <text class="t-cap t-ink-3">{{correctWords}} 个词</text>
+      </view>
+
+      <view wx:if="{{correctList.length}}" class="word-box">
+        <view wx:for="{{correctList}}" wx:key="id" class="word-item">
+          <view class="word-item__dot is-ok"></view>
+          <view class="grow">
+            <view class="word-item__word">{{item.word}}</view>
+            <view class="word-item__cn">{{item.pos}} {{item.cn}}</view>
+          </view>
+          <text class="word-item__lv">L{{item.level}}</text>
+        </view>
+      </view>
+
+      <view wx:else class="empty-box">
+        <view class="empty__icon">
+          <w-icon name="book" size="48" color="#9FB4CB" />
+        </view>
+        <view class="empty__title">本轮没有答对的单词</view>
+        <view class="empty__desc">把上面的错词再过一遍，下次就能答对</view>
       </view>
     </view>
   </scroll-view>

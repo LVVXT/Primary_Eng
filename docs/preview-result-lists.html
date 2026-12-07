@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>测试结果 · 双清单预览</title>
+<style>
+  :root {
+    --c-ink: #16233A;
+    --c-ink-2: #3C4A61;
+    --c-ink-3: #8494AC;
+    --c-primary: #1F61FE;
+    --c-primary-soft: rgba(31, 97, 254, 0.10);
+    --c-success: #18A96B;
+    --c-danger: #F5544B;
+    --r-sm: 8px;
+    --r-lg: 16px;
+    --sh-card: 0 3px 10px rgba(22, 35, 58, 0.06);
+    --sh-float: 0 8px 24px rgba(22, 35, 58, 0.10);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 0 30px; background: #EFF4FB;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; justify-content: center;
+  }
+  .page {
+    width: 375px; background: #F5F9FF; border-radius: 26px; overflow: hidden;
+    box-shadow: 0 18px 46px rgba(22, 35, 58, 0.12); padding-bottom: 18px;
+  }
+  .nav { height: 46px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; color: var(--c-ink); background: #fff; }
+  .summary {
+    display: flex; align-items: center; margin: 6px 16px 10px; padding: 16px;
+    background: #fff; border-radius: 18px; box-shadow: var(--sh-float);
+  }
+  .lv-row { display: flex; align-items: center; gap: 6px; }
+  .lv { display: flex; align-items: baseline; gap: 4px; }
+  .lv__num { font-size: 24px; font-weight: 800; color: var(--c-ink); }
+  .lv__tag { font-size: 10px; color: var(--c-ink-3); }
+  .arrow { color: #B4C6D8; font-size: 13px; }
+  .summary__title { font-size: 15px; font-weight: 700; color: var(--c-ink); margin-top: 8px; }
+  .summary__desc { font-size: 11px; color: var(--c-ink-3); margin-top: 3px; }
+  .body { padding: 0 16px; }
+  .metric-row { display: flex; background: #fff; border-radius: 14px; box-shadow: var(--sh-card); padding: 12px 0; }
+  .metric { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .metric__num { font-size: 20px; font-weight: 800; color: var(--c-ink); }
+  .metric__num.ok { color: var(--c-success); }
+  .metric__num.bad { color: var(--c-danger); }
+  .metric__label { font-size: 10px; color: var(--c-ink-3); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 4px 8px; }
+  .section-head h3 { margin: 0; font-size: 15px; color: var(--c-ink); }
+  .section-head span { font-size: 10px; color: var(--c-ink-3); }
+  .word-box { background: #fff; border-radius: 14px; padding: 2px 14px; box-shadow: var(--sh-card); }
+  .word-item { display: flex; align-items: center; gap: 8px; padding: 11px 0; border-bottom: 1px solid rgba(22, 35, 58, 0.06); }
+  .word-item:last-child { border-bottom: none; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot.bad { background: var(--c-danger); }
+  .dot.ok { background: var(--c-success); }
+  .word-item__word { font-size: 15px; font-weight: 700; color: var(--c-ink); }
+  .word-item__cn { font-size: 11px; color: var(--c-ink-3); margin-top: 1px; }
+  .word-item__lv { margin-left: auto; font-size: 10px; color: var(--c-primary); background: var(--c-primary-soft); border-radius: 4px; padding: 2px 5px; }
+  .foot { margin: 18px 16px 0; }
+  .foot__hint { display: block; text-align: center; font-size: 10px; color: var(--c-ink-3); margin-bottom: 8px; }
+  .btn { height: 46px; border-radius: 999px; background: linear-gradient(135deg, #2E74FF, #1649D6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+  .cap { font-size: 11px; color: #6F86A6; text-align: center; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="nav">测试结果</div>
+
+  <div class="summary">
+    <div>
+      <div class="lv-row">
+        <div class="lv"><span class="lv__num">5</span><span class="lv__tag">原级别</span></div>
+        <span class="arrow">›</span>
+        <div class="lv"><span class="lv__num">5</span><span class="lv__tag">当前级别</span></div>
+      </div>
+      <div class="summary__title">本轮结果</div>
+      <div class="summary__desc">看看下面的单词清单，把不会的再过一遍</div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="metric-row">
+      <div class="metric"><span class="metric__num ok">7</span><span class="metric__label">答对单词</span></div>
+      <div class="metric"><span class="metric__num bad">3</span><span class="metric__label">答错单词</span></div>
+      <div class="metric"><span class="metric__num">30</span><span class="metric__label">总题数</span></div>
+      <div class="metric"><span class="metric__num">12 分</span><span class="metric__label">用时</span></div>
+    </div>
+
+    <div class="section-head"><h3>答错的单词</h3><span>3 个词</span></div>
+    <div class="word-box">
+      <div class="word-item"><span class="dot bad"></span><div><div class="word-item__word">protect</div><div class="word-item__cn">v. 保护</div></div><span class="word-item__lv">L5</span></div>
+      <div class="word-item"><span class="dot bad"></span><div><div class="word-item__word">weather</div><div class="word-item__cn">n. 天气</div></div><span class="word-item__lv">L3</span></div>
+      <div class="word-item"><span class="dot bad"></span><div><div class="word-item__word">experiment</div><div class="word-item__cn">n. 实验</div></div><span class="word-item__lv">L6</span></div>
+    </div>
+
+    <div class="section-head"><h3>答对的单词</h3><span>7 个词</span></div>
+    <div class="word-box">
+      <div class="word-item"><span class="dot ok"></span><div><div class="word-item__word">adventure</div><div class="word-item__cn">n. 冒险</div></div><span class="word-item__lv">L4</span></div>
+      <div class="word-item"><span class="dot ok"></span><div><div class="word-item__word">celebrate</div><div class="word-item__cn">v. 庆祝</div></div><span class="word-item__lv">L5</span></div>
+      <div class="word-item"><span class="dot ok"></span><div><div class="word-item__word">environment</div><div class="word-item__cn">n. 环境</div></div><span class="word-item__lv">L5</span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="foot__hint">错题已自动收入错题本，可在底部「错题本」重练</span>
+    <div class="btn">返回首页</div>
+  </div>
+  <div class="cap">正确率不再展示 · 学生端底部导航已无「报告」</div>
+</div>
+</body>
+</html>

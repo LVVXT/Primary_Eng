@@ -1322,37 +1322,76 @@ function loadPage(rel, apiStub) {
   ok('有题的结算照旧去结果页', redirectUrls.indexOf('/pages/result/result') >= 0, redirectUrls.join(','));
 
   /* -------------------- R 结果页：正确率与已掌握口径（v1.9.28） -------------------- */
-  console.log('\n【R】结果页：未作答与已掌握词的展示');
+  console.log('\n【R】结果页：双清单与学情报告权限');
 
+  // —— 结果页：不再展示正确率，改为「答错的单词 / 答对的单词」两个清单 ——
   const rp = loadPage('pages/result/result.js', {});
   global.wx.getStorageSync = () => ({
     total: 3, answeredCount: 0, correctCount: 0, wrongCount: 0,
-    rate: 0, incomplete: true, durationSec: 60
+    rate: 0, incomplete: true, durationSec: 60, wrongList: [], correctList: []
   });
   rp.onLoad();
   eq('作答 0 时不再把总数当作答数（不再显示 3 / 3）', rp.data.answered, 0);
   eq('标记为「本轮没有作答」', rp.data.noAnswer, true);
-  eq('正确率 0%', rp.data.rate, 0);
   eq('未作答时不显示已掌握说明', rp.data.masteredSkipped, 0);
+  eq('两个清单都是空', rp.data.wrongWords + '/' + rp.data.correctWords, '0/0');
+  eq('结果页不再持有正确率字段', rp.data.rate, undefined);
 
   const rp2 = loadPage('pages/result/result.js', {});
   global.wx.getStorageSync = () => ({
-    total: 6, answeredCount: 6, correctCount: 6, wrongCount: 0,
-    rate: 1, incomplete: false, masteredSkipped: 3, durationSec: 120
+    total: 6, answeredCount: 6, correctCount: 4, wrongCount: 2,
+    rate: 0.67, incomplete: false, masteredSkipped: 3, durationSec: 120,
+    wrongList: [{ id: 'W1', word: 'apple', cn: '苹果', pos: 'n.', level: 3 }],
+    correctList: [
+      { id: 'W2', word: 'pear', cn: '梨', pos: 'n.', level: 3 },
+      { id: 'W3', word: 'cake', cn: '蛋糕', pos: 'n.', level: 4 }
+    ]
   });
   rp2.onLoad();
   eq('部分掌握：作答数照实显示', rp2.data.answered, 6);
   eq('部分掌握：显示被排除的题数', rp2.data.masteredSkipped, 3);
-  eq('部分掌握：正确率 100%', rp2.data.rate, 100);
-  eq('部分掌握：不是未作答', rp2.data.noAnswer, false);
+  eq('答错清单条数', rp2.data.wrongWords, 1);
+  eq('答对清单条数', rp2.data.correctWords, 2);
+  eq('答对清单带单词与级别', rp2.data.correctList[1].word + '/L' + rp2.data.correctList[1].level, 'cake/L4');
+  ok('未升级时标题不再提正确率', rp2.data.title === '本轮结果' && rp2.data.desc.indexOf('正确率') < 0,
+    rp2.data.title + ' · ' + rp2.data.desc);
 
   const rw = fs.readFileSync(path.join(ROOT, 'pages', 'result', 'result.wxml'), 'utf8');
   const rj = fs.readFileSync(path.join(ROOT, 'pages', 'result', 'result.js'), 'utf8');
-  ok('结果页说明「已掌握的词不计入正确率」', rw.indexOf('因单词已掌握，未计入正确率') > 0);
-  ok('未作答与未答完的提示分开', rw.indexOf('本轮没有作答任何题目') > 0 && rw.indexOf('未作答的题不计入错题') > 0);
-  ok('空态区分「没作答」和「全对」', rw.indexOf("noAnswer ? '本轮没有作答' : '全对！继续保持'") > 0);
+  ok('结果页不再有正确率圆环', rw.indexOf('<ring') < 0 && rw.indexOf('ring__num') < 0
+    && rw.indexOf('class="ring') < 0);
+  ok('结果页有两个清单标题', rw.indexOf('答错的单词') > 0 && rw.indexOf('答对的单词') > 0);
+  ok('两个清单都渲染单词与级别',
+    rw.indexOf('wx:for="{{wrongList}}"') > 0 && rw.indexOf('wx:for="{{correctList}}"') > 0
+      && rw.indexOf('word-item__lv') > 0);
+  ok('清单空态分别说明', rw.indexOf('本轮没有答错的单词') > 0 && rw.indexOf('本轮没有答对的单词') > 0);
+  ok('结果页说明「已掌握的词不计入本次清单」', rw.indexOf('因单词已掌握，未计入本次清单') > 0);
   ok('作答数取真实值（不再 || total）', rj.indexOf('const answered = result.answeredCount || 0;') > 0
     && rj.indexOf('answered: result.answeredCount || result.total') < 0);
+  ok('结果页不再引用 rate / fmt.percent', rj.indexOf('result.rate') < 0 && rj.indexOf('fmt.percent') < 0);
+
+  // —— 学生端不再有学情报告入口；教师 / 家长保留 ——
+  const tabSrc = fs.readFileSync(path.join(ROOT, 'components', 'tab-bar', 'tab-bar.js'), 'utf8');
+  const studentTabs = tabSrc.slice(tabSrc.indexOf('1: ['), tabSrc.indexOf('],', tabSrc.indexOf('1: [')));
+  ok('学生端底部导航没有「报告」', studentTabs.indexOf('pages/report/report') < 0 && studentTabs.indexOf('错题本') > 0,
+    studentTabs.replace(/\s+/g, ' '));
+  const parentTabs = tabSrc.slice(tabSrc.indexOf('3: ['), tabSrc.indexOf('];', tabSrc.indexOf('3: [')));
+  ok('家长端仍保留「孩子报告」', parentTabs.indexOf('pages/report/report') > 0 && parentTabs.indexOf('孩子报告') > 0);
+
+  // —— 报告页：学生误入时显示无权限，不渲染报告 ——
+  const repApi = require(path.join(ROOT, 'services', 'api.js'));
+  repApi.getReport = () => Promise.resolve({ code: 3002, message: '学情报告仅教师和家长可查看' });
+  const rep = loadPage('pages/report/report.js', {});
+  rep.onShow();
+  await flush();
+  eq('学生误入报告页：标记为无权限', rep.data.forbidden, true);
+  eq('不渲染报告数据', rep.data.report, null);
+  const repWxml = fs.readFileSync(path.join(ROOT, 'pages', 'report', 'report.wxml'), 'utf8');
+  ok('无权限时给出说明与返回入口',
+    repWxml.indexOf('学情报告仅教师和家长可查看') > 0 && repWxml.indexOf('bindtap="goHome"') > 0);
+  ok('无权限时不渲染内容区与底栏',
+    repWxml.indexOf('wx:if="{{!forbidden}}" scroll-y') > 0
+      && repWxml.indexOf('wx:if="{{!forbidden}}" role=') > 0);
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

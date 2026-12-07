@@ -105,6 +105,8 @@ const ROLE_RULES = {
   searchWords: [1, 2],
   getWordDetail: [1, 2],
   wrongList: [1, 3],
+  // 学情报告只对教师 / 家长开放（v1.9.29）：学生端入口已移除，接口也不再放行
+  getReport: [2, 3],
   classReport: [2],
   exportClass: [2],
   listAllWords: [2],

@@ -27,7 +27,7 @@ const { ABILITY_TEXT, FEATURE_FLAGS } = require('../mock/config');
 const ROLE_LABEL = { 1: '学生', 2: '教师', 3: '家长' };
 const ROUTE = { 1: '/pages/home/home', 2: '/pages/class/class', 3: '/pages/report/report' };
 const PERMISSION = {
-  1: ['word:read', 'quiz:write', 'wrong:read', 'train:read', 'report:read'],
+  1: ['word:read', 'quiz:write', 'wrong:read', 'train:read'],
   2: ['word:write', 'word:audit', 'config:write', 'class:read', 'report:read', 'report:export'],
   3: ['report:read:child']
 };
@@ -578,6 +578,38 @@ function sessionWords(state, session) {
     if (rec && rec.firstTry === false && ids.indexOf(q.wordId) < 0) ids.push(q.wordId);
   });
   return ids.map((id) => {
+    const w = findWord(state, id);
+    return w ? {
+      id: w.id,
+      word: w.word,
+      cn: w.cn,
+      pos: w.pos,
+      us: w.us,
+      level: w.level
+    } : null;
+  }).filter(Boolean);
+}
+
+/**
+ * 本次练习里「答对」的词（v1.9.29 结果页用）
+ *
+ * 口径与错题清单对称：只看这一轮**真正作答过**的题；同一个词只要有一题首次答错，
+ * 就归到「答错」里，不再出现在答对清单；未作答的词两张清单都不出现。
+ * @param {Array} questions 有效题（已排除掌握词）
+ */
+function sessionCorrectWords(state, session, questions) {
+  const att = session.attempts || {};
+  const list = questions || session.questions || [];
+  const wrong = {};
+  const seen = [];
+  list.forEach((q) => {
+    if (!q.wordId) return;
+    const rec = att[q.id];
+    if (!rec) return;
+    if (seen.indexOf(q.wordId) < 0) seen.push(q.wordId);
+    if (rec.firstTry === false) wrong[q.wordId] = true;
+  });
+  return seen.filter((id) => !wrong[id]).map((id) => {
     const w = findWord(state, id);
     return w ? {
       id: w.id,
@@ -1407,6 +1439,7 @@ function finishSession(payload) {
     const wrongQuestions = ids.filter((id) => attempts[id] && attempts[id].firstTry === false).length;
     const rate = total ? correctCount / total : 0;
     const wrongList = sessionWords(state, Object.assign({}, session, { questions: effective }));
+    const correctList = sessionCorrectWords(state, session, effective);
     session.status = 2;
     session.finishTime = Date.now();
 
@@ -1453,6 +1486,8 @@ function finishSession(payload) {
       newLevel,
       upgraded,
       wrongList,
+      // 结果页两个清单：答错的词 / 答对的词（听力题没有 wordId，两张清单都为空）
+      correctList,
       stats
     };
   });
@@ -1650,11 +1685,13 @@ function trainStart(payload) {
 
 function getReport(payload) {
   return request((state) => {
+    // 学情报告只对教师 / 家长开放（v1.9.29）：学生端不再提供入口，接口也直接拒绝
+    const role = Number((payload && payload.role) || (state.user && state.user.role) || 0);
+    if (role === 1) throw bizError(3002, '学情报告仅教师和家长可查看');
     const stats = buildStats(state);
     const list7 = answersInRange(state, state.rules.reportRange);
     if (!list7.length) throw bizError(1002, '本周还没有练习记录');
     const trend = buildTrend(state, state.rules.reportRange);
-    const role = (payload && payload.role) || state.user.role;
     // 报告归属：家长看的是孩子的数据，不能落在家长自己的 UserID 上
     const dataOwner = ownerId(state) || state.user.id;
     const studentName = state.user.role === 3 ? state.user.childName : state.user.name;

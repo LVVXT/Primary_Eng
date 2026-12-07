@@ -1,11 +1,6 @@
-const fmt = require('../../utils/format');
-
 Page({
   data: {
     ready: false,
-    rate: 0,
-    correctCount: 0,
-    wrongCount: 0,
     total: 0,
     answered: 0,
     incomplete: false,
@@ -13,7 +8,11 @@ Page({
     oldLevel: 1,
     newLevel: 1,
     upgraded: false,
+    // 两个清单：答错的词 / 答对的词（v1.9.29 起不再展示正确率）
     wrongList: [],
+    correctList: [],
+    wrongWords: 0,
+    correctWords: 0,
     title: '',
     desc: ''
   },
@@ -30,31 +29,31 @@ Page({
       setTimeout(() => wx.reLaunch({ url: '/pages/home/home' }), 800);
       return;
     }
-    const rate = result.rate || 0;
     const mins = Math.max(1, Math.round((result.durationSec || 0) / 60));
-    // 作答数必须用真实值：以前写 `answeredCount || total`，0 题时会显示成「3 / 3」，
-    // 看起来像「全答了却 0%」，其实是「一题没答」。
+    // 作答数必须用真实值：`answeredCount || total` 会把 0 题显示成「3 / 3」
     const answered = result.answeredCount || 0;
+    const wrongList = result.wrongList || [];
+    const correctList = result.correctList || [];
     this.setData({
       ready: true,
-      rate: Math.round(rate * 100),
-      correctCount: result.correctCount,
-      wrongCount: result.wrongCount,
       total: result.total,
       answered,
       incomplete: !!result.incomplete,
-      // 已掌握的词已从正确率里排除，这里给一句说明（0 时不显示）
+      // 已掌握的词已从清单里排除，这里给一句说明（0 时不显示）
       masteredSkipped: result.masteredSkipped || 0,
       noAnswer: answered === 0,
       durationText: mins + ' 分',
       oldLevel: result.oldLevel,
       newLevel: result.newLevel,
       upgraded: !!result.upgraded,
-      wrongList: result.wrongList || [],
-      title: result.upgraded ? '升级成功' : '再练一练，下次就能升',
+      wrongList,
+      correctList,
+      wrongWords: wrongList.length,
+      correctWords: correctList.length,
+      title: result.upgraded ? '升级成功' : '本轮结果',
       desc: result.upgraded
-        ? '已达 80% 升级线，进入 ' + result.newLevel + ' 级'
-        : '正确率 ' + fmt.percent(rate, 0) + '，达到 80% 即可升级'
+        ? '已通过本级测试，进入 ' + result.newLevel + ' 级'
+        : '看看下面的单词清单，把不会的再过一遍'
     });
   },
 
