@@ -44,6 +44,8 @@
   height: 6rpx;
   margin-left: 14rpx;
   border-radius: 3rpx;
+  /* 先给主色兜底：万一运行环境不认 currentColor，图标也不会变成透明 */
+  background: #1F61FE;
   background: currentColor;
 }
 
@@ -55,6 +57,7 @@
   width: 6rpx;
   height: 6rpx;
   border-radius: 50%;
+  background: #1F61FE;
   background: currentColor;
 }
 
