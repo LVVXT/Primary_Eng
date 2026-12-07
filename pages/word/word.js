@@ -54,7 +54,14 @@ Page({
     unmastering: '',
     // 星云点词进来时：只展示星云里的这些词，隐藏级别切换/搜索/已掌握入口
     cloudMode: false,
-    cloudTotal: 0
+    cloudTotal: 0,
+    // 就地预览态（v1.9.31）：不跳页，把卡片区换成词表，导航 / 级别条 / 底栏都保留
+    previewMode: false,
+    previewLevel: 0,
+    previewList: [],
+    previewTotal: 0,
+    previewAllTotal: 0,
+    previewLoading: false
   },
 
   onLoad(options) {
@@ -71,19 +78,6 @@ Page({
   },
 
   onShow() {
-    // 从「单词预览」点词回来：定位到选中的那个词（预览页把选择放在 globalData 里）
-    const app = typeof getApp === 'function' ? getApp() : null;
-    const pick = app && app.globalData ? app.globalData.previewPick : null;
-    if (pick && pick.id) {
-      app.globalData.previewPick = null;
-      this._loadedOnce = true;
-      const level = Number(pick.level) || this.data.activeLevel;
-      // 星云模式下列表只有星云里的词，选中的词未必在其中 —— 退出星云模式再按级别定位
-      this.cloudIds = [];
-      if (!this.data.levels.length) this.loadLevels();
-      this.setData({ cloudMode: false }, () => this.loadWords(level, pick.id, []));
-      return;
-    }
     // 回到前台重取时必须继续带 ids，否则会退回「整级全量」
     if (this._loadedOnce) {
       this.loadWords(this.data.activeLevel, '', this.cloudIds);
@@ -91,11 +85,77 @@ Page({
     this._loadedOnce = true;
   },
 
-  /** 打开「单词预览」（标题旁按钮）：只读总览全部已发布单词 */
-  goPreview() {
+  /**
+   * 切换预览态（标题旁按钮，v1.9.31）
+   *
+   * 就地切换，不跳页：导航、级别条、搜索 / 听力、底栏全部留在原位，
+   * 只把中间的卡片区换成词表 —— 退出后仍停在此前那张卡上，上下文不丢。
+   */
+  togglePreview() {
+    if (this.data.previewMode) {
+      this.setData({ previewMode: false });
+      return;
+    }
     this.closeSheets();
     audio.stop();
-    wx.navigateTo({ url: '/pages/preview/preview' });
+    // 默认沿用当前级别（星云模式下也用当前级别），进入后再点「全部」看整库
+    const level = this.data.activeLevel || 0;
+    this.setData({
+      previewMode: true,
+      previewLevel: level,
+      previewLoading: !this.data.previewList.length
+    }, () => this.loadPreview());
+  },
+
+  loadPreview() {
+    api.previewWords({ level: this.data.previewLevel }).then((res) => {
+      if (res.code !== 0) {
+        this.setData({ previewLoading: false });
+        return;
+      }
+      this.setData({
+        previewList: res.data.list,
+        previewTotal: res.data.total,
+        // levelTotal 是「级别过滤前」的总数，用来给「全部」胶囊显示整库词量
+        previewAllTotal: res.data.levelTotal,
+        previewLoading: false
+      });
+    });
+  },
+
+  /** 级别胶囊：预览态切词表级别，卡片态切学习级别 */
+  onLevelTap(e) {
+    if (this.data.previewMode) {
+      this.pickPreviewLevel(e);
+      return;
+    }
+    this.switchLevel(e);
+  },
+
+  pickPreviewLevel(e) {
+    const level = Number(e.currentTarget.dataset.level) || 0;
+    if (level === this.data.previewLevel) return;
+    this.setData({
+      previewLevel: level,
+      previewLoading: !this.data.previewList.length
+    }, () => this.loadPreview());
+  },
+
+  /**
+   * 预览态点词：退出预览并定位到该词
+   *
+   * 若该词不在当前级别（或星云子集里），按它自己的级别重新取列表，
+   * 保证「点哪个词就看到哪个词」。
+   */
+  pickPreviewWord(e) {
+    const id = e.currentTarget.dataset.id;
+    const level = Number(e.currentTarget.dataset.level) || this.data.activeLevel;
+    if (!id) return;
+    this.cloudIds = [];
+    this.setData({ previewMode: false, cloudMode: false }, () => {
+      if (!this.data.levels.length) this.loadLevels();
+      this.loadWords(level, id, []);
+    });
   },
 
   loadLevels() {
@@ -245,7 +305,8 @@ Page({
 
   /* —— 查词（design.md 6.1）—— */
   openSearch() {
-    if (this.data.cloudMode) {
+    // 预览是整库视角，星云模式下也允许查词；卡片态仍按星云子集限制
+    if (this.data.cloudMode && !this.data.previewMode) {
       wx.showToast({ title: '当前只显示星云里的词', icon: 'none' });
       return;
     }
@@ -318,7 +379,17 @@ Page({
   pickResult(e) {
     const id = e.currentTarget.dataset.id;
     const level = Number(e.currentTarget.dataset.level);
-    this.setData({ searchVisible: false });
+    const fromPreview = this.data.previewMode;
+    this.setData({ searchVisible: false, previewMode: false });
+    if (fromPreview) {
+      // 预览里查词：可能是星云模式进来的，先退出子集，再按词所在级别定位
+      this.cloudIds = [];
+      this.setData({ cloudMode: false }, () => {
+        if (!this.data.levels.length) this.loadLevels();
+        this.loadWords(level, id, []);
+      });
+      return;
+    }
     if (level === this.data.activeLevel) {
       const idx = this.data.list.findIndex((w) => w.id === id);
       if (idx >= 0) {
@@ -363,7 +434,7 @@ Page({
   pickMastered(e) {
     const id = e.currentTarget.dataset.id;
     const level = Number(e.currentTarget.dataset.level);
-    this.setData({ masteredVisible: false });
+    this.setData({ masteredVisible: false, previewMode: false });
     if (level === this.data.activeLevel) {
       const idx = this.data.list.findIndex((w) => w.id === id);
       if (idx >= 0) {

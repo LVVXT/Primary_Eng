@@ -1,7 +1,8 @@
-/* ============ 标题旁的「单词预览」切换按钮（v1.9.30） ============
- * 按钮本身无边框、无底色，只留一个图标；图标按参考图重绘：
- * 左边一根竖杆、底部一个指向左的实心三角；右边一根竖杆、顶部一个指向右的实心三角。
- * 全部用 CSS 画（竖杆 = 圆角矩形，三角 = 45° 渐变的半块正方形），不使用任何图片素材。
+/* ============ 标题旁的「预览」切换按钮（v1.9.31） ============
+ * 图标语义：三行「圆点 + 短条」= 词表，一眼看出是「看整份词表」而不是某种排序动作。
+ * 画法：每行一个 6rpx 圆角短条，行首用 ::before 画 6rpx 圆点；颜色走 currentColor，
+ * 换到浅底 / 深底 / 选中态时只改 color，图标自动跟着变，任意尺寸都保持 1:1 的笔画粗细。
+ * 按钮无边框；选中（预览中）时给一层极浅的主色底作为模式提示。
  */
 .preview-btn {
   flex-shrink: 0;
@@ -10,11 +11,19 @@
   margin-left: 10rpx;
   padding: 0;
   border: 0;
+  border-radius: 20rpx;
   background: transparent;
+  color: #1F61FE;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 120ms ease-out, opacity 120ms ease-out;
+  transition: transform 120ms ease-out, opacity 120ms ease-out, background 140ms ease-out;
+}
+
+/* 预览中：浅主色底 + 更深的图标，明确「现在看的是词表」 */
+.preview-btn.is-on {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-deep);
 }
 
 .preview-btn--on {
@@ -23,48 +32,128 @@
 }
 
 .pv-ic {
+  width: 36rpx;
+  height: 30rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pv-row {
   position: relative;
-  width: 50rpx;
-  height: 50rpx;
+  height: 6rpx;
+  margin-left: 14rpx;
+  border-radius: 3rpx;
+  background: currentColor;
 }
 
-.pv-arrow {
-  position: absolute;
-  width: 7rpx;
-  height: 46rpx;
-  background: #1F61FE;
-  border-radius: 3.5rpx;
-}
-
-.pv-arrow::after {
+.pv-row::before {
   content: '';
   position: absolute;
-  width: 18rpx;
-  height: 18rpx;
-}
-
-/* 左箭头：竖杆靠左，三角在底部、尖朝左 */
-.pv-arrow--down {
-  left: 11rpx;
-  top: 2rpx;
-}
-
-.pv-arrow--down::after {
-  left: -11rpx;
-  bottom: 0;
-  background-image: linear-gradient(225deg, #1F61FE 50%, rgba(31, 97, 254, 0) 50%);
-}
-
-/* 右箭头：竖杆靠右，三角在顶部、尖朝右 */
-.pv-arrow--up {
-  left: 32rpx;
-  top: 2rpx;
-}
-
-.pv-arrow--up::after {
-  left: 0;
+  left: -14rpx;
   top: 0;
-  background-image: linear-gradient(135deg, #1F61FE 50%, rgba(31, 97, 254, 0) 50%);
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 预览态多一个「全部」，7 个胶囊 + 两个圆形入口要在 320pt 屏也放得下：
+   统一收窄胶囊（60rpx / 22rpx），「全部」再略宽一点，避免把搜索、听力挤出去 */
+.level-bar--preview .level-chip {
+  min-width: 60rpx;
+  padding: 0 12rpx;
+  font-size: 22rpx;
+}
+
+.level-chip--all {
+  min-width: 72rpx;
+  padding: 0 14rpx;
+  font-size: 22rpx;
+}
+
+/* ============ 就地预览的词表 ============ */
+.preview-body .body-inner {
+  /* 给右下角「已掌握」悬浮按钮留出空间，最后一条不会被盖住 */
+  padding-bottom: 168rpx;
+}
+
+.pv-head {
+  display: flex;
+  align-items: baseline;
+  padding: 6rpx 4rpx 16rpx;
+}
+
+.pv-head__t {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--c-ink-2);
+}
+
+.pv-head__d {
+  margin-left: auto;
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+}
+
+.pitem {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 24rpx 22rpx;
+  margin-bottom: 16rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sh-card);
+  animation: pv-in 180ms ease-out both;
+}
+
+.pitem__level {
+  width: 62rpx;
+  height: 62rpx;
+  border-radius: 20rpx;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-deep);
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pitem__top {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.pitem__word {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.pitem__cn {
+  font-size: 24rpx;
+  color: var(--c-ink-2);
+  margin-top: 4rpx;
+}
+
+.pitem__meta {
+  font-size: 20rpx;
+  color: var(--c-ink-3);
+  margin-top: 4rpx;
+}
+
+.loading {
+  padding-top: 8rpx;
+}
+
+/* 只做透明度 + 极小位移，避免列表滚动时整屏重绘 */
+@keyframes pv-in {
+  from { opacity: 0; transform: translateY(6rpx); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .level-bar {

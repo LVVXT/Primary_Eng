@@ -709,10 +709,11 @@ function loadPage(rel, apiStub) {
   ok('回到前台重取仍带 ids（不会退回整级全量）',
     /onShow\(\)[\s\S]{0,1600}this\.loadWords\(this\.data\.activeLevel, '', this\.cloudIds\)/.test(wordPageJs));
   ok('星云模式隐藏级别切换与已掌握入口',
-    wordPageWxml.indexOf('wx:if="{{cloudMode}}"') > 0
+    wordPageWxml.indexOf('wx:if="{{cloudMode && !previewMode}}"') > 0
     && wordPageWxml.indexOf('wx:if="{{!cloudMode}}" class="mastered-fab"') > 0);
   ok('星云模式拦截切级 / 搜索 / 听力 / 已掌握',
-    (wordPageJs.match(/if \(this\.data\.cloudMode\)/g) || []).length >= 4);
+    (wordPageJs.split('this.data.cloudMode').length - 1) >= 4
+      && wordPageJs.indexOf('if (this.data.cloudMode && !this.data.previewMode)') > 0);
 
   ok('命中区按文字包围盒记录', globeJs.indexOf('w: tw, h: size') > 0 && globeJs.indexOf('measureText') > 0);
   ok('触摸结束按包围盒判定', globeJs.indexOf('Math.abs(startX - p.x) - p.w / 2') > 0);
@@ -1393,137 +1394,150 @@ function loadPage(rel, apiStub) {
     repWxml.indexOf('wx:if="{{!forbidden}}" scroll-y') > 0
       && repWxml.indexOf('wx:if="{{!forbidden}}" role=') > 0);
 
-  /* -------------------- S 学词页「单词预览」入口与预览页（v1.9.30） -------------------- */
-  console.log('\n【S】单词预览：标题旁按钮、图标与页面联动');
+  /* -------------------- S 学词页：就地预览切换（v1.9.31） -------------------- */
+  console.log('\n【S】学词页：就地预览、图标与上下文保持');
 
+  const pvWordJs = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.js'), 'utf8');
   const pvWordWxml = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
   const pvWordWxss = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxss'), 'utf8');
   const pvNavWxml = fs.readFileSync(path.join(ROOT, 'components', 'nav-bar', 'nav-bar.wxml'), 'utf8');
   const pvApp = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
 
   ok('导航栏提供标题右侧插槽', pvNavWxml.indexOf('<slot name="title-after">') > 0);
-  ok('学词页把按钮放进标题右侧',
-    pvWordWxml.indexOf('slot="title-after"') > 0 && pvWordWxml.indexOf('bindtap="goPreview"') > 0);
-  ok('按钮无边框、无底色',
-    pvWordWxss.indexOf('.preview-btn') > 0
-      && pvWordWxss.indexOf('border: 0;') > 0
-      && pvWordWxss.indexOf('background: transparent;') > 0);
-  ok('左箭头尖朝左、右箭头尖朝右（两块 45° 渐变三角）',
-    pvWordWxss.indexOf('linear-gradient(225deg') > 0 && pvWordWxss.indexOf('linear-gradient(135deg') > 0);
-  ok('预览页已注册', pvApp.pages.indexOf('pages/preview/preview') >= 0);
+  ok('按钮就地在当前页切换预览', pvWordWxml.indexOf('bindtap="togglePreview"') > 0
+    && pvWordJs.indexOf('togglePreview()') > 0);
+  ok('不再跳转到独立预览页', pvWordJs.indexOf('pages/preview') < 0
+    && pvApp.pages.indexOf('pages/preview/preview') < 0);
+  ok('按钮无边框', pvWordWxss.indexOf('.preview-btn') > 0 && pvWordWxss.indexOf('border: 0;') > 0);
+  ok('预览中按钮有模式提示', pvWordWxss.indexOf('.preview-btn.is-on') > 0
+    && pvWordWxml.indexOf("previewMode ? 'is-on'") > 0);
+  ok('图标为三行「圆点 + 短条」的列表语义', (pvWordWxml.match(/class="pv-row"/g) || []).length === 3
+    && pvWordWxss.indexOf('.pv-row::before') > 0);
+  ok('图标颜色跟随 currentColor（换底色不用改图标）',
+    pvWordWxss.indexOf('background: currentColor') > 0 && pvWordWxss.indexOf('color: #1F61FE') > 0);
+  ok('图标不使用图片素材 / 旧的双箭头', pvWordWxss.indexOf('url(') < 0
+    && pvWordWxss.indexOf('base64') < 0 && pvWordWxss.indexOf('.png') < 0
+    && pvWordWxss.indexOf('.pv-arrow') < 0);
+  ok('词表与卡片在同一页互斥展示', pvWordWxml.indexOf('wx:if="{{previewMode}}" scroll-y') > 0
+    && pvWordWxml.indexOf('wx:if="{{!previewMode && !empty}}"') > 0);
+  ok('预览态保留级别条（星云条让位）',
+    pvWordWxml.indexOf('wx:if="{{cloudMode && !previewMode}}"') > 0
+      && pvWordWxml.indexOf('bindtap="onLevelTap"') > 0
+      && pvWordWxml.indexOf('data-level="0"') > 0);
+  ok('预览态隐藏卡片专用工具栏', pvWordWxml.indexOf('wx:if="{{!previewMode}}" class="toolbar"') > 0);
 
-  // —— 预览页：加载、级别筛选、排序、关键词、点词回学词页 ——
+  // —— 页面行为：切换、级别、点词、上下文保持 ——
   const pvApi = require(path.join(ROOT, 'services', 'api.js'));
-  const pvCalls = [];
-  const pvAll = [
-    { id: 'P1', word: 'apple', cn: '苹果', pos: 'n.', level: 1, unit: '三上 U1', freqLabel: '高频', us: '/ˈæp.əl/', stateText: '已掌握', stateTag: 'success' },
-    { id: 'P2', word: 'bag', cn: '包', pos: 'n.', level: 1, unit: '三上 U2', freqLabel: '中频', us: '/bæɡ/', stateText: '待复习', stateTag: 'warn' },
-    { id: 'P3', word: 'cake', cn: '蛋糕', pos: 'n.', level: 2, unit: '四上 U1', freqLabel: '低频', us: '/keɪk/', stateText: '未学习', stateTag: 'mute' }
-  ];
+  const pvPreviewCalls = [];
+  const pvListCalls = [];
+  const pvWordsByLevel = {
+    1: [{ id: 'P1', word: 'apple', cn: '苹果', pos: 'n.', us: '/ˈæp.əl/', uk: '/ˈæp.əl/', en: 'An apple.', level: 1, state: 3, reviewStage: 3, unit: '三上 U1', freqLabel: '高频', stateText: '已掌握', stateTag: 'success' }],
+    2: [{ id: 'P3', word: 'cake', cn: '蛋糕', pos: 'n.', us: '/keɪk/', uk: '/keɪk/', en: 'A cake.', level: 2, state: 0, reviewStage: 0, unit: '四上 U1', freqLabel: '低频', stateText: '未学习', stateTag: 'mute' }],
+    3: [{ id: 'P2', word: 'bag', cn: '包', pos: 'n.', us: '/bæɡ/', uk: '/bæɡ/', en: 'A bag.', level: 3, state: 2, reviewStage: 1, unit: '五上 U2', freqLabel: '中频', stateText: '待复习', stateTag: 'warn' }]
+  };
   pvApi.previewWords = (p) => {
     const q = p || {};
-    pvCalls.push(q);
-    let list = pvAll.slice();
-    if (q.keyword) list = list.filter((w) => w.word.indexOf(q.keyword) >= 0 || w.cn.indexOf(q.keyword) >= 0);
-    if (q.level) list = list.filter((w) => w.level === q.level);
-    if (q.sort === 'alpha-desc') list = list.reverse();
+    pvPreviewCalls.push(q);
+    const list = q.level
+      ? (pvWordsByLevel[q.level] || [])
+      : [].concat(pvWordsByLevel[1], pvWordsByLevel[2], pvWordsByLevel[3]);
     return Promise.resolve({
       code: 0,
       data: {
         list,
         total: list.length,
-        levelTotal: pvAll.length,
-        levelCounts: [{ level: 1, count: 2 }, { level: 2, count: 1 }],
-        sort: q.sort === 'alpha-desc' ? 'alpha-desc' : ''
+        levelTotal: 3,
+        levelCounts: [{ level: 1, count: 1 }, { level: 2, count: 1 }, { level: 3, count: 1 }],
+        sort: ''
       }
     });
   };
-
-  const pvPage = loadPage('pages/preview/preview.js', {});
-  const pvBacks = [];
-  const pvRelaunch = [];
-  global.wx.navigateBack = () => pvBacks.push(1);
-  global.wx.reLaunch = (o) => pvRelaunch.push(o.url);
-  pvPage.onLoad();
-  await flush();
-  eq('进入预览页即加载全部词', pvPage.data.total, 3);
-  eq('级别胶囊带计数', pvPage.data.levelOptions.length, 2);
-  eq('默认按级别筛选「全部」', pvPage.data.levelKey, 0);
-
-  pvPage.pickLevel({ currentTarget: { dataset: { level: 1 } } });
-  await flush();
-  eq('点级别立即重新拉列表', pvCalls[pvCalls.length - 1].level, 1);
-  eq('列表只剩该级别', pvPage.data.total, 2);
-  pvPage.pickLevel({ currentTarget: { dataset: { level: 1 } } });
-  await flush();
-  eq('再点同一级别回到全部', pvPage.data.levelKey, 0);
-
-  pvPage.pickSort({ currentTarget: { dataset: { sort: 'alpha-desc' } } });
-  await flush();
-  eq('点排序立即重查', pvCalls[pvCalls.length - 1].sort, 'alpha-desc');
-  eq('列表按倒序展示', pvPage.data.list[0].word, 'cake');
-  pvPage.pickSort({ currentTarget: { dataset: { sort: 'alpha-desc' } } });
-  await flush();
-  eq('再点同一方向恢复默认顺序', pvPage.data.sort, '');
-
-  pvPage.onKeyword({ detail: { value: 'app' } });
-  await new Promise((r) => setTimeout(r, 320));
-  eq('关键词带进请求', pvCalls[pvCalls.length - 1].keyword, 'app');
-  eq('搜索结果只有一条', pvPage.data.total, 1);
-  pvPage.clearKeyword();
-  await flush();
-  eq('清空关键词回到全量', pvPage.data.total, 3);
-
-  // 点词：页面栈里有上一页 → 把选择交给学词页并返回
-  const pvGlobal = { globalData: {} };
-  global.getApp = () => pvGlobal;
-  global.getCurrentPages = () => [{}, {}];
-  pvPage.pickWord({ currentTarget: { dataset: { id: 'P3', level: 2 } } });
-  eq('点词把选择写进 globalData', pvGlobal.globalData.previewPick.id + '/L' + pvGlobal.globalData.previewPick.level, 'P3/L2');
-  eq('随后返回上一页', pvBacks.length, 1);
-
-  // 直接打开预览页（栈里只有自己）→ 用 reLaunch 带查询参数
-  global.getCurrentPages = () => [{}];
-  pvPage.pickWord({ currentTarget: { dataset: { id: 'P3', level: 2 } } });
-  ok('无上一页时直接跳到学词页并定位',
-    pvRelaunch.length === 1 && pvRelaunch[0].indexOf('/pages/word/word?level=2&wordId=P3') >= 0,
-    pvRelaunch.join(','));
-
-  // —— 学词页接住选择：退出星云模式、按该词级别取列表并定位 ——
-  const pvWordApi = require(path.join(ROOT, 'services', 'api.js'));
-  const pvWordCalls = [];
-  pvWordApi.getWordBooks = () => Promise.resolve({ code: 0, data: [] });
-  pvWordApi.touchWord = () => Promise.resolve({ code: 0 });
-  pvWordApi.listWords = (p) => {
-    pvWordCalls.push(p || {});
+  pvApi.getWordBooks = () => Promise.resolve({
+    code: 0,
+    data: [1, 2, 3].map((lv) => ({ level: lv, title: lv + ' 级', locked: false, current: lv === 3 }))
+  });
+  pvApi.touchWord = () => Promise.resolve({ code: 0 });
+  pvApi.listMasteredWords = () => Promise.resolve({ code: 0, data: { list: [], total: 0 } });
+  pvApi.listWords = (p) => {
+    const q = p || {};
+    pvListCalls.push(q);
+    const list = pvWordsByLevel[q.level] || pvWordsByLevel[3];
     return Promise.resolve({
       code: 0,
       data: {
-        list: [{
-          id: 'P3', word: 'cake', cn: '蛋糕', pos: 'n.', us: '/keɪk/', level: 2,
-          state: 0, stateText: '未学习', stateTag: 'mute'
-        }],
-        total: 1,
-        filterCounts: { all: 1, learn: 1, review: 0, mastered: 0, high: 0, mid: 0, low: 0 },
-        baseTotal: 1,
+        list,
+        total: list.length,
+        filterCounts: { all: list.length, learn: 1, review: 0, mastered: 0, high: 0, mid: 0, low: 0 },
+        baseTotal: list.length,
         scoped: false,
         masteredTotal: 0
       }
     });
   };
-  const pvWordPage = loadPage('pages/word/word.js', {});
-  pvWordPage.data.cloudMode = true;
-  pvGlobal.globalData.previewPick = { id: 'P3', level: 2 };
-  pvWordPage.onShow();
-  await flush();
-  eq('从预览回来按选中词的级别取列表', pvWordCalls[pvWordCalls.length - 1].level, 2);
-  eq('从星云模式进入预览后不再按星云过滤', pvWordCalls[pvWordCalls.length - 1].ids, undefined);
-  eq('退出星云模式', pvWordPage.data.cloudMode, false);
-  eq('定位到选中的词', pvWordPage.data.index, 0);
-  eq('选择用掉后清空', pvGlobal.globalData.previewPick, null);
 
-  delete global.getApp;
-  delete global.getCurrentPages;
+  const pvPage = loadPage('pages/word/word.js', {});
+  pvPage.onLoad({ level: 3 });
+  await flush();
+  eq('进入学词页默认是卡片态', pvPage.data.previewMode, false);
+  eq('卡片列表已就绪', pvPage.data.list.length, 1);
+
+  pvPage.data.index = 2; // 模拟学生已经翻到第 3 张卡
+  pvPage.togglePreview();
+  await flush();
+  eq('点按钮进入预览态', pvPage.data.previewMode, true);
+  eq('预览默认沿用当前级别', pvPreviewCalls[pvPreviewCalls.length - 1].level, 3);
+  eq('词表已加载', pvPage.data.previewTotal, 1);
+  eq('切换预览不影响卡片位置（上下文保留）', pvPage.data.index, 2);
+
+  pvPage.togglePreview();
+  eq('再点一次回到卡片态', pvPage.data.previewMode, false);
+  eq('回到卡片仍是原来的词', pvPage.data.index, 2);
+
+  pvPage.togglePreview();
+  await flush();
+  pvPage.pickPreviewLevel({ currentTarget: { dataset: { level: 0 } } });
+  await flush();
+  eq('预览态可选「全部」', pvPage.data.previewLevel, 0);
+  eq('全部词表条数', pvPage.data.previewTotal, 3);
+  eq('「全部」用整库计数', pvPage.data.previewAllTotal, 3);
+  pvPage.pickPreviewLevel({ currentTarget: { dataset: { level: 1 } } });
+  await flush();
+  eq('预览态可切到别的级别', pvPreviewCalls[pvPreviewCalls.length - 1].level, 1);
+  eq('切级别后词表更新', pvPage.data.previewList[0].id, 'P1');
+
+  pvPage.pickPreviewWord({ currentTarget: { dataset: { id: 'P3', level: 2 } } });
+  await flush();
+  eq('点词退出预览', pvPage.data.previewMode, false);
+  eq('按该词级别取卡片', pvListCalls[pvListCalls.length - 1].level, 2);
+  eq('定位到该词', pvPage.data.index, 0);
+  eq('卡片显示的就是点的词', pvPage.data.list[0].id, 'P3');
+
+  // 预览中通过查词浮层选词，同样退出预览
+  pvPage.togglePreview();
+  await flush();
+  pvPage.pickResult({ currentTarget: { dataset: { id: 'P1', level: 1 } } });
+  await flush();
+  eq('查词选词后退出预览', pvPage.data.previewMode, false);
+
+  // 星云模式：预览仍可切级别，点词后退出星云并按词级别展示
+  pvPage.cloudIds = ['P2'];
+  pvPage.setData({ cloudMode: true, activeLevel: 3 });
+  pvPage.togglePreview();
+  await flush();
+  eq('星云模式也能进入预览', pvPage.data.previewMode, true);
+  eq('星云模式预览沿用当前级别', pvPreviewCalls[pvPreviewCalls.length - 1].level, 3);
+  pvPage.pickPreviewWord({ currentTarget: { dataset: { id: 'P1', level: 1 } } });
+  await flush();
+  eq('点词后退出星云模式', pvPage.data.cloudMode, false);
+  eq('点词后不再按星云子集过滤', pvListCalls[pvListCalls.length - 1].ids, undefined);
+  eq('按词所在级别展示', pvListCalls[pvListCalls.length - 1].level, 1);
+
+  // 预览是整库视角：星云模式下也能打开查词浮层（卡片态仍受限）
+  pvPage.cloudIds = ['P2'];
+  pvPage.setData({ cloudMode: true, previewMode: true, searchVisible: false });
+  pvPage.openSearch();
+  eq('星云模式下预览仍可查词', pvPage.data.searchVisible, true);
+  pvPage.closeSearch();
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
