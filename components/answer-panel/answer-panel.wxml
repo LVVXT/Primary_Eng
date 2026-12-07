@@ -92,19 +92,48 @@
     </block>
   </view>
 
+  <!--
+    拼写（v1.9.36）：不再调系统键盘，改为「听发音 + 点字母块」。
+    字母块 = 该词全部字母（含重复字母各自成块），乱序下发；点一下填进答题槽，
+    退格撤回；答错可重来，字母块会复位。
+  -->
   <block wx:if="{{question.type === 2}}">
     <view class="spell">
-      <view class="spell__cn">{{question.cn}}</view>
-      <input
-        class="spell__input {{result ? (result.isCorrect ? 'is-ok' : 'is-bad') : ''}}"
-        value="{{text}}"
-        disabled="{{locked}}"
-        placeholder="在这里拼写英文单词"
-        placeholder-class="spell__ph"
-        confirm-type="done"
-        bindinput="onInput"
-        bindconfirm="submitSpell"
-      />
+      <view class="spell__head">
+        <view class="spell__main">
+          <text class="spell__cn">{{question.cn}}</text>
+          <text class="spell__pos">{{question.posLabel}}</text>
+        </view>
+        <view
+          class="wordplay {{audioState === 'playing' ? 'is-playing' : ''}} {{audioState === 'loading' ? 'is-loading' : ''}}"
+          hover-class="press"
+          catchtap="playAudio"
+        >
+          <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
+          <w-icon wx:else name="audio" size="44" color="#1F61FE" />
+        </view>
+      </view>
+
+      <!-- 答题槽：格子数 = 单词字母数，填满即长度正确 -->
+      <view class="slots {{result ? (result.isCorrect ? 'is-ok' : 'is-bad') : ''}}">
+        <view
+          wx:for="{{slots}}"
+          wx:key="i"
+          class="slot {{item.ch ? 'is-filled' : ''}}"
+        >{{item.ch}}</view>
+      </view>
+
+      <view class="tiles">
+        <view
+          wx:for="{{tiles}}"
+          wx:key="id"
+          class="tile {{item.used ? 'is-used' : ''}}"
+          hover-class="{{locked || item.used ? '' : 'press'}}"
+          data-id="{{item.id}}"
+          bindtap="pickTile"
+        >{{item.ch}}</view>
+      </view>
+
       <view class="spell__hint">{{question.hint}}</view>
 
       <view wx:if="{{letters.length}}" class="compare">
@@ -115,8 +144,9 @@
       </view>
     </view>
 
-    <view wx:if="{{!locked}}" class="btn btn--primary btn--block spell__submit" hover-class="press" bindtap="submitSpell">
-      提交答案
+    <view wx:if="{{!locked}}" class="spell__actions">
+      <view class="btn btn--soft spell__back" hover-class="press" bindtap="backspace">退格</view>
+      <view class="btn btn--primary spell__submit" hover-class="press" bindtap="submitSpell">提交答案</view>
     </view>
   </block>
 

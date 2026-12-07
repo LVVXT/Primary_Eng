@@ -8,6 +8,9 @@
  *   · 用自己的定时器而不是原生 longpress（原生要 350ms，按住没反馈像卡住）；
  *   · 长按后紧跟的那次 tap 会被吞掉，避免「想看提示却顺手选了答案」；
  *   · 选项本身没有可对照内容（如听力题里的数字选项）时不拦截触摸，点击照常。
+ *
+ * v1.9.36 拼写题改为「字母块」作答：不再拉起系统键盘，字母块由服务端按单词字母乱序下发，
+ * 点一下填入答题槽、退格撤回；答错后字母块自动复位，可以重拼。
  */
 
 const HINT_DELAY = 260;
@@ -47,7 +50,12 @@ Component({
 
   data: {
     selected: '',
+    // 拼写题：已选字母拼出的文本（提交给页面的值）
     text: '',
+    // 拼写题：字母块（used 表示已用掉）、答题槽内容、已选字母块 id 顺序
+    tiles: [],
+    slots: [],
+    picked: [],
     letters: [],
     // 选项（带长按提示文案）与当前正在展示提示的选项 id
     opts: [],
@@ -59,17 +67,27 @@ Component({
     question(q) {
       this._resetPress();
       const opts = decorate(q && q.options);
+      const spell = this._spellOf(q);
       this.setData({
         selected: '',
         text: '',
         letters: [],
         hintId: '',
         opts,
-        hasHint: opts.some((o) => !!o.hint)
+        hasHint: opts.some((o) => !!o.hint),
+        tiles: spell.tiles,
+        slots: spell.slots,
+        picked: []
       });
     },
     result(r) {
-      this.setData({ letters: (r && r.letters) || [] });
+      // 答错后页面会清空 result 让重答：字母块同时复位，否则残局没法重拼
+      if (!r) {
+        const spell = this._spellOf(this.data.question);
+        this.setData({ letters: [], tiles: spell.tiles, slots: spell.slots, picked: [], text: '' });
+        return;
+      }
+      this.setData({ letters: r.letters || [] });
     }
   },
 
@@ -78,7 +96,13 @@ Component({
     // 这里兜一次，避免「选项渲染不出来 / 长按没反应」
     this._resetPress();
     const opts = decorate(this.data.question && this.data.question.options);
-    this.setData({ opts, hasHint: opts.some((o) => !!o.hint) });
+    const spell = this._spellOf(this.data.question);
+    this.setData({
+      opts,
+      hasHint: opts.some((o) => !!o.hint),
+      tiles: spell.tiles,
+      slots: spell.slots
+    });
   },
 
   detached() {
@@ -168,15 +192,58 @@ Component({
       this._suppressTap = false;
     },
 
-    onInput(e) {
-      this.setData({ text: e.detail.value });
+    /** 拼写题的字母块与空槽（非拼写题返回空，模板不会渲染） */
+    _spellOf(q) {
+      if (!q || q.type !== 2) return { tiles: [], slots: [] };
+      const tiles = (q.tiles || []).map((t) => ({ id: t.id, ch: t.ch, used: false }));
+      // slots 用对象（带序号）而不是纯字符串：wx:key 需要唯一键，重复字母用 *this 会冲突
+      return { tiles, slots: tiles.map((t, i) => ({ i, ch: '' })) };
+    },
+
+    /** 点字母块：按点击顺序填进下一个空格；已用过 / 已锁定的块不响应 */
+    pickTile(e) {
+      if (this.data.locked) return;
+      const id = e.currentTarget.dataset.id;
+      const tiles = this.data.tiles || [];
+      const idx = tiles.findIndex((t) => t.id === id);
+      if (idx < 0 || tiles[idx].used) return;
+      const picked = (this.data.picked || []).slice();
+      if (picked.length >= tiles.length) return;
+      picked.push(id);
+      const slots = (this.data.slots || []).map((x) => Object.assign({}, x));
+      slots[picked.length - 1].ch = tiles[idx].ch;
+      const next = tiles.slice();
+      next[idx] = Object.assign({}, tiles[idx], { used: true });
+      this.setData({
+        tiles: next,
+        slots,
+        picked,
+        text: picked.map((pid) => (next.filter((t) => t.id === pid)[0] || {}).ch || '').join('')
+      });
+    },
+
+    /** 退格：撤回最后一个字母，对应字母块恢复可用 */
+    backspace() {
+      if (this.data.locked) return;
+      const picked = (this.data.picked || []).slice();
+      if (!picked.length) return;
+      const id = picked.pop();
+      const tiles = (this.data.tiles || []).map((t) => (t.id === id ? Object.assign({}, t, { used: false }) : t));
+      const slots = (this.data.slots || []).map((x) => Object.assign({}, x));
+      slots[picked.length].ch = '';
+      this.setData({
+        tiles,
+        slots,
+        picked,
+        text: picked.map((pid) => (tiles.filter((t) => t.id === pid)[0] || {}).ch || '').join('')
+      });
     },
 
     submitSpell() {
       if (this.data.locked) return;
       const val = (this.data.text || '').trim();
       if (!val) {
-        wx.showToast({ title: '请先拼写单词', icon: 'none' });
+        wx.showToast({ title: '先点字母拼出单词', icon: 'none' });
         return;
       }
       this.triggerEvent('answer', { answer: val, kind: 'spell' });

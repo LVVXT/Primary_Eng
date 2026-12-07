@@ -182,16 +182,17 @@ Page({
   },
 
   /**
-   * 进题自动播放单词发音（只对 type 1 中→英、type 4 英→中）
+   * 进题自动播放单词发音（type 1 中→英、type 4 英→中、type 2 拼写）
    *
-   * 三个约束：
+   * 拼写题从 v1.9.36 起改为「听发音 + 点字母块」，所以进题也要自动播一遍；
+   * 三个约束不变：
    *   1. 同一题只自动播一次（按题号记），答完重渲染不会又响一遍；
    *   2. 切题立刻停掉上一条，再延迟一小会儿播新的，避免和入场动画 / 上一题抢音频焦点；
    *   3. 页面隐藏、离开、结算时取消延迟任务，不会在后台突然出声。
    */
   autoPlayWord() {
     const q = this.data.q;
-    if (!q || (q.type !== 1 && q.type !== 4)) return;
+    if (!q || (q.type !== 1 && q.type !== 4 && q.type !== 2)) return;
     if (this._hidden || this._destroyed) return;
     if (this._autoAudioKey === q.id) return;
     this._autoAudioKey = q.id;
@@ -698,8 +699,8 @@ Page({
   onAudio() {
     const q = this.data.q;
     if (!q) return;
-    // 中→英 / 英→中：手动点单词旁的喇叭重听，自动播放失败也不拦
-    if (q.type === 1 || q.type === 4) {
+    // 中→英 / 英→中 / 拼写：手动点单词旁的喇叭重听，自动播放失败也不拦
+    if (q.type === 1 || q.type === 4 || q.type === 2) {
       this.playWordAudio(false);
       return;
     }

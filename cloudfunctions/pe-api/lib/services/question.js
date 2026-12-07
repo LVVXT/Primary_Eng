@@ -116,6 +116,36 @@ function buildOptions(correctWord, distractors, salt, field) {
  * @param {number} type 题型
  * @param {number} stage 阶段序号 1~3（阶段推进用，可缺省）
  */
+/**
+ * 拼写题的字母块（v1.9.36）
+ *
+ * 取单词的全部字母（含重复字母，各自独立成块），按题号哈希做确定性乱序：
+ * 同一道题每次进来顺序一致（重试不会「换一批字母」），但相对字母表 / 原词顺序是乱的。
+ * 长度 > 1 且乱序结果恰好等于原序时整体左移一位，避免「照顺序点一遍就对了」。
+ *
+ * @param {string} word 目标单词
+ * @param {string} salt 乱序种子（用题目 id，保证同题稳定）
+ * @returns {Array<{id:string, ch:string}>}
+ */
+function spellTiles(word, salt) {
+  const chars = String(word || '').split('');
+  const n = chars.length;
+  if (!n) return [];
+  const list = chars.map((ch) => ({ ch }));
+  // Fisher-Yates：用 LCG 而不是 Math.random，服务端与云端结果必须一致
+  let seed = (hash(salt) * 7919 + 104729) % 2147483647;
+  for (let i = n - 1; i > 0; i -= 1) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    const j = seed % (i + 1);
+    const t = list[i];
+    list[i] = list[j];
+    list[j] = t;
+  }
+  const same = list.every((x, i) => x.ch === chars[i]);
+  if (n > 1 && same) list.push(list.shift());
+  return list.map((x, i) => ({ id: 't' + (i + 1), ch: x.ch }));
+}
+
 function buildQuestion(word, pool, type, stage) {
   const salt = word.id + '-' + type;
   const id = 'Q_' + word.id + '_' + type;
@@ -160,11 +190,13 @@ function buildQuestion(word, pool, type, stage) {
     });
   }
 
-  // 拼写
+  // 拼写（v1.9.36：不再调系统键盘，改为「听发音 + 点字母块」）
   if (type === TYPE.SPELL) {
     return Object.assign(base, {
-      stem: '根据中文释义，拼写这个单词',
-      hint: word.word.charAt(0).toUpperCase() + ' 开头 · 共 ' + word.word.replace(/[^a-zA-Z]/g, '').length + ' 个字母',
+      stem: '听发音，点字母拼出这个单词',
+      // 字母块已经给出全部字母，再提示首字母没有意义；只说数量与操作
+      hint: '共 ' + word.word.replace(/[^a-zA-Z]/g, '').length + ' 个字母，按顺序点字母块',
+      tiles: spellTiles(word.word, id),
       options: [],
       answer: word.word,
       answerText: word.word
@@ -407,6 +439,7 @@ module.exports = {
   buildListen,
   buildListenSet,
   listenSubtypes,
+  spellTiles,
   listenSubtypeLabel,
   splitDialog,
   splitDialogCn,

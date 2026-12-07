@@ -520,7 +520,10 @@ function loadPage(rel, apiStub) {
   quizPage.data.q = { id: 'Q3', type: 2, word: 'cat', phonetic: '', audio: '' };
   quizPage.autoPlayWord();
   await sleep(340);
-  eq('拼写题不自动播', fake.playCount, afterType4);
+  eq('拼写题也自动播一遍（听音拼写）', fake.playCount, afterType4 + 1);
+  ok('拼写题播的是本题单词', fake.src.indexOf('cat') >= 0, fake.src);
+  fake.emit('ended');
+  const afterSpell = fake.playCount;
   // 页面 render 会先 stopWordAudio，这里模拟同样的顺序
   quizPage.stopWordAudio();
   eq('切到拼写题会停掉上一条发音', fake.stopCount > stopBeforeSpell, true);
@@ -528,7 +531,7 @@ function loadPage(rel, apiStub) {
   quizPage.data.q = { id: 'Q4', type: 3, word: '', phonetic: '', audio: '', audioText: 'hello' };
   quizPage.autoPlayWord();
   await sleep(340);
-  eq('听音题不自动播（交给大喇叭 / 对话卡）', fake.playCount, afterType4);
+  eq('听音题不自动播（交给大喇叭 / 对话卡）', fake.playCount, afterSpell);
 
   quizPage.data.q = { id: 'Q5', type: 1, word: 'dog', phonetic: '', audio: '' };
   const beforeHide = fake.playCount;
@@ -879,7 +882,10 @@ function loadPage(rel, apiStub) {
 
   function makePanel(q) {
     const inst = {
-      data: { selected: '', text: '', letters: [], opts: [], hintId: '', hasHint: false, locked: false },
+      data: {
+        selected: '', text: '', letters: [], opts: [], hintId: '', hasHint: false, locked: false,
+        tiles: [], slots: [], picked: []
+      },
       events: [],
       triggerEvent(name, detail) {
         this.events.push({ name, detail });
@@ -888,7 +894,8 @@ function loadPage(rel, apiStub) {
         Object.assign(this.data, patch);
       }
     };
-    ['pick', 'onPressStart', 'onPressMove', 'onPressEnd', '_faceOf', '_cancelTimer', '_resetPress']
+    ['pick', 'onPressStart', 'onPressMove', 'onPressEnd', '_faceOf', '_cancelTimer', '_resetPress',
+      'pickTile', 'backspace', 'submitSpell', '_spellOf']
       .forEach((m) => {
         inst[m] = panelCfg.methods[m].bind(inst);
       });
@@ -1823,6 +1830,136 @@ function loadPage(rel, apiStub) {
   eq('二级行同步为新清单', wgPage2.data.subFilters.length, 2);
 
   delete global.getApp;
+
+  /* -------------------- W 拼写题：字母块作答（v1.9.36） -------------------- */
+  console.log('\n【W】拼写题：听发音 + 点字母块');
+
+  const spPanelFile = path.join(ROOT, 'components', 'answer-panel', 'answer-panel.js');
+  let spCfg = null;
+  global.Component = (cfg) => { spCfg = cfg; };
+  delete require.cache[require.resolve(spPanelFile)];
+  require(spPanelFile);
+
+  function makeSpellPanel(q) {
+    const inst = {
+      data: {
+        selected: '', text: '', letters: [], opts: [], hintId: '', hasHint: false, locked: false,
+        tiles: [], slots: [], picked: []
+      },
+      events: [],
+      triggerEvent(name, detail) { this.events.push({ name, detail }); },
+      setData(patch) { Object.assign(this.data, patch); }
+    };
+    ['pickTile', 'backspace', 'submitSpell', '_spellOf', '_resetPress', '_cancelTimer']
+      .forEach((m) => { inst[m] = spCfg.methods[m].bind(inst); });
+    spCfg.observers.question.call(inst, q);
+    return inst;
+  }
+
+  // —— 服务端：字母块 = 该词全部字母，乱序且稳定 ——
+  const qSvc = require(path.join(ROOT, 'services', 'question'));
+  const { WORDS: ALL_WORDS } = require(path.join(ROOT, 'mock', 'words'));
+  const pubWords = ALL_WORDS.filter((w) => w.status === 1);
+  const spellQs = qSvc.buildForWords(pubWords.slice(0, 12), pubWords).filter((q) => q.type === 2);
+  ok('拼写题都带字母块', spellQs.length > 0 && spellQs.every((q) => q.tiles && q.tiles.length),
+    spellQs.length + ' 题');
+  ok('字母块数量等于单词字母数',
+    spellQs.every((q) => q.tiles.length === q.word.length),
+    spellQs.map((q) => q.tiles.length + '/' + q.word.length).join(','));
+  ok('字母块正好是该词的全部字母（含重复字母各自成块）',
+    spellQs.every((q) => q.tiles.map((t) => t.ch).sort().join('') === q.word.split('').sort().join('')));
+  ok('字母块是乱序（不等于单词原序）',
+    spellQs.every((q) => q.tiles.map((t) => t.ch).join('') !== q.word),
+    spellQs.map((q) => q.word + '→' + q.tiles.map((t) => t.ch).join('')).slice(0, 3).join(' '));
+  ok('字母块 id 唯一',
+    spellQs.every((q) => new Set(q.tiles.map((t) => t.id)).size === q.tiles.length));
+  eq('同一题两次生成顺序一致（重试不会换字母）',
+    JSON.stringify(qSvc.spellTiles('banana', 'Q_W1_2')),
+    JSON.stringify(qSvc.spellTiles('banana', 'Q_W1_2')));
+  ok('拼写题不再提示首字母', spellQs.every((q) => q.hint.indexOf('开头') < 0), spellQs[0].hint);
+  ok('拼写题题干说明「听发音 + 点字母」',
+    spellQs.every((q) => q.stem.indexOf('听发音') >= 0 && q.stem.indexOf('字母') >= 0), spellQs[0].stem);
+
+  // —— 下发：字母块随题目下发，旧会话也能补算 ——
+  const stripSrc2 = fs.readFileSync(path.join(ROOT, 'services', 'api.js'), 'utf8');
+  ok('下发拼写题时带字母块',
+    stripSrc2.indexOf('tiles: q.type === 2') > 0
+      && stripSrc2.indexOf('question.spellTiles(q.word, q.id)') > 0);
+
+  // —— 组件：点字母 → 填槽 → 退格 → 提交 ——
+  const spellQ = {
+    type: 2, word: 'cat', cn: '猫', hint: '共 3 个字母，按顺序点字母块',
+    tiles: [{ id: 't1', ch: 'a' }, { id: 't2', ch: 't' }, { id: 't3', ch: 'c' }]
+  };
+  const sp = makeSpellPanel(spellQ);
+  eq('字母块初始化', sp.data.tiles.length, 3);
+  eq('答题槽与字母块等长', sp.data.slots.length, 3);
+  eq('答题槽初始为空', sp.data.slots.map((x) => x.ch).join(''), '');
+  ok('字母块初始都可用', sp.data.tiles.every((t) => !t.used));
+
+  sp.pickTile({ currentTarget: { dataset: { id: 't2' } } });
+  eq('点字母填进第一个槽', sp.data.slots[0].ch, 't');
+  eq('拼出的文本跟着变', sp.data.text, 't');
+  eq('用过的字母块标记 used', sp.data.tiles.filter((t) => t.id === 't2')[0].used, true);
+
+  sp.pickTile({ currentTarget: { dataset: { id: 't2' } } });
+  eq('同一个字母块不能重复使用', sp.data.text, 't');
+
+  sp.pickTile({ currentTarget: { dataset: { id: 't1' } } });
+  sp.pickTile({ currentTarget: { dataset: { id: 't3' } } });
+  eq('按点击顺序拼出文本', sp.data.text, 'tac');
+  eq('槽位全部填满', sp.data.slots.map((x) => x.ch).join(''), 'tac');
+
+  sp.pickTile({ currentTarget: { dataset: { id: 't1' } } });
+  eq('槽满后再点不会超出', sp.data.text, 'tac');
+
+  sp.backspace();
+  eq('退格撤回最后一个字母', sp.data.text, 'ta');
+  eq('退格后槽位清空一格', sp.data.slots[2].ch, '');
+  eq('退格后字母块恢复可用', sp.data.tiles.filter((t) => t.id === 't3')[0].used, false);
+
+  sp.submitSpell();
+  const spEvent = sp.events[sp.events.length - 1];
+  eq('提交把拼出的文本交给页面', spEvent.detail.answer, 'ta');
+  eq('提交标记为拼写类型', spEvent.detail.kind, 'spell');
+
+  sp.data.locked = true;
+  sp.pickTile({ currentTarget: { dataset: { id: 't3' } } });
+  eq('锁定后不能再点字母', sp.data.text, 'ta');
+  sp.data.locked = false;
+
+  // 答错重来：result 置空时字母块与槽位一起复位
+  spCfg.observers.result.call(sp, null);
+  eq('重答时清空已选', sp.data.picked.length, 0);
+  eq('重答时槽位清空', sp.data.slots.map((x) => x.ch).join(''), '');
+  ok('重答时字母块全部可用', sp.data.tiles.every((t) => !t.used));
+  eq('重答时提交文本清空', sp.data.text, '');
+
+  // 非拼写题不产生字母块（模板不会渲染拼写区）
+  const notSpell = makeSpellPanel({ type: 1, options: [{ id: 'o1', text: 'apple', letter: 'A', en: '', cn: '苹果' }] });
+  eq('选择题没有字母块', notSpell.data.tiles.length, 0);
+
+  // —— 静态接线：不再有键盘输入 ——
+  const spWxml = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxml'), 'utf8');
+  const spWxss = fs.readFileSync(path.join(ROOT, 'components', 'answer-panel', 'answer-panel.wxss'), 'utf8');
+  ok('拼写区不再使用 input（不调系统键盘）',
+    spWxml.indexOf('<input') < 0 && spWxml.indexOf('bindinput') < 0 && spWxml.indexOf('spell__input') < 0);
+  ok('拼写区渲染答题槽与字母块',
+    spWxml.indexOf('class="slots') > 0 && spWxml.indexOf('{{item.ch}}') > 0 && spWxml.indexOf('class="tile ') > 0
+      && spWxml.indexOf('bindtap="pickTile"') > 0);
+  ok('拼写区带发音按钮（与其它题型同一套 wordplay）',
+    spWxml.indexOf('question.type === 2') > 0 && spWxml.indexOf('catchtap="playAudio"') > 0);
+  ok('退格与提交按钮都在', spWxml.indexOf('bindtap="backspace"') > 0
+    && spWxml.indexOf('bindtap="submitSpell"') > 0);
+  ok('字母块与槽位样式齐全',
+    spWxss.indexOf('.tile {') > 0 && spWxss.indexOf('.tile.is-used') > 0
+      && spWxss.indexOf('.slot {') > 0 && spWxss.indexOf('.slot.is-filled') > 0);
+  const quizSrcW = fs.readFileSync(path.join(ROOT, 'pages', 'quiz', 'quiz.js'), 'utf8');
+  ok('测试页拼写题进题自动播发音',
+    quizSrcW.indexOf('q.type !== 1 && q.type !== 4 && q.type !== 2') > 0);
+  const trainSrcW = fs.readFileSync(path.join(ROOT, 'pages', 'train', 'train.js'), 'utf8');
+  ok('训练页拼写题同样自动播发音',
+    trainSrcW.indexOf('autoPlaySpell()') > 0 && trainSrcW.indexOf('q.type !== 2') > 0);
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

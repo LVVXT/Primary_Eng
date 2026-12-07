@@ -347,6 +347,11 @@ function stripQuestions(list) {
     // 对话题不再下发明文；其它听音题仍带朗读文本（单词题需要它拼单词音源）
     audioText: q.subtype === 'dialog' ? '' : (q.audioText || ''),
     fp: hashUtil.fingerprintOf(q, judgeUtil.normalize),
+    // 拼写题（type 2）的字母块：全部字母 + 乱序（v1.9.36）。其它题型为空数组。
+    // 旧会话里的题没有 tiles 字段，这里按同样的规则补算，避免续做时没有字母块可用。
+    tiles: q.type === 2
+      ? (q.tiles && q.tiles.length ? q.tiles : question.spellTiles(q.word, q.id)).map((t) => ({ id: t.id, ch: t.ch }))
+      : [],
     // 选项带 en / cn：客户端长按选项时在框内显示「另一面」（v1.9.23），空值表示该选项无提示
     options: (q.options || []).map((o) => ({
       id: o.id,

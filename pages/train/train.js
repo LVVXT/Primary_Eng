@@ -223,6 +223,8 @@ Page({
           if (this.bannerTimer) clearTimeout(this.bannerTimer);
           this.bannerTimer = setTimeout(() => this.setData({ banner: '' }), 1800);
         }
+        // 拼写题要「听发音再拼」：进题自动播一遍（与测试页同一套处理）
+        this.autoPlaySpell();
       }
     );
     // 听音题进题即预取录音：第一次点击就不用等下载
@@ -574,8 +576,21 @@ Page({
       return;
     }
 
+    // 拼写 / 选择题：单词发音，状态回写给答题组件的喇叭（v1.9.36）
+    this.playWordAudio(false);
+  },
+
+  /** 播放当前单词发音；auto=true 时不弹错误提示（进题自动播，不打扰） */
+  playWordAudio(auto) {
+    const q = this.data.q;
+    if (!q) return;
+    this.setData({ audioState: 'loading' });
     audio.speak({ audio: q.audio, word: q.word }, {
+      onStart: () => this.setData({ audioState: 'playing' }),
+      onEnd: () => this.setData({ audioState: 'idle' }),
       onError: (msg, code) => {
+        this.setData({ audioState: 'idle' });
+        if (auto) return;
         wx.showToast({
           title: code === 'empty' ? '暂未接入发音，已模拟播放' : msg + '，请检查网络后重试',
           icon: 'none'
@@ -584,13 +599,37 @@ Page({
     });
   },
 
+  /** 拼写题进题自动播一遍（同一题只播一次，切题 / 离开会取消） */
+  autoPlaySpell() {
+    const q = this.data.q;
+    if (!q || q.type !== 2 || this._hidden) return;
+    if (this._autoSpellKey === q.id) return;
+    this._autoSpellKey = q.id;
+    if (this.spellTimer) clearTimeout(this.spellTimer);
+    this.spellTimer = setTimeout(() => {
+      this.spellTimer = null;
+      const cur = this.data.q;
+      if (!cur || cur.id !== q.id || this._hidden) return;
+      this.playWordAudio(true);
+    }, 240);
+  },
+
   onHide() {
+    this._hidden = true;
+    if (this.spellTimer) {
+      clearTimeout(this.spellTimer);
+      this.spellTimer = null;
+    }
     audio.stop();
     // 离开页面时把播放态复位，回来不会停在「正在播放」或某一句的中间
     if (this._seq) this._seq = null;
     if (this.data.audioState !== 'idle' || this.data.lineIndex !== -1) {
       this.setData({ audioState: 'idle', lineIndex: -1 });
     }
+  },
+
+  onShow() {
+    this._hidden = false;
   },
 
   goHome() {

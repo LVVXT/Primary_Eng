@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>拼写题字母块预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #EDF7FF;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #16233A;
+  }
+  .nav { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
+  .card { margin: 8px 16px 0; }
+  .stem { font-size: 15px; color: #4B6484; margin-bottom: 14px; }
+
+  .panel { background: rgba(255,255,255,.55); border-radius: 24px; padding: 18px 16px; }
+
+  .head { display: flex; align-items: center; gap: 10px; }
+  .main { flex: 1; }
+  .cn { font-size: 16px; font-weight: 600; color: #4B6484; }
+  .pos { display: block; margin-top: 2px; font-size: 11px; color: #7C97B4; }
+  .play {
+    width: 40px; height: 40px; border-radius: 50%; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(31,97,254,.12);
+  }
+  .play .spk { position: relative; width: 22px; height: 16px; }
+  .play .box { position: absolute; left: 1px; top: 5px; width: 5px; height: 6px; background: #1F61FE; border-radius: 1px; }
+  .play .cone {
+    position: absolute; left: 5px; top: 2px; width: 9px; height: 12px; background: #1F61FE;
+    clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 70%);
+  }
+  .play .wave {
+    position: absolute; left: 15px; top: 3px; width: 6px; height: 10px;
+    border: 2px solid #1F61FE; border-left: 0; border-top-color: transparent; border-bottom-color: transparent;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .slots {
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    margin-top: 13px; padding: 11px 10px; min-height: 56px;
+    border-radius: 14px; background: rgba(255,255,255,.92);
+    box-shadow: 0 8px 20px rgba(31,97,254,.06);
+  }
+  .slot {
+    width: 30px; height: 36px; border-radius: 6px;
+    border-bottom: 2px solid rgba(31,97,254,.22);
+    background: rgba(31,97,254,.05);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #16233A;
+  }
+  .slot.on { border-bottom-color: #1F61FE; background: rgba(31,97,254,.09); color: #1449C4; }
+
+  .tiles { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .tile {
+    width: 42px; height: 42px; border-radius: 9px; background: #fff;
+    box-shadow: 0 8px 20px rgba(31,97,254,.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 800;
+  }
+  .tile.used { opacity: .26; background: rgba(31,97,254,.08); box-shadow: none; }
+
+  .hint { margin-top: 9px; font-size: 11px; color: #7C97B4; }
+
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .btn { height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+  .btn--soft { width: 100px; background: rgba(31,97,254,.1); color: #1449C4; }
+  .btn--primary { flex: 1; background: #1F61FE; color: #fff; box-shadow: 0 10px 24px rgba(31,97,254,.28); }
+
+  .label { margin: 20px 16px 8px; font-size: 11px; color: #7C97B4; }
+  .note { margin: 14px 16px 22px; padding: 10px 12px; border-radius: 12px; background: rgba(31,97,254,.06); font-size: 11px; line-height: 1.6; color: #4B6484; }
+  .note b { color: #16233A; }
+</style>
+</head>
+<body>
+  <div class="nav">分级测试</div>
+
+  <div class="card">
+    <div class="stem">第三阶段 · 拼写 · 第 21 / 30 题</div>
+    <div class="panel">
+      <div class="head">
+        <div class="main">
+          <div class="cn">大象</div>
+          <span class="pos">n.</span>
+        </div>
+        <div class="play"><div class="spk"><i class="box"></i><i class="cone"></i><i class="wave"></i></div></div>
+      </div>
+
+      <div class="slots">
+        <div class="slot on">e</div>
+        <div class="slot on">l</div>
+        <div class="slot on">e</div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">l</div>
+        <div class="tile">h</div>
+        <div class="tile used">e</div>
+        <div class="tile">n</div>
+        <div class="tile">p</div>
+        <div class="tile">t</div>
+        <div class="tile">a</div>
+        <div class="tile used">e</div>
+      </div>
+
+      <div class="hint">共 8 个字母，按顺序点字母块</div>
+    </div>
+
+    <div class="actions">
+      <div class="btn btn--soft">退格</div>
+      <div class="btn btn--primary">提交答案</div>
+    </div>
+  </div>
+
+  <div class="label">答错后：正确拼写对照 + 字母块复位</div>
+  <div class="card" style="margin-bottom:0">
+    <div class="panel">
+      <div class="head">
+        <div class="main">
+          <div class="cn">大象</div>
+          <span class="pos">n.</span>
+        </div>
+        <div class="play"><div class="spk"><i class="box"></i><i class="cone"></i><i class="wave"></i></div></div>
+      </div>
+
+      <div class="slots" style="box-shadow:0 0 0 1.5px rgba(245,84,75,.4)">
+        <div class="slot on">e</div>
+        <div class="slot on">l</div>
+        <div class="slot on">e</div>
+        <div class="slot on">f</div>
+        <div class="slot on">a</div>
+        <div class="slot on">n</div>
+        <div class="slot on">t</div>
+        <div class="slot on">s</div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">l</div>
+        <div class="tile">h</div>
+        <div class="tile">e</div>
+        <div class="tile">n</div>
+        <div class="tile">p</div>
+        <div class="tile">t</div>
+        <div class="tile">a</div>
+        <div class="tile">e</div>
+      </div>
+
+      <div class="hint">共 8 个字母，按顺序点字母块</div>
+
+      <div style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.8)">
+        <div style="font-size:11px;color:#7C97B4">正确拼写</div>
+        <div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;font-size:22px;font-weight:800;letter-spacing:1px">
+          <span style="color:#18A96B">e</span><span style="color:#18A96B">l</span><span style="color:#18A96B">e</span><span style="color:#18A96B">p</span><span style="color:#18A96B">h</span><span style="color:#18A96B">a</span><span style="color:#18A96B">n</span><span style="color:#18A96B">t</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>不再调系统键盘</b>：拼写题只保留字母块。<br />
+    <b>字母块</b>：该词全部字母（重复字母各自成块），乱序下发、同题顺序固定；用过的块变淡不可再点。<br />
+    <b>录音</b>：进题自动播一遍，右上角喇叭可重听；答错可退格重拼。
+  </div>
+</body>
+</html>

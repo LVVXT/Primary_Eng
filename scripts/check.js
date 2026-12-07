@@ -781,6 +781,31 @@ async function testChoiceSentence() {
   const spell = start.data.questions.filter((q) => q.type === 2)[0];
   eq('拼写题不带例句', spell.sentenceBefore + spell.sentenceHit + spell.sentenceAfter + spell.sentenceCn, '');
 
+  /* —— 拼写题：字母块（v1.9.36） —— */
+  ok('拼写题下发字母块', !!spell.tiles && spell.tiles.length > 0, spell.tiles && spell.tiles.length + ' 块');
+  eq('字母块数量 = 单词字母数', spell.tiles.length, spell.word.length);
+  eq('字母块正好是该词的全部字母（含重复）',
+    spell.tiles.map((t) => t.ch).sort().join(''), spell.word.split('').sort().join(''));
+  ok('字母块是乱序的', spell.tiles.map((t) => t.ch).join('') !== spell.word,
+    spell.word + ' → ' + spell.tiles.map((t) => t.ch).join(''));
+  eq('字母块 id 唯一', new Set(spell.tiles.map((t) => t.id)).size, spell.tiles.length);
+  ok('拼写题不下发答案文本', spell.answerText === undefined, JSON.stringify(spell.answerText));
+  ok('拼写题带发音（听音拼写）', !!spell.audio || !!spell.word, spell.audio);
+  ok('选择题不带字母块',
+    start.data.questions.filter((q) => q.type !== 2).every((q) => q.tiles.length === 0));
+
+  // 用字母块拼出正确答案 → 判对（字母块与判题互不影响）
+  const spellSession = store.get().sessions.filter((x) => x.id === start.data.sessionId)[0];
+  const spellFull = spellSession.questions.filter((x) => x.id === spell.id)[0];
+  const spelled = spell.tiles.map((t) => t.ch).join('');
+  ok('乱序字母块能拼回原词', spelled.split('').sort().join('') === spellFull.answer.split('').sort().join(''));
+  const spellRight = await api.submitAnswer({
+    sessionId: start.data.sessionId,
+    questionId: spell.id,
+    answer: spellFull.answer
+  });
+  eq('按字母块拼出的正确单词判对', spellRight.data.isCorrect, true);
+
   // 判题逻辑不变：中→英仍然对选项 id 判定（正确答案 = 选项里与词条 word 相同的那一项）
   const q = q1;
   const right = q.options.filter((o) => o.text.toLowerCase() === q.word.toLowerCase())[0];

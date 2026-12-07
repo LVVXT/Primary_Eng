@@ -297,46 +297,125 @@
   color: var(--c-ink-2);
 }
 
+/* ============ 拼写：听发音 + 点字母块（v1.9.36） ============
+ * 布局顺序：中文释义 + 喇叭 → 答题槽 → 字母块 → 提示 → 正确拼写对照。
+ * 槽位与字母块同宽（62rpx），一行放不下自动换行；字母块按下缩放，用过的降透明度不可再点。
+ */
+.spell__head {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.spell__main {
+  flex: 1;
+  min-width: 0;
+}
+
 .spell__cn {
   font-size: 32rpx;
   font-weight: 600;
   color: var(--c-ink-2);
-  margin-bottom: 18rpx;
+  line-height: 1.4;
 }
 
-.spell__input {
-  height: 112rpx;
-  border-radius: var(--r-md);
-  background: #FFFFFF;
-  padding: 0 28rpx;
-  font-size: 40rpx;
-  font-weight: 700;
-  color: var(--c-ink);
-  box-shadow: var(--sh-card);
-}
-
-.spell__input.is-ok {
-  box-shadow: 0 0 0 3rpx rgba(24, 169, 107, 0.4);
-}
-
-.spell__input.is-bad {
-  box-shadow: 0 0 0 3rpx rgba(245, 84, 75, 0.4);
-}
-
-.spell__ph {
-  color: #B4C6D8;
-  font-size: 28rpx;
-  font-weight: 400;
-}
-
-.spell__hint {
-  margin-top: 14rpx;
+.spell__pos {
+  display: block;
+  margin-top: 4rpx;
   font-size: 22rpx;
   color: var(--c-ink-3);
 }
 
-.spell__submit {
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 26rpx;
+  padding: 22rpx 20rpx;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--sh-card);
+  min-height: 112rpx;
+  align-items: center;
+  transition: box-shadow 160ms ease-out;
+}
+
+.slots.is-ok {
+  box-shadow: 0 0 0 3rpx rgba(24, 169, 107, 0.4);
+}
+
+.slots.is-bad {
+  box-shadow: 0 0 0 3rpx rgba(245, 84, 75, 0.4);
+}
+
+.slot {
+  width: 62rpx;
+  height: 72rpx;
+  border-radius: 12rpx;
+  border-bottom: 4rpx solid rgba(31, 97, 254, 0.22);
+  background: rgba(31, 97, 254, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  font-weight: 800;
+  color: var(--c-ink);
+  text-transform: lowercase;
+}
+
+.slot.is-filled {
+  border-bottom-color: var(--c-primary);
+  background: var(--c-primary-ghost);
+  color: var(--c-primary-deep);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 24rpx;
+}
+
+.tile {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 18rpx;
+  background: #FFFFFF;
+  box-shadow: var(--sh-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+  font-weight: 800;
+  color: var(--c-ink);
+  transition: transform 120ms ease-out, opacity 140ms ease-out, background 140ms ease-out;
+}
+
+.tile.is-used {
+  opacity: 0.26;
+  background: rgba(31, 97, 254, 0.08);
+  box-shadow: none;
+}
+
+.spell__hint {
+  margin-top: 18rpx;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+}
+
+.spell__actions {
+  display: flex;
+  gap: 20rpx;
   margin-top: 28rpx;
+}
+
+.spell__back {
+  flex-shrink: 0;
+  width: 200rpx;
+}
+
+.spell__submit {
+  flex: 1;
 }
 
 .compare {
