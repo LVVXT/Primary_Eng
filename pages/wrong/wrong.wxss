@@ -65,6 +65,49 @@
   font-size: 24rpx;
 }
 
+/* 二级筛选行（v1.9.35）：左侧固定标签 + 可横滑的胶囊，展开时轻微下滑淡入 */
+.subfilters {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 10rpx;
+  padding: 10rpx 16rpx 10rpx 18rpx;
+  border-radius: var(--r-md);
+  background: rgba(31, 97, 254, 0.06);
+  animation: sub-in 160ms ease-out both;
+}
+
+.subfilters__k {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: var(--c-ink-3);
+  letter-spacing: 1rpx;
+}
+
+.subfilters__scroll {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.chip--xs {
+  height: 50rpx;
+  padding: 0 20rpx;
+  font-size: 22rpx;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.chip--xs.chip--active {
+  background: var(--c-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+@keyframes sub-in {
+  from { opacity: 0; transform: translateY(-6rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .body-inner {
   padding-top: 16rpx;
 }

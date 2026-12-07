@@ -1190,6 +1190,82 @@ async function testPreviewWords() {
     combo.data.total + ' 个');
 }
 
+/* ============================ 运行 ============================ */
+async function testWrongFilter() {
+  console.log('\n【D19】错题本两级筛选：翻译合并 + 听力子题型');
+  const lg = await api.login({ role: 1, bindCode: 'A7K2P9QX' });
+  eq('学生登录成功', lg.code, 0);
+
+  // 先造出「每种听力题型各一道错题」，二级筛选才有可筛的数据
+  const st = await api.listenStart({ count: 12 });
+  eq('听力组卷成功', st.code, 0);
+  const sess = store.get().sessions.filter((x) => x.id === st.data.sessionId)[0];
+  const seenSub = [];
+  for (let i = 0; i < sess.questions.length; i += 1) {
+    const q = sess.questions[i];
+    if (seenSub.indexOf(q.subtype) >= 0) continue;
+    seenSub.push(q.subtype);
+    const wrongOpt = q.options.filter((o) => o.id !== q.answer)[0];
+    await api.submitAnswer({ sessionId: st.data.sessionId, questionId: q.id, answer: wrongOpt.id });
+  }
+  await api.finishSession({ sessionId: st.data.sessionId });
+  ok('覆盖到多种听力题型', seenSub.length >= 3, seenSub.join(','));
+
+  // —— 一级：翻译 = 中→英(1) + 英→中(4) ——
+  const trans = await api.wrongList({ mastered: 0, types: [1, 4] });
+  ok('翻译筛选只含 type 1 / 4',
+    trans.data.list.every((x) => x.type === 1 || x.type === 4),
+    trans.data.list.map((x) => x.type).join(','));
+  const cn2en = await api.wrongList({ mastered: 0, type: 1 });
+  const en2cn = await api.wrongList({ mastered: 0, type: 4 });
+  eq('翻译 = 中→英 + 英→中 的条数之和',
+    trans.data.list.length, cn2en.data.list.length + en2cn.data.list.length);
+  ok('两个方向各自只含自己的题型',
+    cn2en.data.list.every((x) => x.type === 1) && en2cn.data.list.every((x) => x.type === 4));
+
+  // —— 听力题型清单来自题库 ——
+  const all = await api.wrongList({ mastered: 0 });
+  eq('返回听力题型清单', all.data.listenSubtypes.length, 6);
+  ok('题型清单带 key 与中文名',
+    all.data.listenSubtypes.every((x) => !!x.key && !!x.label),
+    all.data.listenSubtypes.map((x) => x.key + ':' + x.label).join(' '));
+
+  // —— 二级：听音 + 子题型 ——
+  const listenAll = await api.wrongList({ mastered: 0, type: 3 });
+  ok('听音筛选只含 type 3', listenAll.data.list.every((x) => x.type === 3));
+  const wordOnly = await api.wrongList({ mastered: 0, type: 3, subtype: 'word' });
+  ok('按子题型筛出结果', wordOnly.data.list.length > 0, wordOnly.data.list.length + ' 条');
+  ok('子题型结果全是该题型',
+    wordOnly.data.list.every((x) => x.subtype === 'word'), wordOnly.data.list.map((x) => x.subtype).join(','));
+  ok('子题型条数不超过听音总数', wordOnly.data.list.length <= listenAll.data.list.length);
+  const sum = [];
+  for (let i = 0; i < all.data.listenSubtypes.length; i += 1) {
+    const r = await api.wrongList({ mastered: 0, type: 3, subtype: all.data.listenSubtypes[i].key });
+    sum.push(r.data.list.length);
+  }
+  eq('各子题型条数之和 = 听音错题里带题型 key 的条数',
+    sum.reduce((a, b) => a + b, 0),
+    listenAll.data.list.filter((x) => !!x.subtype).length);
+
+  // —— 老记录只有题型中文名：按名字兜底，别把历史错题筛掉 ——
+  store.get().wrongWords.push({
+    id: 'WLEGACY', userId: store.get().user.id, wordId: 'QLEGACY', type: 3,
+    wrongCount: 1, firstWrongTime: Date.now(), lastWrongTime: Date.now(), mastered: 0,
+    listen: true, word: 'apple', cn: '苹果', level: 1, stem: '听录音，选出你听到的单词',
+    subtypeLabel: '辨音'
+  });
+  const legacy = await api.wrongList({ mastered: 0, type: 3, subtype: 'minimal' });
+  ok('老记录按题型中文名兜底匹配', legacy.data.list.some((x) => x.wordId === 'QLEGACY'),
+    legacy.data.list.map((x) => x.wordId).join(','));
+  const legacyOther = await api.wrongList({ mastered: 0, type: 3, subtype: 'word' });
+  ok('老记录不会串到别的题型', !legacyOther.data.list.some((x) => x.wordId === 'QLEGACY'));
+
+  // —— 掌握状态与题型筛选可叠加 ——
+  const masteredOn = await api.wrongList({ mastered: 1, types: [1, 4] });
+  ok('掌握状态 + 题型同时生效',
+    masteredOn.data.list.every((x) => x.mastered === 1 && (x.type === 1 || x.type === 4)));
+}
+
 (async () => {
   await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   await testCloud();
@@ -1215,6 +1291,7 @@ async function testPreviewWords() {
   await testMasterAll();
   await testRateWithMastered();
   await testPreviewWords();
+  await testWrongFilter();
 
   console.log('\n================ 结果 ================');
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

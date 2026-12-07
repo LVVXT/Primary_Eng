@@ -155,7 +155,9 @@ function wrongRows(state) {
       CN: x.cn || '',
       Level: S.num(x.level, 0),
       Stem: x.stem || '',
-      Subtype: x.subtypeLabel || ''
+      Subtype: x.subtypeLabel || '',
+      // 题型 key（word / meaning / …）：错题本二级筛选要按它精确匹配（v1.9.35）
+      SubtypeKey: x.subtype || ''
     }
   }));
 }
@@ -452,6 +454,7 @@ function fromRows(rows) {
       cn: ex.CN || '',
       level: S.num(ex.Level, 0),
       stem: ex.Stem || '',
+      subtype: ex.SubtypeKey || '',
       subtypeLabel: ex.Subtype || ''
     };
   });

@@ -18,6 +18,22 @@ const TYPE = { CHOICE: 1, SPELL: 2, LISTEN: 3, EN2CN: 4 };
 const TYPE_LABEL = { 1: '选择', 2: '拼写', 3: '听音', 4: '英译中' };
 const TYPE_TAG = { 1: 'choice', 2: 'spell', 3: 'listen', 4: 'en2cn' };
 
+/**
+ * 听力题型清单（错题本二级筛选用，v1.9.35）
+ *
+ * 直接来自内置听力题库的 SUBTYPES，页面不写死 —— 以后题库加题型，筛选项自动跟上。
+ * @returns {Array<{key:string,label:string}>}
+ */
+function listenSubtypes() {
+  return (listenBank.SUBTYPES || []).map((s) => ({ key: s.key, label: s.label }));
+}
+
+/** 题型 key → 中文名（兼容没有存 key 的老记录：用 label 反查） */
+function listenSubtypeLabel(key) {
+  const hit = (listenBank.SUBTYPES || []).filter((s) => s.key === key)[0];
+  return hit ? hit.label : '';
+}
+
 function hash(str) {
   let h = 0;
   for (let i = 0; i < str.length; i += 1) {
@@ -390,6 +406,8 @@ module.exports = {
   buildStageSet,
   buildListen,
   buildListenSet,
+  listenSubtypes,
+  listenSubtypeLabel,
   splitDialog,
   splitDialogCn,
   dialogScript,

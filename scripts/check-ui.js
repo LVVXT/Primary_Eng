@@ -1689,6 +1689,141 @@ function loadPage(rel, apiStub) {
   ok('只有听力错题时给出对应提示',
     wrongJs.indexOf('听力错题请在听力专练中继续巩固') > 0);
 
+  /* -------------------- V 错题本两级筛选（v1.9.35） -------------------- */
+  console.log('\n【V】错题本：翻译合并与听力题型二级筛选');
+
+  const wgJs = fs.readFileSync(path.join(ROOT, 'pages', 'wrong', 'wrong.js'), 'utf8');
+  const wgWxml = fs.readFileSync(path.join(ROOT, 'pages', 'wrong', 'wrong.wxml'), 'utf8');
+  const wgWxss = fs.readFileSync(path.join(ROOT, 'pages', 'wrong', 'wrong.wxss'), 'utf8');
+
+  ok('一级题型不再单列中译英 / 英译中', wgJs.indexOf("label: '中译英'") < 0
+    && wgJs.indexOf("label: '英译中'") < 0);
+  ok('一级出现「翻译」合并项', wgJs.indexOf("{ key: 'trans', label: '翻译' }") > 0);
+  ok('翻译的二级给出方向', wgJs.indexOf("label: '中→英'") > 0 && wgJs.indexOf("label: '英→中'") > 0);
+  ok('听力二级首项是「全部听音」', wgJs.indexOf("label: '全部听音'") > 0);
+  ok('二级行只在展开时渲染', wgWxml.indexOf('wx:if="{{subFilters.length}}"') > 0
+    && wgWxml.indexOf('bindtap="pickSub"') > 0 && wgWxml.indexOf('class="subfilters"') > 0);
+  ok('二级胶囊用更小号样式', wgWxss.indexOf('.chip--xs') > 0 && wgWxml.indexOf('chip--xs') > 0);
+  ok('切换一级会清空二级条件', wgJs.indexOf("const next = { typeKey: key, subKey: '' };") > 0);
+  ok('筛空时区分「没有错题」与「筛掉了」',
+    wgWxml.indexOf('没有符合条件的错题') > 0 && wgWxml.indexOf('bindtap="resetTypeFilter"') > 0);
+
+  // —— 行为：请求参数与二级行联动 ——
+  const wgCalls = [];
+  const wgRecords = [
+    { id: 'W1', type: 1, typeLabel: '选择', mastered: 0, wrongCount: 1, word: 'apple', cn: '苹果' },
+    { id: 'W2', type: 4, typeLabel: '英译中', mastered: 0, wrongCount: 1, word: 'pear', cn: '梨' },
+    { id: 'W3', type: 2, typeLabel: '拼写', mastered: 0, wrongCount: 1, word: 'cake', cn: '蛋糕' },
+    { id: 'L1', type: 3, typeLabel: '听音', mastered: 0, wrongCount: 1, isListen: true, subtype: 'word', subtypeLabel: '听音选词', word: 'bag', cn: '包' },
+    { id: 'L2', type: 3, typeLabel: '听音', mastered: 0, wrongCount: 1, isListen: true, subtype: 'minimal', subtypeLabel: '辨音', word: 'ship', cn: '船' }
+  ];
+  const wgSubtypes = [
+    { key: 'word', label: '听音选词' }, { key: 'meaning', label: '听音选义' },
+    { key: 'sentence', label: '听句选词' }, { key: 'dialog', label: '听对话选信息' },
+    { key: 'number', label: '听句选数字' }, { key: 'minimal', label: '辨音' }
+  ];
+  const wgStub = (p) => {
+    const q = p || {};
+    wgCalls.push(q);
+    let list = wgRecords.slice();
+    if (q.mastered === 0 || q.mastered === 1) list = list.filter((x) => x.mastered === q.mastered);
+    if (Array.isArray(q.types) && q.types.length) list = list.filter((x) => q.types.indexOf(x.type) >= 0);
+    else if (q.type) list = list.filter((x) => x.type === q.type);
+    if (q.subtype) list = list.filter((x) => x.subtype === q.subtype);
+    return Promise.resolve({
+      code: 0,
+      data: {
+        list,
+        total: wgRecords.length,
+        unmastered: 4,
+        retryable: 3,
+        masteredTotal: 1,
+        listenSubtypes: wgSubtypes
+      }
+    });
+  };
+
+  global.getApp = () => ({ globalData: { role: 1 } });
+  const wgPage = loadPage('pages/wrong/wrong.js', { wrongList: wgStub });
+  wgPage.onShow();
+  await flush();
+  eq('默认全部题型', wgPage.data.typeKey, '');
+  eq('默认不展开二级行', wgPage.data.subFilters.length, 0);
+  eq('首次加载即拿到听力题型清单', wgPage.data.listenSubtypes.length, 6);
+  eq('默认列出全部错题', wgPage.data.list.length, 5);
+  eq('默认没有题型筛选', wgPage.data.typeFiltered, false);
+
+  wgPage.pickType({ currentTarget: { dataset: { key: 'trans' } } });
+  await flush();
+  eq('选「翻译」一次查两个方向', JSON.stringify(wgCalls[wgCalls.length - 1].types), '[1,4]');
+  eq('翻译展开方向行', wgPage.data.subTitle, '方向');
+  eq('方向行有 3 个胶囊', wgPage.data.subFilters.length, 3);
+  eq('翻译结果含中→英与英→中', wgPage.data.list.map((x) => x.id).join(','), 'W1,W2');
+  eq('标记为题型筛选中', wgPage.data.typeFiltered, true);
+
+  wgPage.pickSub({ currentTarget: { dataset: { key: '4' } } });
+  await flush();
+  eq('选方向只查该题型', wgCalls[wgCalls.length - 1].type, 4);
+  eq('方向收窄后只剩英译中', wgPage.data.list.map((x) => x.id).join(','), 'W2');
+  eq('二级条件记在 subKey', wgPage.data.subKey, '4');
+
+  wgPage.pickType({ currentTarget: { dataset: { key: '3' } } });
+  await flush();
+  eq('切到听音时清掉方向条件', wgPage.data.subKey, '');
+  eq('听音请求不带 subtype', wgCalls[wgCalls.length - 1].subtype, undefined);
+  eq('听音请求 type=3', wgCalls[wgCalls.length - 1].type, 3);
+  eq('听音展开题型行', wgPage.data.subTitle, '听力题型');
+  eq('题型行 = 全部听音 + 6 种题型', wgPage.data.subFilters.length, 7);
+  eq('题型行首项是全部听音', wgPage.data.subFilters[0].label, '全部听音');
+  eq('听音列出两条', wgPage.data.list.length, 2);
+
+  wgPage.pickSub({ currentTarget: { dataset: { key: 'word' } } });
+  await flush();
+  eq('子题型带进请求', wgCalls[wgCalls.length - 1].subtype, 'word');
+  eq('只剩该子题型', wgPage.data.list.map((x) => x.id).join(','), 'L1');
+
+  wgPage.pickMaster({ currentTarget: { dataset: { key: '1' } } });
+  await flush();
+  eq('掌握状态与题型可叠加', wgCalls[wgCalls.length - 1].mastered, 1);
+  eq('切换掌握状态保留题型条件', wgPage.data.subKey, 'word');
+  eq('切换掌握状态保留一级题型', wgPage.data.typeKey, '3');
+
+  wgPage.pickType({ currentTarget: { dataset: { key: '2' } } });
+  await flush();
+  eq('切到拼写收起二级行', wgPage.data.subFilters.length, 0);
+  eq('拼写只查 type 2', wgCalls[wgCalls.length - 1].type, 2);
+
+  wgPage.resetTypeFilter();
+  await flush();
+  eq('清除题型筛选回到全部', wgPage.data.typeKey, '');
+  eq('清除后不再带题型参数', wgCalls[wgCalls.length - 1].type, undefined);
+  eq('清除只放开题型，掌握状态筛选仍生效', wgCalls[wgCalls.length - 1].mastered, 1);
+  wgPage.pickMaster({ currentTarget: { dataset: { key: 'all' } } });
+  await flush();
+  eq('再放开掌握状态后列出全部', wgPage.data.list.length, 5);
+
+  // 题型清单变化时，已选但不存在的子题型要自动回落
+  const wgPage2 = loadPage('pages/wrong/wrong.js', {
+    wrongList: (p) => {
+      const q = p || {};
+      const subs = q.type === 3 ? [{ key: 'word', label: '听音选词' }] : wgSubtypes;
+      return Promise.resolve({
+        code: 0,
+        data: {
+          list: wgRecords.slice(), total: 5, unmastered: 4, retryable: 3, masteredTotal: 1,
+          listenSubtypes: subs
+        }
+      });
+    }
+  });
+  wgPage2.setData({ typeKey: '3', subKey: 'minimal', subFilters: [{ key: '', label: '全部听音' }] });
+  wgPage2.load();
+  await flush();
+  eq('题型清单里已没有该题型时自动清空子条件', wgPage2.data.subKey, '');
+  eq('二级行同步为新清单', wgPage2.data.subFilters.length, 2);
+
+  delete global.getApp;
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

@@ -36,6 +36,22 @@
         >{{item.label}}</view>
       </view>
     </scroll-view>
+
+    <!-- 二级筛选（v1.9.35）：选「翻译」展开方向，选「听音」展开听力题型；其余题型不展开 -->
+    <view wx:if="{{subFilters.length}}" class="subfilters">
+      <text class="subfilters__k">{{subTitle}}</text>
+      <scroll-view scroll-x class="subfilters__scroll" enhanced show-scrollbar="{{false}}">
+        <view class="type-row">
+          <view
+            wx:for="{{subFilters}}"
+            wx:key="key"
+            class="chip chip--xs {{subKey === item.key ? 'chip--active' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="pickSub"
+          >{{item.label}}</view>
+        </view>
+      </scroll-view>
+    </view>
   </view>
 
   <scroll-view scroll-y class="page-body">
@@ -79,10 +95,18 @@
 
       <view wx:else class="empty">
         <view class="empty__icon">
-          <w-icon name="check" size="56" color="#18A96B" />
+          <w-icon wx:if="{{typeFiltered}}" name="search" size="56" color="#9FB4CB" />
+          <w-icon wx:else name="check" size="56" color="#18A96B" />
         </view>
-        <view class="empty__title">还没有错题，继续保持！</view>
-        <view class="empty__desc">做一次分级测试，错的词会自动收进来</view>
+        <block wx:if="{{typeFiltered}}">
+          <view class="empty__title">没有符合条件的错题</view>
+          <view class="empty__desc">换个题型或方向再看看</view>
+          <view class="btn btn--soft btn--sm mt-32" bindtap="resetTypeFilter">清除题型筛选</view>
+        </block>
+        <block wx:else>
+          <view class="empty__title">还没有错题，继续保持！</view>
+          <view class="empty__desc">做一次分级测试，错的词会自动收进来</view>
+        </block>
       </view>
     </view>
   </scroll-view>

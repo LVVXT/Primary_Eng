@@ -532,6 +532,8 @@ function recordListenWrong(state, q) {
     cn: q.answerCn || '',
     level: q.level || 0,
     stem: q.stem || '',
+    // 题型 key + 中文名：错题本二级筛选按 key 精确匹配，中文名用于展示（v1.9.35）
+    subtype: q.subtype || '',
     subtypeLabel: q.subtypeLabel || ''
   });
 }
@@ -1595,12 +1597,29 @@ function finishSession(payload) {
 
 /* ============================ F4 错题 ============================ */
 
+/**
+ * 错题列表
+ *
+ * v1.9.35 起支持二级筛选：
+ *   types   —— 一次选多个题型（「翻译」= [1, 4]，中→英 + 英→中 合并成一个入口）
+ *   subtype —— 听力子题型（word / meaning / …），只在 type=3 时有意义
+ * 老记录没有存 subtype，用题型中文名反查兜底，避免历史错题被筛掉。
+ */
 function wrongList(payload) {
-  const { mastered, type, wordId } = payload || {};
+  const { mastered, type, types, subtype, wordId } = payload || {};
   return request((state) => {
     let list = state.wrongWords.slice();
     if (mastered === 0 || mastered === 1) list = list.filter((x) => x.mastered === mastered);
-    if (type) list = list.filter((x) => x.type === Number(type));
+    const wantTypes = Array.isArray(types) && types.length
+      ? types.map(Number).filter((x) => !!x)
+      : (type ? [Number(type)] : []);
+    if (wantTypes.length) list = list.filter((x) => wantTypes.indexOf(x.type) >= 0);
+
+    const sub = String(subtype || '');
+    if (sub) {
+      const subLabel = question.listenSubtypeLabel(sub);
+      list = list.filter((x) => (x.subtype ? x.subtype === sub : (!x.subtype && !!subLabel && x.subtypeLabel === subLabel)));
+    }
     if (wordId) list = list.filter((x) => x.wordId === wordId);
 
     const items = list.map((x) => {
@@ -1618,6 +1637,7 @@ function wrongList(payload) {
         audio: w ? w.audio : '',
         isListen,
         stem: isListen ? (x.stem || '') : '',
+        subtype: isListen ? (x.subtype || '') : '',
         subtypeLabel: isListen ? (x.subtypeLabel || '') : '',
         retryable: !!w,
         type: x.type,
@@ -1642,7 +1662,15 @@ function wrongList(payload) {
     const total = state.wrongWords.length;
     // 可重练的只有「能对上单词库」的错题；听力错题只在列表里展示（v1.9.34）
     const retryable = items.filter((x) => x.retryable && !x.mastered).length;
-    return { list: items, total, unmastered, retryable, masteredTotal: total - unmastered };
+    return {
+      list: items,
+      total,
+      unmastered,
+      retryable,
+      masteredTotal: total - unmastered,
+      // 听力二级筛选项：由内置听力题库提供，页面不写死（v1.9.35）
+      listenSubtypes: question.listenSubtypes()
+    };
   });
 }
 

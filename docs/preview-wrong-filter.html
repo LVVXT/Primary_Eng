@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>错题本两级筛选预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #EDF7FF;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #16233A;
+  }
+  .nav { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
+  .head { padding: 4px 16px 14px; }
+  .overview { display: flex; align-items: center; gap: 0; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(31,97,254,.08); }
+  .ov { display: flex; flex-direction: column; }
+  .ov__n { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .ov__l { font-size: 11px; color: #7C97B4; margin-top: 2px; }
+  .ov__split { width: 1px; height: 26px; background: rgba(22,35,58,.08); margin: 0 16px; }
+  .grow { flex: 1; }
+  .tip { font-size: 10px; color: #9FB4CB; }
+
+  .filters { display: flex; gap: 6px; margin-top: 10px; }
+  .chip {
+    height: 28px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center;
+    font-size: 12px; background: #fff; color: #4B6484; box-shadow: 0 2px 8px rgba(31,97,254,.06);
+    white-space: nowrap;
+  }
+  .chip--active { background: #1F61FE; color: #fff; font-weight: 600; }
+  .subfilters {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px;
+    padding: 5px 8px 5px 9px; border-radius: 12px; background: rgba(31,97,254,.06);
+    overflow: hidden;
+  }
+  .subfilters__scroll {
+    display: flex; gap: 6px; flex: 1; min-width: 0; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .subfilters__k { flex-shrink: 0; font-size: 11px; color: #7C97B4; letter-spacing: .5px; }
+  .chip--xs { height: 25px; padding: 0 10px; font-size: 11px; background: rgba(255,255,255,.9); box-shadow: none; }
+  .chip--xs.chip--active { background: #1F61FE; color: #fff; font-weight: 600; }
+
+  .body { padding: 6px 16px 20px; }
+  .item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 6px 16px rgba(31,97,254,.05); position: relative; }
+  .bar { position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: #1F61FE; opacity: .5; }
+  .word { font-size: 16px; font-weight: 700; }
+  .tag { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: rgba(22,35,58,.06); color: #7C97B4; }
+  .cn { font-size: 12px; color: #4B6484; margin-top: 2px; }
+  .meta { font-size: 10px; color: #9FB4CB; margin-top: 2px; }
+  .num { font-size: 13px; font-weight: 700; color: #F5544B; }
+  .label { font-size: 11px; color: #7C97B4; margin: 14px 0 6px 2px; }
+  .note { margin: 4px 16px 20px; padding: 10px 12px; border-radius: 12px; background: rgba(31,97,254,.06); font-size: 11px; line-height: 1.6; color: #4B6484; }
+  .note b { color: #16233A; }
+</style>
+</head>
+<body>
+  <div class="nav">错题本</div>
+
+  <div class="head">
+    <div class="overview">
+      <div class="ov"><span class="ov__n">9</span><span class="ov__l">未掌握</span></div>
+      <div class="ov__split"></div>
+      <div class="ov"><span class="ov__n">3</span><span class="ov__l">已掌握</span></div>
+      <div class="grow"></div>
+      <span class="tip">判错自动收录，按词去重</span>
+    </div>
+
+    <div class="filters">
+      <div class="chip">全部题型</div>
+      <div class="chip chip--active">翻译</div>
+      <div class="chip">拼写</div>
+      <div class="chip">听音</div>
+    </div>
+    <div class="subfilters">
+      <span class="subfilters__k">方向</span>
+      <div class="chip chip--xs">全部方向</div>
+      <div class="chip chip--xs chip--active">中→英</div>
+      <div class="chip chip--xs">英→中</div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="item">
+      <div class="bar"></div>
+      <div class="grow">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="word">apple</span><span class="tag">选择</span>
+        </div>
+        <div class="cn">n. 苹果</div>
+        <div class="meta">2 分钟前 · 权重 3</div>
+      </div>
+      <span class="num">2</span>
+    </div>
+    <div class="item">
+      <div class="bar" style="opacity:.25"></div>
+      <div class="grow">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="word">library</span><span class="tag">选择</span>
+        </div>
+        <div class="cn">n. 图书馆</div>
+        <div class="meta">昨天 · 权重 2</div>
+      </div>
+      <span class="num">1</span>
+    </div>
+  </div>
+
+  <div class="label" style="margin-left:16px">选「听音」后展开的二级题型</div>
+  <div class="head" style="padding-top:0">
+    <div class="filters">
+      <div class="chip">全部题型</div>
+      <div class="chip">翻译</div>
+      <div class="chip">拼写</div>
+      <div class="chip chip--active">听音</div>
+    </div>
+    <div class="subfilters">
+      <span class="subfilters__k">听力题型</span>
+      <div class="subfilters__scroll">
+        <div class="chip chip--xs chip--active">全部听音</div>
+        <div class="chip chip--xs">听音选词</div>
+        <div class="chip chip--xs">听音选义</div>
+        <div class="chip chip--xs">听句选词</div>
+        <div class="chip chip--xs">听对话选信息</div>
+        <div class="chip chip--xs">听句选数字</div>
+        <div class="chip chip--xs">辨音</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="body" style="padding-top:0">
+    <div class="item">
+      <div class="bar" style="background:#F5544B;opacity:.6"></div>
+      <div class="grow">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="word">playground</span><span class="tag">听音</span>
+        </div>
+        <div class="cn">操场</div>
+        <div class="meta">辨音 · 3 分钟前 · 权重 4</div>
+      </div>
+      <span class="num">3</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>一级</b>：全部题型 / 翻译 / 拼写 / 听音 —— 中→英与英→中合并为「翻译」。<br />
+    <b>二级</b>：翻译展开方向，听音展开题库里的 6 种听力题型；切换一级自动清空二级。
+  </div>
+</body>
+</html>
