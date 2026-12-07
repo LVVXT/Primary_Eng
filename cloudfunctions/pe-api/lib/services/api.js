@@ -1464,6 +1464,31 @@ function finishSession(payload) {
     const rate = total ? correctCount / total : 0;
     const wrongList = sessionWords(state, Object.assign({}, session, { questions: effective }));
     const correctList = sessionCorrectWords(state, session, effective);
+
+    /**
+     * 听力专练的「题」清单（v1.9.33）
+     *
+     * 听力题没有 wordId，用不了上面的单词清单；但完成页同样需要「答对 / 答错」两份清单，
+     * 所以按题汇总题型、题干与正确答案，口径与单词清单一致：
+     * 一题只要首次答错就进「答错」，作答过且首次答对才进「答对」，未作答两边都不出现。
+     */
+    const listenQuestions = effective.filter((q) => q.type === 3);
+    const listenBrief = (q) => ({
+      id: q.id,
+      subtype: q.subtype || '',
+      subtypeLabel: q.subtypeLabel || '听音题',
+      stageLabel: q.stageLabel || '',
+      level: q.level || 0,
+      difficultyLabel: q.difficultyLabel || '',
+      stem: q.stem || '',
+      answerText: q.answerText || ''
+    });
+    const listenWrongList = listenQuestions
+      .filter((q) => attempts[q.id] && attempts[q.id].firstTry === false)
+      .map(listenBrief);
+    const listenCorrectList = listenQuestions
+      .filter((q) => attempts[q.id] && attempts[q.id].firstTry === true)
+      .map(listenBrief);
     session.status = 2;
     session.finishTime = Date.now();
 
@@ -1512,6 +1537,9 @@ function finishSession(payload) {
       wrongList,
       // 结果页两个清单：答错的词 / 答对的词（听力题没有 wordId，两张清单都为空）
       correctList,
+      // 听力专练完成页的两份清单：按「题」汇总（题型 / 题干 / 正确答案）
+      listenWrongList,
+      listenCorrectList,
       stats
     };
   });

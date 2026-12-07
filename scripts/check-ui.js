@@ -1590,6 +1590,77 @@ function loadPage(rel, apiStub) {
   eq('星云模式下预览仍可查词', pvPage.data.searchVisible, true);
   pvPage.closeSearch();
 
+  /* -------------------- T 听力完成页：题清单与结算（v1.9.33） -------------------- */
+  console.log('\n【T】听力专练：完成页清单与结算防重入');
+
+  const trWxml = fs.readFileSync(path.join(ROOT, 'pages', 'train', 'train.wxml'), 'utf8');
+  const trJs = fs.readFileSync(path.join(ROOT, 'pages', 'train', 'train.js'), 'utf8');
+  const listenDoneStart = trWxml.indexOf('<!-- 听力专练：与测试结果页同口径');
+  const listenDoneEnd = trWxml.indexOf('<!-- 训练方案：保留正确率环');
+  ok('听力完成页存在且与训练完成页分开', listenDoneStart > 0 && listenDoneEnd > listenDoneStart);
+  const listenDone = listenDoneStart > 0 && listenDoneEnd > listenDoneStart
+    ? trWxml.slice(listenDoneStart, listenDoneEnd)
+    : '';
+  ok('听力完成页不再展示正确率',
+    listenDone.indexOf('ratePercent') < 0 && listenDone.indexOf('本次正确率') < 0
+      && listenDone.indexOf('<ring') < 0);
+  ok('听力完成页给出答错 / 答对题清单',
+    listenDone.indexOf('答错的题') > 0 && listenDone.indexOf('答对的题') > 0
+      && listenDone.indexOf('wx:for="{{done.listenWrongList}}"') > 0
+      && listenDone.indexOf('wx:for="{{done.listenCorrectList}}"') > 0);
+  ok('答错题带题型、题干与正确答案',
+    listenDone.indexOf('{{item.subtypeLabel}}') > 0
+      && listenDone.indexOf('{{item.stem}}') > 0
+      && listenDone.indexOf('正确答案：{{item.answerText}}') > 0);
+  ok('两份清单都有空态说明',
+    listenDone.indexOf('本轮没有答错的题') > 0 && listenDone.indexOf('本轮没有答对的题') > 0);
+  ok('训练方案仍保留正确率环（训练反馈）',
+    trWxml.indexOf('本次正确率') > 0 && trWxml.indexOf('<ring') > 0);
+  ok('结算防重入（连点不会重复结算）', trJs.indexOf('if (this._finishing) return;') > 0);
+  ok('结算失败会复位并提示',
+    trJs.indexOf('结算失败，请检查网络后重试') > 0 && trJs.indexOf('this._finishing = false;') > 0);
+
+  // 行为：完成态映射清单，重复调用只结算一次
+  const trApi = require(path.join(ROOT, 'services', 'api.js'));
+  let trFinishCalls = 0;
+  trApi.finishSession = () => {
+    trFinishCalls += 1;
+    return Promise.resolve({
+      code: 0,
+      data: {
+        total: 5, correctCount: 4, wrongCount: 1, rate: 0.8, durationSec: 65,
+        stats: { mastered: 3 },
+        listenWrongList: [{ id: 'L1', subtypeLabel: '辨音', stem: '听录音，选出你听到的单词', answerText: 'horse', level: 3, difficultyLabel: '进阶' }],
+        listenCorrectList: [{ id: 'L2', subtypeLabel: '听音选词', stem: '听录音，选出你听到的单词', answerText: 'apple', level: 3, difficultyLabel: '基础' }]
+      }
+    });
+  };
+  const trPage = loadPage('pages/train/train.js', {});
+  trPage.setData({ mode: 'listen' });
+  trPage.sessionId = 'SL1';
+  trPage.finish();
+  trPage.finish();
+  await flush();
+  eq('连点「查看结果」只结算一次', trFinishCalls, 1);
+  eq('结算后进入完成态', trPage.data.stage, 'done');
+  eq('答错题清单映射到完成态', trPage.data.done.listenWrongList.length, 1);
+  eq('答对题清单映射到完成态', trPage.data.done.listenCorrectList.length, 1);
+  eq('完成态保留总题数', trPage.data.done.total, 5);
+  eq('清单项带正确答案', trPage.data.done.listenWrongList[0].answerText, 'horse');
+
+  // 老会话没有清单字段：兜底为空数组，模板不会报错
+  trApi.finishSession = () => Promise.resolve({
+    code: 0,
+    data: { total: 3, correctCount: 3, wrongCount: 0, rate: 1, durationSec: 30, stats: {} }
+  });
+  const trPage2 = loadPage('pages/train/train.js', {});
+  trPage2.setData({ mode: 'listen' });
+  trPage2.sessionId = 'SL2';
+  trPage2.finish();
+  await flush();
+  eq('老会话清单兜底为空',
+    trPage2.data.done.listenWrongList.length + trPage2.data.done.listenCorrectList.length, 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

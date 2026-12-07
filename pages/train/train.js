@@ -423,22 +423,38 @@ Page({
     this.render();
   },
 
+  /**
+   * 结算（v1.9.33 与测试页对齐）
+   *
+   * 三件事：`_finishing` 防重入（连点「查看结果」不会重复结算）、失败复位（否则遮罩与
+   * 按钮会永远卡住）、网络异常也要收尾。听力专练额外带上「答对 / 答错题」清单。
+   */
   finish() {
+    if (this._finishing) return;
+    this._finishing = true;
     this.clearTimers();
     // 最后一题答完立刻给「结算中」遮罩，进入结果态前不出现空等
     wx.showLoading({ title: '正在结算', mask: true });
     api.finishSession({ sessionId: this.sessionId }).then((res) => {
       wx.hideLoading();
       if (res.code !== 0) {
+        this._finishing = false;
         wx.showToast({ title: res.message, icon: 'none' });
         return;
       }
       this.setData({
         stage: 'done',
         done: Object.assign({}, res.data, {
-          ratePercent: Math.round(res.data.rate * 100)
+          ratePercent: Math.round(res.data.rate * 100),
+          // 老会话可能没有这两份清单，兜底成空数组，模板里直接取 length 不会报错
+          listenWrongList: res.data.listenWrongList || [],
+          listenCorrectList: res.data.listenCorrectList || []
         })
       });
+    }).catch(() => {
+      this._finishing = false;
+      wx.hideLoading();
+      wx.showToast({ title: '结算失败，请检查网络后重试', icon: 'none' });
     });
   },
 

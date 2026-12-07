@@ -197,38 +197,98 @@
   <block wx:else>
     <scroll-view scroll-y class="page-body">
       <view class="body-inner">
-        <view class="done-card">
-          <ring value="{{done.ratePercent}}" size="{{280}}" stroke="{{22}}">
-            <text class="done__num">{{done.ratePercent}}<text class="done__unit">%</text></text>
-            <text class="done__label">本次正确率</text>
-          </ring>
-          <view class="done__title">{{done.rate >= 0.8 ? (mode === 'listen' ? '听得不错' : '练得不错') : (mode === 'listen' ? '再听几遍会更熟' : '还有几个词要多见几次')}}</view>
-          <view wx:if="{{mode === 'listen'}}" class="done__desc">一次答对 {{done.correctCount}} 题，共 {{done.total}} 题；听力练习不改变单词掌握进度</view>
-          <view wx:else class="done__desc">答对 {{done.correctCount}} 题，新增/保持待复习 {{done.wrongCount}} 个词</view>
-        </view>
+        <!-- 听力专练：与测试结果页同口径，不显示正确率，改为「答错 / 答对」两份题清单 -->
+        <block wx:if="{{mode === 'listen'}}">
+          <view class="done-card done-card--listen">
+            <view class="done__title">{{done.correctCount === done.total ? '全部听对' : '再听几遍会更熟'}}</view>
+            <view class="done__desc">共 {{done.total}} 题 · 一次答对 {{done.correctCount}} 题 · 答错 {{done.wrongCount}} 题；听力练习不改变单词掌握进度</view>
+          </view>
 
-        <view class="metric-row">
-          <view class="metric">
-            <text class="metric__num">{{done.total}}</text>
-            <text class="metric__label">总题数</text>
+          <view class="metric-row">
+            <view class="metric">
+              <text class="metric__num">{{done.total}}</text>
+              <text class="metric__label">总题数</text>
+            </view>
+            <view class="metric">
+              <text class="metric__num t-success">{{done.correctCount}}</text>
+              <text class="metric__label">答对</text>
+            </view>
+            <view class="metric">
+              <text class="metric__num t-danger">{{done.wrongCount}}</text>
+              <text class="metric__label">答错</text>
+            </view>
+            <view class="metric">
+              <text class="metric__num">{{done.durationSec}}s</text>
+              <text class="metric__label">用时</text>
+            </view>
           </view>
-          <view class="metric">
-            <text class="metric__num t-success">{{done.correctCount}}</text>
-            <text class="metric__label">一次答对</text>
+
+          <view class="qlist">
+            <view class="qlist__head">
+              <text class="qlist__title">答错的题</text>
+              <text class="qlist__num">{{done.listenWrongList.length}}</text>
+            </view>
+            <block wx:if="{{done.listenWrongList.length}}">
+              <view wx:for="{{done.listenWrongList}}" wx:key="id" class="qitem">
+                <view class="qitem__top">
+                  <text class="qitem__tag">{{item.subtypeLabel}}</text>
+                  <text class="qitem__lv">L{{item.level}} · {{item.difficultyLabel}}</text>
+                </view>
+                <view class="qitem__stem">{{item.stem}}</view>
+                <view class="qitem__ans">正确答案：{{item.answerText}}</view>
+              </view>
+            </block>
+            <view wx:else class="qlist__empty">本轮没有答错的题</view>
           </view>
-          <view class="metric">
-            <text class="metric__num t-danger">{{done.wrongCount}}</text>
-            <text class="metric__label">{{mode === 'listen' ? '答错' : '待复习'}}</text>
+
+          <view class="qlist">
+            <view class="qlist__head">
+              <text class="qlist__title">答对的题</text>
+              <text class="qlist__num">{{done.listenCorrectList.length}}</text>
+            </view>
+            <block wx:if="{{done.listenCorrectList.length}}">
+              <view wx:for="{{done.listenCorrectList}}" wx:key="id" class="qitem">
+                <view class="qitem__top">
+                  <text class="qitem__tag">{{item.subtypeLabel}}</text>
+                  <text class="qitem__lv">L{{item.level}} · {{item.difficultyLabel}}</text>
+                </view>
+                <view class="qitem__stem">{{item.stem}}</view>
+              </view>
+            </block>
+            <view wx:else class="qlist__empty">本轮没有答对的题</view>
           </view>
-          <view wx:if="{{mode === 'listen'}}" class="metric">
-            <text class="metric__num">{{done.durationSec}}s</text>
-            <text class="metric__label">用时</text>
+        </block>
+
+        <!-- 训练方案：保留正确率环（训练反馈，不属于测试结果） -->
+        <block wx:else>
+          <view class="done-card">
+            <ring value="{{done.ratePercent}}" size="{{280}}" stroke="{{22}}">
+              <text class="done__num">{{done.ratePercent}}<text class="done__unit">%</text></text>
+              <text class="done__label">本次正确率</text>
+            </ring>
+            <view class="done__title">{{done.rate >= 0.8 ? '练得不错' : '还有几个词要多见几次'}}</view>
+            <view class="done__desc">答对 {{done.correctCount}} 题，新增/保持待复习 {{done.wrongCount}} 个词</view>
           </view>
-          <view wx:else class="metric">
-            <text class="metric__num">{{done.stats.mastered}}</text>
-            <text class="metric__label">已掌握</text>
+
+          <view class="metric-row">
+            <view class="metric">
+              <text class="metric__num">{{done.total}}</text>
+              <text class="metric__label">总题数</text>
+            </view>
+            <view class="metric">
+              <text class="metric__num t-success">{{done.correctCount}}</text>
+              <text class="metric__label">一次答对</text>
+            </view>
+            <view class="metric">
+              <text class="metric__num t-danger">{{done.wrongCount}}</text>
+              <text class="metric__label">待复习</text>
+            </view>
+            <view class="metric">
+              <text class="metric__num">{{done.stats.mastered}}</text>
+              <text class="metric__label">已掌握</text>
+            </view>
           </view>
-        </view>
+        </block>
       </view>
     </scroll-view>
 

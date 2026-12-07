@@ -290,14 +290,38 @@ function resetState() {
   const after = JSON.stringify(store.get().wordStates);
   ok('听力作答不改动单词掌握状态', after === snapshot, 'wordStates 前后一致');
 
+  // 再答对一题（一次答对），用来验证「答对 / 答错题」两份清单的口径
+  const sess = store.get().sessions.filter((x) => x.id === start.data.sessionId)[0];
+  const secondQ = sess.questions[1];
+  const right2 = await api.submitAnswer({
+    sessionId: start.data.sessionId,
+    questionId: secondQ.id,
+    answer: secondQ.answer,
+    duration: 3
+  });
+  eq('第二题一次答对', right2.code, 0);
+
   const finish = await api.finishSession({ sessionId: start.data.sessionId });
   eq('结束会话成功', finish.code, 0);
   eq('听力练习不触发升级', finish.data.upgraded, false);
   eq('听力练习不改变级别', finish.data.newLevel, finish.data.oldLevel);
-  ok('正确率按一次答对计算（本题首答错误）', finish.data.rate === 0, finish.data.rate);
+  eq('正确率按一次答对计算（10 题里 1 题一次答对）', finish.data.rate, 0.1);
+
+  // 听力题没有 wordId，单词清单为空；改为按「题」给两份清单
+  eq('听力不产出单词错题清单', finish.data.wrongList.length, 0);
+  eq('听力不产出单词答对清单', finish.data.correctList.length, 0);
+  eq('答错题清单 1 条（首答错误）', finish.data.listenWrongList.length, 1);
+  eq('答对题清单 1 条（一次答对）', finish.data.listenCorrectList.length, 1);
+  ok('答错题带题型 / 题干 / 正确答案',
+    !!finish.data.listenWrongList[0].subtypeLabel
+      && !!finish.data.listenWrongList[0].stem
+      && !!finish.data.listenWrongList[0].answerText,
+    JSON.stringify(finish.data.listenWrongList[0]));
+  eq('答错题就是首答错误的那题', finish.data.listenWrongList[0].id, first.id);
+  eq('答对题就是一次答对的那题', finish.data.listenCorrectList[0].id, secondQ.id);
 
   const answers = store.get().answers.filter((a) => a.type === 3 && a.sessionId === start.data.sessionId);
-  ok('听力作答写入答题记录（type=3）', answers.length === 1, answers.length + ' 条');
+  ok('听力作答写入答题记录（type=3）', answers.length === 2, answers.length + ' 条');
 
   // 新一轮才允许换筛选条件（同一模式只保留一个进行中的会话）
   const startDialog = await api.listenStart({ count: 5, subtype: 'dialog' });
