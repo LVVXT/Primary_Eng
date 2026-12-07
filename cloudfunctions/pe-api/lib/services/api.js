@@ -862,16 +862,13 @@ function wordView(state, w, now) {
  * 传 ids 时只返回这些词（首页星云点词进学词页用）：不按级别取全量、不按掌握状态重排，
  * 顺序与传入一致 —— 否则「学词页只显示星云里的词」这条就守不住。
  *
- * v1.9.25 起支持筛选（学词页搜索浮层内使用）：
- *   state = 'learn' 待学习（未学习 + 学习中）/ 'review' 待复习 / 'mastered' 已掌握
- *   freq  = 'high' / 'mid' / 'low'
- * 计数（filterCounts）在状态、词频过滤之前统计，面板每个胶囊显示「选它会有多少词」。
+ * v1.9.32：筛选（state / freq）已从本接口移除，改由 searchWords 只作用于查词结果；
+ * 学词列表永远返回该级别（或 ids）的全量，不受查词浮层里的筛选影响。
  */
 function listWords(payload) {
-  const { level, scope, ids, state: rawState, freq: rawFreq } = payload || {};
-  // 只认约定的值：非法值按「不筛选」处理，避免一个拼错的参数把列表清空
-  const stateFilter = ['learn', 'review', 'mastered'].indexOf(rawState) >= 0 ? rawState : '';
-  const freq = ['high', 'mid', 'low'].indexOf(rawFreq) >= 0 ? rawFreq : '';
+  // v1.9.32：状态 / 词频筛选已收口到查词浮层（searchWords），学词列表只按级别 / scope / ids 取数，
+  // 不再接受筛选参数 —— 避免「查词筛选顺手把学词列表也筛了」。
+  const { level, scope, ids } = payload || {};
   const wants = Array.isArray(ids) ? ids.map((x) => String(x)).filter(Boolean) : [];
   return request((state) => {
     const now = Date.now();
@@ -889,24 +886,6 @@ function listWords(payload) {
 
     if (scope === 'todo') all = all.filter((w) => stateOf(state, w.id, now).state !== 3);
     if (scope === 'mastered') all = all.filter((w) => stateOf(state, w.id, now).state === 3);
-
-    // 筛选计数（v1.9.25）：在状态 / 词频过滤之前统计，面板胶囊直接显示「选它会有多少词」
-    const filterCounts = { all: all.length, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
-    all.forEach((w) => {
-      const st = stateOf(state, w.id, now).state;
-      if (st === 3) filterCounts.mastered += 1;
-      else if (st === 2) filterCounts.review += 1;
-      else filterCounts.learn += 1;
-      const f = w.freq || 'mid';
-      if (f === 'high') filterCounts.high += 1;
-      else if (f === 'low') filterCounts.low += 1;
-      else filterCounts.mid += 1;
-    });
-
-    if (stateFilter === 'learn') all = all.filter((w) => stateOf(state, w.id, now).state <= 1);
-    else if (stateFilter === 'review') all = all.filter((w) => stateOf(state, w.id, now).state === 2);
-    else if (stateFilter === 'mastered') all = all.filter((w) => stateOf(state, w.id, now).state === 3);
-    if (freq) all = all.filter((w) => (w.freq || 'mid') === freq);
 
     // 排序：待学 → 待复习 → 已掌握（取消掌握的词会自动回到列表前部）
     // 指定 id 时保留传入顺序，不打乱星云的展示次序
@@ -927,9 +906,6 @@ function listWords(payload) {
       level: wants.length ? 0 : lv,
       levelName: wants.length ? '单词星云' : ((LEVELS.find((x) => x.level === lv) || {}).title || ''),
       scoped: !!wants.length,
-      filterCounts,
-      baseTotal: filterCounts.all,
-      appliedFilters: { state: stateFilter || '', freq: freq || '' },
       // 与「已掌握」列表同口径：不再按当前级别截断，掌握过的都算
       masteredTotal: published(state).filter((w) => stateOf(state, w.id, now).state === 3).length
     };
@@ -1063,17 +1039,59 @@ function unmasterWord(payload) {
 }
 
 /** 查词（design.md 6.1）：按单词或中文释义模糊搜索，仅返回已发布且已解锁级别 */
+/**
+ * 查词（design.md 6.1）
+ *
+ * v1.9.32：状态 / 词频筛选只作用于**本次搜索结果**，不碰学词列表与预览词表。
+ *   state = learn（未学习 + 学习中）/ review / mastered；freq = high / mid / low；
+ *   非法值按「不筛选」处理。filterCounts / baseTotal 在筛选之前统计，
+ *   所以胶囊上的数字始终是「这批结果里选它会有多少条」。
+ */
 function searchWords(payload) {
   const keyword = String((payload && payload.keyword) || '').trim();
+  const rawState = payload && payload.state;
+  const rawFreq = payload && payload.freq;
+  const stateFilter = ['learn', 'review', 'mastered'].indexOf(rawState) >= 0 ? rawState : '';
+  const freqFilter = ['high', 'mid', 'low'].indexOf(rawFreq) >= 0 ? rawFreq : '';
+  const EMPTY = { all: 0, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
   return request((state) => {
-    if (!keyword) return { list: [], total: 0, keyword: '' };
+    if (!keyword) {
+      return {
+        list: [],
+        total: 0,
+        baseTotal: 0,
+        filterCounts: Object.assign({}, EMPTY),
+        appliedFilters: { state: '', freq: '' },
+        keyword: ''
+      };
+    }
+    const now = Date.now();
     const cap = studentLevel(state);
     const kw = keyword.toLowerCase();
-    const list = published(state)
-      .filter((w) => w.level <= cap + 1 && (w.word.toLowerCase().indexOf(kw) >= 0 || w.cn.indexOf(keyword) >= 0))
-      .slice(0, 20)
-      .map((w) => {
-        const st = stateOf(state, w.id, Date.now());
+    const matched = published(state)
+      .filter((w) => w.level <= cap + 1 && (w.word.toLowerCase().indexOf(kw) >= 0 || w.cn.indexOf(keyword) >= 0));
+
+    // 计数口径：这批搜索结果在「筛选之前」的分布
+    const counts = Object.assign({}, EMPTY, { all: matched.length });
+    matched.forEach((w) => {
+      const st = stateOf(state, w.id, now).state;
+      if (st === 3) counts.mastered += 1;
+      else if (st === 2) counts.review += 1;
+      else counts.learn += 1;
+      if (counts[w.freq] !== undefined) counts[w.freq] += 1;
+    });
+
+    let list = matched;
+    if (stateFilter === 'learn') list = list.filter((w) => stateOf(state, w.id, now).state <= 1);
+    if (stateFilter === 'review') list = list.filter((w) => stateOf(state, w.id, now).state === 2);
+    if (stateFilter === 'mastered') list = list.filter((w) => stateOf(state, w.id, now).state === 3);
+    if (freqFilter) list = list.filter((w) => w.freq === freqFilter);
+
+    const total = list.length;
+    return {
+      // 列表最多展示 20 条，total 仍是筛选后的真实条数，供汇总行使用
+      list: list.slice(0, 20).map((w) => {
+        const st = stateOf(state, w.id, now);
         return {
           id: w.id,
           word: w.word,
@@ -1081,11 +1099,17 @@ function searchWords(payload) {
           pos: w.pos,
           us: w.us,
           level: w.level,
+          freq: w.freq,
           state: st.state,
-          stateText: review.label(st, Date.now()).stateText
+          stateText: review.label(st, now).stateText
         };
-      });
-    return { list, total: list.length, keyword };
+      }),
+      total,
+      baseTotal: matched.length,
+      filterCounts: counts,
+      appliedFilters: { state: stateFilter, freq: freqFilter },
+      keyword
+    };
   }, { latency: false });
 }
 

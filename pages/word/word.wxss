@@ -316,19 +316,6 @@
   font-weight: 600;
 }
 
-/* 有筛选时，搜索按钮右上角点一颗小圆点，关闭面板也能看出列表被筛过 */
-.search-trigger.has-filter::after {
-  content: '';
-  position: absolute;
-  top: 8rpx;
-  right: 10rpx;
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 50%;
-  background: #F09A2B;
-  border: 2rpx solid #FFFFFF;
-}
-
 .results {
   padding-bottom: 16rpx;
 }

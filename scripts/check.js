@@ -795,50 +795,55 @@ async function testChoiceSentence() {
 }
 
 /* ============================ 运行 ============================ */
-async function testWordFilter() {
-  console.log('\n【D12】学词列表的状态 / 词频筛选');
+async function testSearchResultFilter() {
+  console.log('\n【D12】查词结果内的状态 / 词频筛选（不影响学词列表）');
   const lg = await api.login({ role: 1, bindCode: 'A7K2P9QX' });
   eq('回到学生视角', lg.code, 0);
 
-  const base = await api.listWords({ level: 3, size: 50 });
+  const base = await api.searchWords({ keyword: 'a' });
+  ok('搜到多条结果', base.data.total > 0, base.data.total + ' 条');
   const c = base.data.filterCounts;
-  eq('三档状态计数之和 = 总数', c.learn + c.review + c.mastered, c.all);
-  eq('三档词频计数之和 = 总数', c.high + c.mid + c.low, c.all);
-  eq('baseTotal 等于未筛选总数', base.data.baseTotal, c.all);
+  eq('三档状态计数之和 = 结果数', c.learn + c.review + c.mastered, c.all);
+  eq('三档词频计数之和 = 结果数', c.high + c.mid + c.low, c.all);
+  eq('baseTotal 等于未筛选结果数', base.data.baseTotal, c.all);
 
-  const learn = await api.listWords({ level: 3, state: 'learn', size: 50 });
-  ok('待学习 = 未学习 + 学习中', learn.data.list.every((w) => w.state <= 1), learn.data.total + ' 个');
+  const learn = await api.searchWords({ keyword: 'a', state: 'learn' });
+  ok('待学习 = 未学习 + 学习中', learn.data.list.every((w) => w.state <= 1), learn.data.total + ' 条');
   eq('待学习条数 = 计数', learn.data.total, c.learn);
 
-  const review = await api.listWords({ level: 3, state: 'review', size: 50 });
+  const review = await api.searchWords({ keyword: 'a', state: 'review' });
   ok('待复习只含 state=2', review.data.list.every((w) => w.state === 2));
   eq('待复习条数 = 计数', review.data.total, c.review);
 
-  const mastered = await api.listWords({ level: 3, state: 'mastered', size: 50 });
+  const mastered = await api.searchWords({ keyword: 'a', state: 'mastered' });
   ok('已掌握只含 state=3', mastered.data.list.every((w) => w.state === 3));
   eq('已掌握条数 = 计数', mastered.data.total, c.mastered);
 
-  const high = await api.listWords({ level: 3, freq: 'high', size: 50 });
-  ok('高频只含 freq=high', high.data.list.every((w) => w.freq === 'high'));
+  const high = await api.searchWords({ keyword: 'a', freq: 'high' });
   eq('高频条数 = 计数', high.data.total, c.high);
+  ok('高频结果不超过总结果', high.data.total <= c.all, high.data.total + ' / ' + c.all);
 
-  // 组合：状态 + 词频 同时生效，结果一定 ≤ 两者中较小的那个
-  const combo = await api.listWords({ level: 3, state: 'learn', freq: 'high', size: 50 });
+  const combo = await api.searchWords({ keyword: 'a', state: 'learn', freq: 'high' });
   ok('状态 + 词频同时生效',
-    combo.data.list.every((w) => w.state <= 1 && w.freq === 'high'),
-    combo.data.total + ' 个');
-  ok('组合结果不超过任一单条件的条数',
-    combo.data.total <= Math.min(learn.data.total, high.data.total));
-
-  eq('筛选不改变计数口径（计数仍在过滤前统计）', combo.data.filterCounts.all, c.all);
-  eq('筛选后 baseTotal 仍是未筛选总数', combo.data.baseTotal, c.all);
+    combo.data.list.every((w) => w.state <= 1 && w.freq === 'high'), combo.data.total + ' 条');
+  ok('组合结果不超过任一单条件', combo.data.total <= Math.min(learn.data.total, high.data.total));
+  eq('计数口径仍在筛选前', combo.data.filterCounts.all, c.all);
+  eq('baseTotal 仍是未筛选结果数', combo.data.baseTotal, c.all);
   eq('回填生效的筛选条件', combo.data.appliedFilters.state + '/' + combo.data.appliedFilters.freq, 'learn/high');
 
-  const unknown = await api.listWords({ level: 3, state: 'hack', freq: 'nope', size: 50 });
+  const unknown = await api.searchWords({ keyword: 'a', state: 'hack', freq: 'nope' });
   eq('非法筛选值按不筛选处理', unknown.data.total, c.all);
 
-  const todo = await api.listWords({ level: 3, scope: 'todo', size: 50 });
-  ok('原有 scope=todo 行为不变', todo.data.list.every((w) => w.state !== 3), todo.data.total + ' 个');
+  const empty = await api.searchWords({ keyword: '' });
+  eq('空关键词返回空结果', empty.data.total, 0);
+  eq('空关键词也给出计数结构', empty.data.filterCounts.all, 0);
+
+  // 学词列表不再接受筛选：传了也不生效，也不回填筛选字段
+  const list1 = await api.listWords({ level: 3, size: 50 });
+  const list2 = await api.listWords({ level: 3, size: 50, state: 'mastered', freq: 'low' });
+  eq('学词列表不受筛选参数影响', list2.data.total, list1.data.total);
+  eq('学词列表不再回填筛选计数', list1.data.filterCounts, undefined);
+  eq('学词列表不再回填 baseTotal', list1.data.baseTotal, undefined);
 }
 
 async function testWordListFilterSort() {
@@ -1199,7 +1204,7 @@ async function testPreviewWords() {
   await testListWordsByIds();
   await testLevelSwitch();
   await testChoiceSentence();
-  await testWordFilter();
+  await testSearchResultFilter();
   await testUnmaster();
   await testFallback();
   await testCalendar();

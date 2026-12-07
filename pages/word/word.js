@@ -40,13 +40,14 @@ Page({
     keyword: '',
     results: [],
     searching: false,
-    // 搜索浮层内的筛选（v1.9.25）：状态 learn/review/mastered、词频 high/mid/low，空串 = 全部
+    // 查词浮层内的筛选（v1.9.32）：只作用于本次搜索结果，与学词列表 / 预览词表完全独立
     filterState: '',
     filterFreq: '',
     filterCounts: { all: 0, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 },
     stateChips: [],
     freqChips: [],
-    baseTotal: 0,
+    resultTotal: 0,
+    resultBaseTotal: 0,
     masteredVisible: false,
     mastered: [],
     masteredTotal: 0,
@@ -177,8 +178,6 @@ Page({
     this.setData({ loading: !this.data.list.length });
     const params = { level, page: 1, size: 50 };
     if (scoped.length) params.ids = scoped;
-    if (this.data.filterState) params.state = this.data.filterState;
-    if (this.data.filterFreq) params.freq = this.data.filterFreq;
     api.listWords(params).then((res) => {
       if (res.code !== 0) {
         this.setData({ loading: false, empty: true, list: [] });
@@ -190,7 +189,6 @@ Page({
         const found = list.findIndex((w) => w.id === focusId);
         index = found >= 0 ? found : 0;
       }
-      const counts = res.data.filterCounts || this.data.filterCounts;
       this.setData({
         list,
         index,
@@ -200,11 +198,7 @@ Page({
         empty: !list.length,
         cloudMode: !!res.data.scoped,
         cloudTotal: res.data.total,
-        masteredTotal: res.data.masteredTotal || 0,
-        filterCounts: counts,
-        baseTotal: res.data.baseTotal === undefined ? res.data.total : res.data.baseTotal,
-        stateChips: buildStateChips(counts),
-        freqChips: buildFreqChips(counts)
+        masteredTotal: res.data.masteredTotal || 0
       });
       if (list.length) {
         this.markStudy(list[index].id);
@@ -310,6 +304,8 @@ Page({
       wx.showToast({ title: '当前只显示星云里的词', icon: 'none' });
       return;
     }
+    // 每次打开都是全新的一次查词：筛选只活在浮层内部，关掉即清空
+    this.resetSearchState();
     this.setData({ masteredVisible: false, searchVisible: true });
   },
 
@@ -325,6 +321,36 @@ Page({
 
   closeSearch() {
     this.setData({ searchVisible: false });
+    this.resetSearchState();
+  },
+
+  /** 清空查词浮层的一切状态（关键词、结果、筛选）；不影响学词列表与预览 */
+  resetSearchState() {
+    if (this._searchTimer) clearTimeout(this._searchTimer);
+    const counts = { all: 0, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
+    this.setData({
+      keyword: '',
+      results: [],
+      searching: false,
+      filterState: '',
+      filterFreq: '',
+      filterCounts: counts,
+      stateChips: buildStateChips(counts),
+      freqChips: buildFreqChips(counts),
+      resultTotal: 0,
+      resultBaseTotal: 0
+    });
+  },
+
+  resetSearchFilters() {
+    const counts = { all: 0, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
+    this.setData({
+      filterState: '',
+      filterFreq: '',
+      filterCounts: counts,
+      stateChips: buildStateChips(counts),
+      freqChips: buildFreqChips(counts)
+    });
   },
 
   onSearchInput(e) {
@@ -332,48 +358,70 @@ Page({
     this.setData({ keyword });
     if (this._searchTimer) clearTimeout(this._searchTimer);
     if (!keyword.trim()) {
-      this.setData({ results: [], searching: false });
+      // 关键词清空 = 没有「结果」可筛，筛选条件一并复位，避免下次输入时静默生效
+      this.resetSearchFilters();
+      this.setData({ results: [], searching: false, resultTotal: 0, resultBaseTotal: 0 });
       return;
     }
     this.setData({ searching: true });
-    this._searchTimer = setTimeout(() => {
-      api.searchWords({ keyword }).then((res) => {
-        if (res.code !== 0) {
-          this.setData({ searching: false });
-          return;
-        }
-        this.setData({ results: res.data.list, searching: false });
+    this._searchTimer = setTimeout(() => this.runSearch(), 250);
+  },
+
+  /**
+   * 执行查词：把浮层内的状态 / 词频条件一起带给接口。
+   *
+   * 关键点：只更新浮层自己的结果与计数，绝不调用 loadWords ——
+   * 学词列表、预览词表、级别筛选都不参与，也不会被改写。
+   */
+  runSearch() {
+    const keyword = String(this.data.keyword || '').trim();
+    if (!keyword) return;
+    api.searchWords({
+      keyword,
+      state: this.data.filterState,
+      freq: this.data.filterFreq
+    }).then((res) => {
+      if (res.code !== 0) {
+        this.setData({ searching: false });
+        return;
+      }
+      const d = res.data;
+      const counts = d.filterCounts || { all: 0, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
+      this.setData({
+        results: d.list,
+        resultTotal: d.total,
+        resultBaseTotal: d.baseTotal,
+        filterCounts: counts,
+        stateChips: buildStateChips(counts),
+        freqChips: buildFreqChips(counts),
+        searching: false
       });
-    }, 250);
+    });
   },
 
   clearSearch() {
-    this.setData({ keyword: '', results: [], searching: false });
+    this.resetSearchFilters();
+    this.setData({ keyword: '', results: [], searching: false, resultTotal: 0, resultBaseTotal: 0 });
   },
 
-  /* —— 筛选（与查词同一个浮层）：点选即重拉学词列表，面板保持打开 —— */
+  /* —— 浮层内筛选：只重查「这一次搜索」的结果，面板不关、外部列表不动 —— */
   pickFilterState(e) {
     const key = e.currentTarget.dataset.key || '';
     const next = key === this.data.filterState ? '' : key;
     if (next === this.data.filterState) return;
-    this.setData({ filterState: next }, () => this.loadWords(this.data.activeLevel, ''));
+    this.setData({ filterState: next }, () => this.runSearch());
   },
 
   pickFilterFreq(e) {
     const key = e.currentTarget.dataset.key || '';
     const next = key === this.data.filterFreq ? '' : key;
     if (next === this.data.filterFreq) return;
-    this.setData({ filterFreq: next }, () => this.loadWords(this.data.activeLevel, ''));
+    this.setData({ filterFreq: next }, () => this.runSearch());
   },
 
   clearFilters() {
     if (!this.data.filterState && !this.data.filterFreq) return;
-    this.setData({ filterState: '', filterFreq: '' }, () => this.loadWords(this.data.activeLevel, ''));
-  },
-
-  /** 空态里的「调整筛选」：重新打开同一个浮层 */
-  openFilter() {
-    this.setData({ masteredVisible: false, searchVisible: true, keyword: '', results: [] });
+    this.setData({ filterState: '', filterFreq: '' }, () => this.runSearch());
   },
 
   pickResult(e) {
@@ -398,8 +446,8 @@ Page({
         return;
       }
     }
-    // 搜索命中但当前筛选把它挡在外面：先清筛选再定位，保证「点结果一定跳到该词」
-    this.setData({ filterState: '', filterFreq: '' }, () => this.loadWords(level, id));
+    // 结果可能来自别的级别：按该词级别重取并定位
+    this.loadWords(level, id);
   },
 
   /* —— 已掌握列表（design.md 5.5：掌握只能由复习节奏产生，可手动取消）—— */

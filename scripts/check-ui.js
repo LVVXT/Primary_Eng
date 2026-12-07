@@ -1066,35 +1066,53 @@ function loadPage(rel, apiStub) {
   ok('排序行与结果数有独立样式', mineWxss.indexOf('.frow__sum') > 0 && mineWxss.indexOf('.fchip--plain') > 0);
 
   /* -------------------- O 学词页：查词浮层里的筛选（v1.9.25） -------------------- */
-  console.log('\n【O】学词页：查词浮层内的筛选');
+  console.log('\n【O】学词页：查词筛选只作用于搜索结果，与列表 / 预览互不影响');
 
   const wApi = require(path.join(ROOT, 'services', 'api.js'));
   const wCalls = [];
+  const wSearchCalls = [];
   const wWords = [
-    { id: 'W1', word: 'apple', cn: '苹果', level: 3, freq: 'high', state: 0 },
-    { id: 'W2', word: 'banana', cn: '香蕉', level: 3, freq: 'mid', state: 1 },
-    { id: 'W3', word: 'cherry', cn: '樱桃', level: 3, freq: 'high', state: 2 },
-    { id: 'W4', word: 'date', cn: '枣', level: 3, freq: 'low', state: 2 },
-    { id: 'W5', word: 'egg', cn: '鸡蛋', level: 3, freq: 'mid', state: 3 }
+    { id: 'W1', word: 'apple', cn: '苹果', level: 3, freq: 'high', state: 0, pos: 'n.', us: '/ˈæp.əl/', unit: '三上 U1', stateText: '未学习', stateTag: 'mute' },
+    { id: 'W2', word: 'banana', cn: '香蕉', level: 3, freq: 'mid', state: 1, pos: 'n.', us: '/bəˈnɑː.nə/', unit: '三上 U2', stateText: '学习中', stateTag: 'primary' },
+    { id: 'W3', word: 'cherry', cn: '樱桃', level: 3, freq: 'high', state: 2, pos: 'n.', us: '/ˈtʃer.i/', unit: '三上 U3', stateText: '待复习', stateTag: 'warn' },
+    { id: 'W4', word: 'date', cn: '枣', level: 3, freq: 'low', state: 2, pos: 'n.', us: '/deɪt/', unit: '三上 U4', stateText: '待复习', stateTag: 'warn' },
+    { id: 'W5', word: 'egg', cn: '鸡蛋', level: 3, freq: 'mid', state: 3, pos: 'n.', us: '/eɡ/', unit: '三上 U5', stateText: '已掌握', stateTag: 'success' }
   ];
   wApi.getWordBooks = () => Promise.resolve({ code: 0, data: [] });
   wApi.touchWord = () => Promise.resolve({ code: 0 });
   wApi.listMasteredWords = () => Promise.resolve({ code: 0, data: { list: [], total: 0 } });
-  wApi.searchWords = (p) => Promise.resolve({
-    code: 0,
-    data: { list: wWords.filter((w) => w.word.indexOf(p.keyword) >= 0) }
-  });
   wApi.listWords = (p) => {
     wCalls.push(p || {});
+    return Promise.resolve({
+      code: 0,
+      data: {
+        list: wWords,
+        total: wWords.length,
+        scoped: false,
+        masteredTotal: 1
+      }
+    });
+  };
+  wApi.previewWords = (p) => {
     const q = p || {};
-    const counts = { all: wWords.length, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
-    wWords.forEach((w) => {
+    const list = q.level ? wWords.filter((w) => w.level === q.level) : wWords;
+    return Promise.resolve({
+      code: 0,
+      data: { list, total: list.length, levelTotal: wWords.length, levelCounts: [{ level: 3, count: 5 }], sort: '' }
+    });
+  };
+  wApi.searchWords = (p) => {
+    const q = p || {};
+    wSearchCalls.push(q);
+    const matched = wWords.filter((w) => w.word.indexOf(q.keyword) >= 0 || w.cn.indexOf(q.keyword) >= 0);
+    const counts = { all: matched.length, learn: 0, review: 0, mastered: 0, high: 0, mid: 0, low: 0 };
+    matched.forEach((w) => {
       if (w.state === 3) counts.mastered += 1;
       else if (w.state === 2) counts.review += 1;
       else counts.learn += 1;
       counts[w.freq] += 1;
     });
-    let list = wWords.slice();
+    let list = matched;
     if (q.state === 'learn') list = list.filter((w) => w.state <= 1);
     if (q.state === 'review') list = list.filter((w) => w.state === 2);
     if (q.state === 'mastered') list = list.filter((w) => w.state === 3);
@@ -1104,11 +1122,10 @@ function loadPage(rel, apiStub) {
       data: {
         list,
         total: list.length,
-        baseTotal: counts.all,
+        baseTotal: matched.length,
         filterCounts: counts,
         appliedFilters: { state: q.state || '', freq: q.freq || '' },
-        scoped: false,
-        masteredTotal: counts.mastered
+        keyword: q.keyword
       }
     });
   };
@@ -1117,68 +1134,102 @@ function loadPage(rel, apiStub) {
   wpage.onLoad({ level: 3 });
   await flush();
   eq('学词页按级别装载', wpage.data.list.length, 5);
-  eq('胶囊计数来自接口', wpage.data.stateChips.length, 4);
-  eq('状态胶囊显示计数', wpage.data.stateChips[3].count, 1);
-  eq('词频胶囊显示计数', wpage.data.freqChips[1].count, 2);
+  eq('列表不再携带筛选计数', wpage.data.stateChips.length, 0);
+  eq('列表请求不带状态筛选', wCalls[0].state, undefined);
 
   wpage.openSearch();
   eq('搜索浮层打开', wpage.data.searchVisible, true);
-  ok('弹层同时承载搜索与筛选',
-    typeof wpage.pickFilterState === 'function' && typeof wpage.pickFilterFreq === 'function');
+  eq('打开时浮层内筛选为空', wpage.data.filterState + '/' + wpage.data.filterFreq, '/');
 
-  const beforeCalls = wCalls.length;
+  wpage.onSearchInput({ detail: { value: 'a' } });
+  await new Promise((r) => setTimeout(r, 320));
+  eq('输入即搜（不带筛选）', wSearchCalls[wSearchCalls.length - 1].keyword, 'a');
+  eq('搜到 3 条', wpage.data.results.length, 3);
+  eq('结果基数是这批结果', wpage.data.resultBaseTotal, 3);
+  eq('状态胶囊按结果计数', wpage.data.stateChips[1].count, 2);
+  eq('待复习计数', wpage.data.stateChips[2].count, 1);
+  eq('已掌握计数为 0', wpage.data.stateChips[3].count, 0);
+
+  const listCallsBefore = wCalls.length;
   wpage.pickFilterState({ currentTarget: { dataset: { key: 'review' } } });
   await flush();
-  eq('点筛选立即重拉列表', wCalls.length, beforeCalls + 1);
-  eq('请求带状态筛选', wCalls[wCalls.length - 1].state, 'review');
-  eq('列表只剩待复习', wpage.data.list.every((w) => w.state === 2), true);
-  eq('筛选后条数更新', wpage.data.total, 2);
-  eq('面板保持打开（可继续叠加条件）', wpage.data.searchVisible, true);
+  eq('筛选条件带进查词请求', wSearchCalls[wSearchCalls.length - 1].state, 'review');
+  eq('结果只剩待复习', wpage.data.results.map((w) => w.id).join(','), 'W4');
+  eq('汇总条数按结果算', wpage.data.resultTotal, 1);
+  eq('筛选不再重拉学词列表', wCalls.length, listCallsBefore);
+  eq('卡片列表未被筛选', wpage.data.list.length, 5);
+  eq('面板保持打开', wpage.data.searchVisible, true);
 
   wpage.pickFilterFreq({ currentTarget: { dataset: { key: 'low' } } });
   await flush();
-  eq('两个条件可叠加', wCalls[wCalls.length - 1].state + '/' + wCalls[wCalls.length - 1].freq, 'review/low');
-  eq('叠加后只剩一个词', wpage.data.total, 1);
+  eq('两个条件可叠加',
+    wSearchCalls[wSearchCalls.length - 1].state + '/' + wSearchCalls[wSearchCalls.length - 1].freq, 'review/low');
+  eq('叠加后仍只有一条', wpage.data.resultTotal, 1);
 
   wpage.pickFilterFreq({ currentTarget: { dataset: { key: 'low' } } });
   await flush();
   eq('再点已选词频 = 取消该条件', wpage.data.filterFreq, '');
-  eq('取消后请求不再带词频', wCalls[wCalls.length - 1].freq, undefined);
-  eq('状态条件仍保留', wCalls[wCalls.length - 1].state, 'review');
+  eq('取消后请求不带词频', wSearchCalls[wSearchCalls.length - 1].freq, '');
+  eq('状态条件仍保留', wSearchCalls[wSearchCalls.length - 1].state, 'review');
 
   wpage.clearFilters();
   await flush();
-  eq('清除筛选后回到全部', wpage.data.filterState + '/' + wpage.data.filterFreq, '/');
-  eq('清除后列表恢复', wpage.data.total, 5);
+  eq('清除筛选后回到全部结果', wpage.data.filterState + '/' + wpage.data.filterFreq, '/');
+  eq('结果恢复 3 条', wpage.data.resultTotal, 3);
 
-  // 搜索不受筛选影响：输入关键词走 searchWords，结果照旧
+  // 清空关键词 = 没有结果可筛，筛选一并复位
   wpage.pickFilterState({ currentTarget: { dataset: { key: 'mastered' } } });
   await flush();
-  wpage.onSearchInput({ detail: { value: 'app' } });
-  await new Promise((r) => setTimeout(r, 320));
-  eq('搜索仍按关键词返回结果', wpage.data.results.length, 1);
-  eq('搜索时不动筛选条件', wpage.data.filterState, 'mastered');
+  wpage.onSearchInput({ detail: { value: '' } });
+  eq('清空关键词后筛选复位', wpage.data.filterState + '/' + wpage.data.filterFreq, '/');
+  eq('结果清空', wpage.data.results.length, 0);
 
-  wpage.pickResult({ currentTarget: { dataset: { id: 'W1', level: 4 } } });
+  // 预览与查词互不影响：查词筛选不改变预览级别与词表
+  wpage.togglePreview();
   await flush();
-  eq('点搜索结果后清掉筛选再定位', wpage.data.filterState + '/' + wpage.data.filterFreq, '/');
-  eq('定位到结果所在的级别', wCalls[wCalls.length - 1].level, 4);
+  const pvLevelBefore = wpage.data.previewLevel;
+  const pvTotalBefore = wpage.data.previewTotal;
+  const pvIdsBefore = wpage.data.previewList.map((w) => w.id).join(',');
+  wpage.openSearch();
+  wpage.onSearchInput({ detail: { value: 'a' } });
+  await new Promise((r) => setTimeout(r, 320));
+  wpage.pickFilterState({ currentTarget: { dataset: { key: 'review' } } });
+  await flush();
+  eq('查词筛选不影响预览级别', wpage.data.previewLevel, pvLevelBefore);
+  eq('查词筛选不影响预览条数', wpage.data.previewTotal, pvTotalBefore);
+  eq('查词筛选不影响预览词表', wpage.data.previewList.map((w) => w.id).join(','), pvIdsBefore);
+  eq('预览态仍然保持', wpage.data.previewMode, true);
+  wpage.closeSearch();
+  eq('关闭查词后筛选清空', wpage.data.filterState + '/' + wpage.data.filterFreq, '/');
+  eq('关闭查词不退出预览', wpage.data.previewMode, true);
+  wpage.togglePreview();
+  eq('回到卡片列表仍完整', wpage.data.list.length, 5);
 
   const wfWxml = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxml'), 'utf8');
   const wfWxss = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.wxss'), 'utf8');
+  const wfJs = fs.readFileSync(path.join(ROOT, 'pages', 'word', 'word.js'), 'utf8');
   ok('筛选控件在查词浮层内部',
-    wfWxml.indexOf('title="查词与筛选"') > 0
+    wfWxml.indexOf('title="查词"') > 0
       && wfWxml.indexOf('bindtap="pickFilterState"') > 0
       && wfWxml.indexOf('bindtap="pickFilterFreq"') > 0);
-  ok('输入关键词时切回搜索结果（筛选区只在空关键词时显示）',
-    wfWxml.indexOf('<block wx:if="{{!keyword}}">') > 0 && wfWxml.indexOf('<block wx:else>') > 0);
-  ok('筛选后显示条数与清除入口',
-    wfWxml.indexOf("'已筛选 ' + total + ' / ' + baseTotal + ' 个词'") > 0
-      && wfWxml.indexOf('catchtap="clearFilters"') > 0);
-  ok('空结果给「调整筛选」入口', wfWxml.indexOf('bindtap="openFilter"') > 0);
+  ok('筛选只在有搜索结果时出现',
+    wfWxml.indexOf('wx:if="{{keyword && !searching && resultBaseTotal}}"') > 0);
+  ok('汇总行按「结果」计数', wfWxml.indexOf("'已筛选 ' + resultTotal + ' / ' + resultBaseTotal + ' 条结果'") > 0);
+  ok('筛选清空时有明确说明与入口',
+    wfWxml.indexOf('没有符合筛选条件的结果') > 0 && wfWxml.indexOf('catchtap="clearFilters"') > 0);
+  ok('卡片空态不再挂筛选入口',
+    wfWxml.indexOf('openFilter') < 0 && wfWxml.indexOf('本级词库还在准备中') > 0);
+  ok('搜索按钮不再有「列表被筛过」的角标',
+    wfWxml.indexOf('has-filter') < 0 && wfWxss.indexOf('.search-trigger.has-filter') < 0);
+  ok('浮层筛选只重查结果，不碰 loadWords',
+    wfJs.indexOf('this.runSearch()') > 0
+      && wfJs.indexOf('this.setData({ filterState: next }, () => this.runSearch())') > 0
+      && wfJs.indexOf('this.setData({ filterFreq: next }, () => this.runSearch())') > 0);
+  ok('关闭浮层即清空关键词与筛选', wfJs.indexOf('resetSearchState()') > 0
+    && wfJs.indexOf('this.resetSearchState();') > 0);
+  ok('查词请求带浮层内筛选参数',
+    wfJs.indexOf('state: this.data.filterState') > 0 && wfJs.indexOf('freq: this.data.filterFreq') > 0);
   ok('不再自动弹键盘（否则挡住筛选条）', wfWxml.indexOf('focus="{{searchVisible}}"') < 0);
-  ok('筛选态在搜索按钮上有角标', wfWxss.indexOf('.search-trigger.has-filter::after') > 0
-    && wfWxml.indexOf('has-filter') > 0);
 
   /* -------------------- P 一键掌握：并发与即时反馈（v1.9.26） -------------------- */
   console.log('\n【P】一键掌握：并发、即时反馈与不复活');
