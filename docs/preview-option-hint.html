@@ -5,23 +5,23 @@
 <title>长按选项提示 · 静态预览</title>
 <style>
   :root {
-    --c-ink: #16233A;
-    --c-ink-2: #3C4A61;
-    --c-ink-3: #8494AC;
-    --c-primary: #1F61FE;
-    --c-primary-ghost: rgba(31, 97, 254, 0.08);
-    --c-success: #18A96B;
-    --c-success-soft: rgba(24, 169, 107, 0.10);
-    --c-danger: #F5544B;
-    --c-danger-soft: rgba(245, 84, 75, 0.10);
+    --c-ink: #241F1A;
+    --c-ink-2: #5C574E;
+    --c-ink-3: #B3A79A;
+    --c-primary: #C96442;
+    --c-primary-ghost: rgba(201, 100, 66, 0.08);
+    --c-success: #4F7A5B;
+    --c-success-soft: rgba(79, 122, 91, 0.10);
+    --c-danger: #B4453A;
+    --c-danger-soft: rgba(180, 69, 58, 0.10);
     --r-md: 24rpx;
-    --sh-card: 0 6rpx 20rpx rgba(22, 35, 58, 0.06);
+    --sh-card: 0 6rpx 20rpx rgba(36, 31, 26, 0.06);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 32px 0 40px;
-    background: #EFF4FB;
+    background: #F5F1E7;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     display: flex;
     justify-content: center;
@@ -31,9 +31,9 @@
     background: #fff;
     border-radius: 28px;
     padding: 24px 20px 28px;
-    box-shadow: 0 20px 50px rgba(22, 35, 58, 0.12);
+    box-shadow: 0 20px 50px rgba(36, 31, 26, 0.12);
   }
-  .cap { font-size: 12px; color: #8494AC; margin: 0 0 8px 2px; letter-spacing: .5px; }
+  .cap { font-size: 12px; color: #B3A79A; margin: 0 0 8px 2px; letter-spacing: .5px; }
   .cap + .cap { margin-top: 22px; }
   .stem { font-size: 20px; font-weight: 700; color: var(--c-ink); line-height: 1.45; margin: 4px 0 14px; }
   .prompt { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 0 14px; }
@@ -42,7 +42,7 @@
   .prompt__ph { display: block; font-size: 12px; color: var(--c-ink-3); text-align: center; }
   .wordplay {
     width: 36px; height: 36px; border-radius: 50%; background: var(--c-primary-ghost);
-    border: 1px solid rgba(22,35,58,.08); display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(36,31,26,.08); display: flex; align-items: center; justify-content: center;
   }
   .options { display: flex; flex-direction: column; gap: 12px; }
   .option {
@@ -61,11 +61,11 @@
   .option.is-correct .option__letter { background: var(--c-success); color: #fff; }
   .option.is-wrong { background: var(--c-danger-soft); box-shadow: 0 0 0 1px rgba(245,84,75,.3); }
   .option.is-wrong .option__letter { background: var(--c-danger); color: #fff; }
-  .option.is-hint { background: rgba(31, 97, 254, 0.06); box-shadow: 0 0 0 1px rgba(31, 97, 254, 0.26); }
+  .option.is-hint { background: rgba(201, 100, 66, 0.06); box-shadow: 0 0 0 1px rgba(201, 100, 66, 0.26); }
   .option.is-hint .option__letter { background: var(--c-primary); color: #fff; }
   .option__text--hint { font-size: 15px; font-weight: 700; color: var(--c-primary); letter-spacing: .25px; }
   .option__tag {
-    flex-shrink: 0; padding: 1px 5px; border-radius: 4px; background: rgba(31, 97, 254, 0.12);
+    flex-shrink: 0; padding: 1px 5px; border-radius: 4px; background: rgba(201, 100, 66, 0.12);
     color: var(--c-primary); font-size: 9px; line-height: 1.6; font-weight: 700;
   }
   .options__tip { text-align: center; font-size: 10px; color: var(--c-ink-3); }
@@ -82,7 +82,7 @@
       <span class="prompt__ph">/ˈæp.əl/</span>
     </div>
     <div class="wordplay">
-      <svg class="ic" viewBox="0 0 14 14" fill="none" stroke="#1F61FE" stroke-width="1.6"><path d="M2 5h2l3-3v10L4 9H2z"/><path d="M10 4.5c1 1 1 4 0 5"/></svg>
+      <svg class="ic" viewBox="0 0 14 14" fill="none" stroke="#C96442" stroke-width="1.6"><path d="M2 5h2l3-3v10L4 9H2z"/><path d="M10 4.5c1 1 1 4 0 5"/></svg>
     </div>
   </div>
   <div class="options">
@@ -104,11 +104,11 @@
   <div class="cap">答后长按仍可用：对错色不被提示态覆盖</div>
   <div class="options">
     <div class="option is-correct"><div class="option__letter">A</div><div class="option__body"><span class="option__text">苹果</span></div>
-      <div class="option__mark"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="#18A96B" stroke-width="2"><path d="M2.5 7.4l3 3 6-6.4"/></svg></div></div>
+      <div class="option__mark"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="#4F7A5B" stroke-width="2"><path d="M2.5 7.4l3 3 6-6.4"/></svg></div></div>
     <div class="option is-hint"><div class="option__letter">B</div><div class="option__body"><span class="option__text option__text--hint">banana</span><span class="option__tag">英文</span></div></div>
     <div class="option"><div class="option__letter">C</div><div class="option__body"><span class="option__text">橘子</span></div></div>
     <div class="option is-wrong"><div class="option__letter">D</div><div class="option__body"><span class="option__text">书</span></div>
-      <div class="option__mark"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="#F5544B" stroke-width="2"><path d="M3 3l8 8M11 3l-8 8"/></svg></div></div>
+      <div class="option__mark"><svg class="ic" viewBox="0 0 14 14" fill="none" stroke="#B4453A" stroke-width="2"><path d="M3 3l8 8M11 3l-8 8"/></svg></div></div>
   </div>
 </div>
 </body>

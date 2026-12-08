@@ -11,7 +11,7 @@
 
 .ver__tag {
   font-size: 32rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -107,7 +107,7 @@
 }
 
 .field__ph {
-  color: #B4C6D8;
+  color: #B3A79A;
   font-size: 26rpx;
 }
 
@@ -117,7 +117,7 @@
   margin-top: 20rpx;
   padding: 24rpx;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, #F3F9FF, #E9F3FF);
+  background: var(--c-tint-2);
 }
 
 .preview__left {
@@ -138,7 +138,7 @@
 
 .preview__level {
   font-size: 64rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-primary);
   line-height: 1;
 }

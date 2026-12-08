@@ -19,10 +19,10 @@
   "window": {
     "navigationBarTextStyle": "black",
     "navigationStyle": "custom",
-    "backgroundColor": "#C5E1FF",
+    "backgroundColor": "#FAF9F5",
     "backgroundTextStyle": "dark",
-    "backgroundColorTop": "#C5E1FF",
-    "backgroundColorBottom": "#EDF7FF"
+    "backgroundColorTop": "#FBF8F1",
+    "backgroundColorBottom": "#FAF9F5"
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",

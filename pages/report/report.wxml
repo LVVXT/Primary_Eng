@@ -5,7 +5,7 @@
   <view wx:if="{{forbidden}}" class="page-body">
     <view class="empty">
       <view class="empty__icon">
-        <w-icon name="lock" size="56" color="#9FB4CB" />
+        <w-icon name="lock" size="56" color="#B3A79A" />
       </view>
       <view class="empty__title">学情报告仅教师和家长可查看</view>
       <view class="empty__desc">学生端已不再提供报告入口，学习情况可看「错题本」与首页进度</view>
@@ -76,7 +76,7 @@
         </view>
 
         <view wx:if="{{report.warning}}" class="warning">
-          <w-icon name="bolt" size="26" color="#F5544B" />
+          <w-icon name="bolt" size="26" color="#B4453A" />
           <text class="warning__text">近 7 天正确率低于 60%，已通知任课老师与家长</text>
         </view>
 
@@ -93,7 +93,7 @@
 
       <view wx:else class="empty">
         <view class="empty__icon">
-          <w-icon name="chart" size="56" color="#9FB4CB" />
+          <w-icon name="chart" size="56" color="#B3A79A" />
         </view>
         <view class="empty__title">{{error || '本周还没有练习记录'}}</view>
         <view class="empty__desc">完成一次测试或训练后，这里会生成报告</view>

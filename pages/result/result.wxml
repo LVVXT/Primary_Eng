@@ -9,7 +9,7 @@
           <text class="lv__num">{{oldLevel}}</text>
           <text class="lv__tag">原级别</text>
         </view>
-        <w-icon name="chevron-right" size="26" color="{{upgraded ? '#1F61FE' : '#B4C6D8'}}" />
+        <w-icon name="chevron-right" size="26" color="{{upgraded ? '#C96442' : '#B3A79A'}}" />
         <view class="lv {{upgraded ? 'is-up' : ''}}">
           <text class="lv__num">{{newLevel}}</text>
           <text class="lv__tag">当前级别</text>
@@ -71,7 +71,7 @@
 
       <view wx:else class="empty-box">
         <view class="empty__icon">
-          <w-icon name="check" size="48" color="#18A96B" />
+          <w-icon name="check" size="48" color="#4F7A5B" />
         </view>
         <view class="empty__title">本轮没有答错的单词</view>
         <view class="empty__desc">这些词都已经会了，继续保持</view>
@@ -96,7 +96,7 @@
 
       <view wx:else class="empty-box">
         <view class="empty__icon">
-          <w-icon name="book" size="48" color="#9FB4CB" />
+          <w-icon name="book" size="48" color="#B3A79A" />
         </view>
         <view class="empty__title">本轮没有答对的单词</view>
         <view class="empty__desc">把上面的错词再过一遍，下次就能答对</view>

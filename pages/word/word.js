@@ -500,7 +500,7 @@ Page({
       title: '取消掌握',
       content: '取消后该词会重新加入待学习列表，需要重新完成 3 次复习才会再次标记为已掌握。',
       confirmText: '取消掌握',
-      confirmColor: '#F5544B',
+      confirmColor: '#B4453A',
       success: (r) => {
         if (!r.confirm) return;
         this.setData({ unmastering: id });

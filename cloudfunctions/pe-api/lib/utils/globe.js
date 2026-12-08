@@ -182,7 +182,7 @@ function createGlobe(opts) {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(p.x, p.y);
-      ctx.strokeStyle = 'rgba(31,97,254,' + Math.max(0.015, 0.06 - p.z * 0.02).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(201,100,66,' + Math.max(0.015, 0.06 - p.z * 0.02).toFixed(3) + ')';
       ctx.lineWidth = 1;
       ctx.stroke();
     });
@@ -194,7 +194,7 @@ function createGlobe(opts) {
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = 'rgba(31,97,254,' + Math.max(0.05, 0.2 - ((a.z + b.z) / 2) * 0.07).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(201,100,66,' + Math.max(0.05, 0.2 - ((a.z + b.z) / 2) * 0.07).toFixed(3) + ')';
       ctx.lineWidth = 1;
       ctx.stroke();
     });
@@ -203,7 +203,7 @@ function createGlobe(opts) {
     pts.forEach((p) => {
       ctx.beginPath();
       ctx.arc(p.x, p.y, 1.6 * p.s, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(31,97,254,' + Math.max(0.12, 0.42 - p.z * 0.12).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(201,100,66,' + Math.max(0.12, 0.42 - p.z * 0.12).toFixed(3) + ')';
       ctx.fill();
     });
 
@@ -231,11 +231,11 @@ function createGlobe(opts) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = size >= 14 ? 4 : 3;
-      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = 'rgba(250,249,245,0.92)';
       if (ctx.strokeText) ctx.strokeText(it.text, it.px, it.py);
       ctx.fillStyle = it.primary
-        ? 'rgba(31,97,254,' + Math.min(1, alpha + 0.05).toFixed(3) + ')'
-        : 'rgba(58,88,120,' + alpha.toFixed(3) + ')';
+        ? 'rgba(201,100,66,' + Math.min(1, alpha + 0.05).toFixed(3) + ')'
+        : 'rgba(92,87,78,' + alpha.toFixed(3) + ')';
       ctx.fillText(it.text, it.px, it.py);
       // 记录文字的包围盒：长单词的每个字都要能点中，只记中心点会漏掉两端
       let tw = 0;

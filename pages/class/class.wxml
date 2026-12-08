@@ -59,7 +59,7 @@
 
         <view wx:if="{{!students.length}}" class="empty">
           <view class="empty__icon">
-            <w-icon name="user" size="56" color="#9FB4CB" />
+            <w-icon name="user" size="56" color="#B3A79A" />
           </view>
           <view class="empty__title">还没有学生加入本班</view>
           <view class="empty__desc">学生用邀请码注册后会出现在这里，无需手工同步</view>

@@ -5,14 +5,14 @@
 <title>听力完成页与错题本 · 静态预览</title>
 <style>
   :root {
-    --c-ink: #10243C; --c-ink-2: #4A6785; --c-ink-3: #7C97B4;
-    --c-primary: #1F61FE; --c-primary-deep: #1649D6; --c-primary-soft: #E3EDFF;
-    --c-primary-ghost: #EFF5FF; --c-success: #18A96B; --c-success-soft: #E4F7EE;
-    --c-danger: #F5544B; --c-danger-soft: #FEECEB; --c-line: rgba(16, 36, 60, .08);
+    --c-ink: #241F1A; --c-ink-2: #5C574E; --c-ink-3: #8E8B85;
+    --c-primary: #C96442; --c-primary-deep: #A94F31; --c-primary-soft: #E3EDFF;
+    --c-primary-ghost: #EFF5FF; --c-success: #4F7A5B; --c-success-soft: #E4F7EE;
+    --c-danger: #B4453A; --c-danger-soft: #FEECEB; --c-line: rgba(36, 31, 26, .08);
   }
   * { box-sizing: border-box; }
   body { margin: 0; width: 375px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: linear-gradient(180deg, #C5E1FF 0%, #DCEBFF 46%, #EDF7FF 100%); }
+    background: linear-gradient(180deg, #FBF8F1 0%, #DCEBFF 46%, #FAF9F5 100%); }
   .nav { display: flex; align-items: center; height: 44px; padding: 0 95px 0 16px; }
   .back { width: 22px; font-size: 22px; color: var(--c-ink); }
   .nav__title { font-size: 18px; font-weight: 700; color: var(--c-ink); }
@@ -24,7 +24,7 @@
   .done__desc { margin-top: 6px; font-size: 12px; color: var(--c-ink-3); text-align: center; line-height: 1.6; }
 
   .metric-row { display: flex; align-items: center; margin-top: 12px; padding: 14px 6px;
-    border-radius: 14px; background: rgba(255,255,255,.86); box-shadow: 0 4px 14px rgba(31,97,254,.06); }
+    border-radius: 14px; background: rgba(255,255,255,.86); box-shadow: 0 4px 14px rgba(201,100,66,.06); }
   .metric { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .metric__num { font-size: 20px; font-weight: 800; color: var(--c-ink); }
   .metric__num.ok { color: var(--c-success); }
@@ -37,7 +37,7 @@
   .qgroup__count { font-size: 10px; color: var(--c-ink-3); }
 
   .lq { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; margin-bottom: 6px;
-    border-radius: 10px; background: rgba(255,255,255,.82); box-shadow: 0 3px 8px rgba(31,97,254,.05); }
+    border-radius: 10px; background: rgba(255,255,255,.82); box-shadow: 0 3px 8px #F5F1E7; }
   .lq__no { min-width: 34px; padding: 3px 0; border-radius: 5px; background: var(--c-primary-ghost);
     color: var(--c-primary); font-size: 10px; font-weight: 700; text-align: center; flex-shrink: 0; }
   .lq__stem { font-size: 14px; font-weight: 600; color: var(--c-ink); line-height: 1.4; }
@@ -51,8 +51,8 @@
   .foot { display: flex; gap: 10px; padding: 8px 16px 20px; }
   .btn { flex: 1; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
     font-size: 14px; font-weight: 600; }
-  .btn--ghost { background: rgba(255,255,255,.9); color: var(--c-primary); border: 1px solid rgba(31,97,254,.25); }
-  .btn--primary { background: var(--c-primary); color: #fff; box-shadow: 0 8px 18px rgba(31,97,254,.28); }
+  .btn--ghost { background: rgba(255,255,255,.9); color: var(--c-primary); border: 1px solid rgba(201,100,66,.25); }
+  .btn--primary { background: var(--c-primary); color: #fff; box-shadow: 0 8px 18px rgba(201,100,66,.28); }
 
   .overview { display: flex; align-items: center; gap: 10px; padding: 4px 16px 10px; }
   .ov { display: flex; align-items: baseline; gap: 4px; }
@@ -65,7 +65,7 @@
   .chip.on { background: var(--c-primary); color: #fff; font-weight: 600; }
 
   .witem { display: flex; align-items: center; gap: 10px; padding: 12px 12px; margin: 0 16px 8px;
-    border-radius: 14px; background: rgba(255,255,255,.9); box-shadow: 0 4px 14px rgba(31,97,254,.06); }
+    border-radius: 14px; background: rgba(255,255,255,.9); box-shadow: 0 4px 14px rgba(201,100,66,.06); }
   .witem__bar { width: 4px; height: 34px; border-radius: 2px; background: var(--c-primary); }
   .witem__word { font-size: 16px; font-weight: 700; color: var(--c-ink); }
   .wtag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px;
@@ -75,7 +75,7 @@
   .witem__num { width: 22px; height: 22px; border-radius: 50%; background: var(--c-danger-soft);
     color: var(--c-danger); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 
-  .caption { padding: 2px 16px 14px; font-size: 11px; color: #33517A; line-height: 1.6; }
+  .caption { padding: 2px 16px 14px; font-size: 11px; color: #5C574E; line-height: 1.6; }
   .split { height: 12px; background: rgba(16,36,60,.08); }
 </style>
 </head>

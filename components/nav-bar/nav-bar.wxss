@@ -21,10 +21,10 @@
 }
 
 .nav__title {
-  font-size: 36rpx;
-  font-weight: 700;
+  font-size: 34rpx;
+  font-weight: 600;
   color: var(--c-ink);
-  letter-spacing: 0.5rpx;
+  letter-spacing: 0.2rpx;
   max-width: 420rpx;
   overflow: hidden;
   white-space: nowrap;

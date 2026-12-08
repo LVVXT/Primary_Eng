@@ -4,7 +4,7 @@
 
 .card__word {
   font-size: 68rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   letter-spacing: -0.5rpx;
   line-height: 1.15;
@@ -119,7 +119,7 @@
 
 .root__t {
   font-size: 38rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.1;
 }
@@ -186,7 +186,7 @@
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: rgba(31, 97, 254, 0.16);
+  background: rgba(201, 100, 66, 0.16);
 }
 
 .card__dot.is-on {

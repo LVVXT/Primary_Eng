@@ -8,7 +8,7 @@
 
 .top-card__name {
   font-size: 42rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -59,7 +59,7 @@
 
 .top-metric__num {
   font-size: 38rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -72,7 +72,8 @@
   margin-top: 20rpx;
   padding: 28rpx 28rpx 16rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 
@@ -110,7 +111,7 @@
 .dist__bar {
   width: 100%;
   border-radius: 12rpx;
-  background-image: linear-gradient(180deg, #6FA5FF, #1F61FE);
+  background: var(--c-primary);
   min-height: 8rpx;
   transition: height 300ms ease-out;
 }
@@ -131,7 +132,7 @@
   border-radius: 999rpx;
   font-size: 22rpx;
   color: var(--c-ink-3);
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--c-tint);
   display: flex;
   align-items: center;
 }
@@ -144,7 +145,8 @@
 
 .students {
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.92);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
   padding: 4rpx 24rpx;
 }
@@ -195,7 +197,7 @@
 .student__bar {
   height: 8rpx;
   border-radius: 999rpx;
-  background: #EBF3FF;
+  background: #F7F2EA;
   margin-top: 10rpx;
   overflow: hidden;
 }
@@ -203,7 +205,7 @@
 .student__bar-fill {
   height: 100%;
   border-radius: 999rpx;
-  background-image: linear-gradient(90deg, #4C8CFF, #1649D6);
+  background: var(--c-primary);
 }
 
 .student__meta {
@@ -220,7 +222,7 @@
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  font-weight: 800;
+  font-weight: 700;
   background: var(--c-primary-soft);
   color: var(--c-primary-deep);
   flex-shrink: 0;
@@ -233,7 +235,7 @@
 
 .student__ability.warn {
   background: var(--c-warn-soft);
-  color: #B26A00;
+  color: #8A5E1F;
 }
 
 .student__ability.danger {

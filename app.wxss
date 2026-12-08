@@ -4,38 +4,45 @@
  * 约定：颜色、圆角、阴影一律引用变量，禁止在页面内新增色值
  */
 page {
-  /* —— 色彩 —— */
-  --c-bg-top: #C5E1FF;
-  --c-bg-mid: #D9EDFF;
-  --c-bg-bottom: #EDF7FF;
-  --c-primary: #1F61FE;
-  --c-primary-deep: #1649D6;
-  --c-primary-soft: #DCEBFF;
-  --c-primary-ghost: #F1F8FF;
-  --c-ink: #10243C;
-  --c-ink-2: #3A5878;
-  --c-ink-3: #7C97B4;
-  --c-line: rgba(31, 97, 254, 0.10);
-  --c-card: rgba(255, 255, 255, 0.86);
+  /* —— 色彩：暖色中性 + 陶土橙（对齐 UI 模板 Atelier）—— */
+  --c-bg-top: #FBF8F1;
+  --c-bg-mid: #FAF9F5;
+  --c-bg-bottom: #FAF9F5;
+  --c-primary: #C96442;
+  --c-primary-deep: #A94F31;
+  --c-primary-soft: #F3E1D6;
+  --c-primary-ghost: #F9F3EC;
+  /* 浅米色：分段轨道、内容块底色（模板里的 #F2EDE2 / #F5F1E7） */
+  --c-tint: #F2EDE2;
+  --c-tint-2: #F5F1E7;
+  --c-ink: #241F1A;
+  --c-ink-2: #5C574E;
+  --c-ink-3: #8E8B85;
+  --c-line: rgba(92, 78, 64, 0.12);
+  --c-border: #E8E2D8;
+  --c-card: #FFFFFF;
   --c-card-solid: #FFFFFF;
-  --c-success: #18A96B;
-  --c-success-soft: #DFF6EA;
-  --c-danger: #F5544B;
-  --c-danger-soft: #FFE8E6;
-  --c-warn: #FF9F1C;
-  --c-warn-soft: #FFF1DC;
+  --c-success: #4F7A5B;
+  --c-success-soft: #E7EFE4;
+  --c-danger: #B4453A;
+  --c-danger-soft: #F7E4E0;
+  --c-warn: #B07A2E;
+  --c-warn-soft: #F6EBD6;
 
   /* —— 圆角 —— */
-  --r-sm: 16rpx;
+  --r-sm: 12rpx;
   --r-md: 24rpx;
   --r-lg: 32rpx;
   --r-xl: 44rpx;
   --r-pill: 999rpx;
 
-  /* —— 阴影 —— */
-  --sh-card: 0 8rpx 24rpx rgba(31, 97, 254, 0.07);
-  --sh-float: 0 16rpx 40rpx rgba(31, 97, 254, 0.12);
-  --sh-btn: 0 12rpx 28rpx rgba(31, 97, 254, 0.28);
+  /* —— 阴影：模板用「细边框 + 极浅投影」，不做彩色光晕 —— */
+  --sh-card: 0 4rpx 16rpx rgba(64, 50, 38, 0.05);
+  --sh-float: 0 12rpx 32rpx rgba(64, 50, 38, 0.09);
+  --sh-btn: 0 8rpx 20rpx rgba(201, 100, 66, 0.20);
+
+  /* —— 字体：标题可用衬线（模板的展示级标题），正文保持系统无衬线 —— */
+  --font-display: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
 
   height: 100%;
   background: var(--c-bg-bottom);
@@ -55,8 +62,8 @@ view, text, scroll-view, input, textarea, button, image {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: linear-gradient(180deg, var(--c-bg-top) 0%, var(--c-bg-mid) 46%, var(--c-bg-bottom) 100%);
-  background-attachment: local;
+  /* 模板是平铺暖白，不用渐变：大色块更干净，也避免滚动时色带错位 */
+  background: var(--c-bg-bottom);
   /* 页面切换的轻量入场：只动 opacity。
      注意：不能给 .page 加 transform —— 带 transform 的祖先会成为 position:fixed 的包含块，
      会让弹层 / 底部 tab / 悬浮按钮相对 .page 定位（键盘弹起时更会整体错位）。 */
@@ -87,13 +94,13 @@ view, text, scroll-view, input, textarea, button, image {
 }
 
 /* ============ 排版 ============ */
-.t-display { font-size: 72rpx; font-weight: 800; line-height: 1.1; letter-spacing: 1rpx; }
+.t-display { font-size: 72rpx; font-weight: 700; line-height: 1.1; letter-spacing: 1rpx; }
 .t-h1 { font-size: 48rpx; font-weight: 700; line-height: 1.25; }
 .t-h2 { font-size: 36rpx; font-weight: 700; line-height: 1.35; }
 .t-h3 { font-size: 32rpx; font-weight: 600; line-height: 1.4; }
 .t-body { font-size: 28rpx; font-weight: 400; line-height: 1.6; }
 .t-cap { font-size: 24rpx; font-weight: 400; line-height: 1.4; }
-.t-micro { font-size: 20rpx; font-weight: 500; line-height: 1.2; }
+.t-micro { font-size: 20rpx; font-weight: 500; line-height: 1.2; letter-spacing: 1rpx; }
 .t-ink { color: var(--c-ink); }
 .t-ink-2 { color: var(--c-ink-2); }
 .t-ink-3 { color: var(--c-ink-3); }
@@ -102,7 +109,7 @@ view, text, scroll-view, input, textarea, button, image {
 .t-danger { color: var(--c-danger); }
 .t-warn { color: var(--c-warn); }
 .t-bold { font-weight: 700; }
-.t-num { font-weight: 800; letter-spacing: -0.5rpx; }
+.t-num { font-weight: 700; letter-spacing: -0.5rpx; }
 
 /* ============ 布局工具 ============ */
 .row { display: flex; flex-direction: row; align-items: center; }
@@ -131,6 +138,7 @@ view, text, scroll-view, input, textarea, button, image {
 /* ============ 卡片 ============ */
 .card {
   background: var(--c-card);
+  border: 1rpx solid var(--c-border);
   border-radius: var(--r-lg);
   box-shadow: var(--sh-card);
   padding: 32rpx;
@@ -142,19 +150,21 @@ view, text, scroll-view, input, textarea, button, image {
 
 .card--hero {
   background: var(--c-card-solid);
+  border: 1rpx solid var(--c-border);
   border-radius: var(--r-xl);
   box-shadow: var(--sh-float);
   padding: 40rpx 36rpx;
 }
 
 .card--ghost {
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1rpx solid var(--c-border);
   border-radius: var(--r-lg);
   padding: 28rpx;
 }
 
 .panel {
-  background: var(--c-primary-ghost);
+  background: var(--c-tint-2);
   border-radius: var(--r-md);
   padding: 24rpx;
 }
@@ -172,8 +182,8 @@ view, text, scroll-view, input, textarea, button, image {
 }
 
 .btn--primary {
-  background-image: linear-gradient(135deg, #2E74FF 0%, var(--c-primary-deep) 100%);
-  background-color: var(--c-primary);
+  /* 模板的按钮是纯色胶囊：不叠渐变，靠留白与圆角建立质感 */
+  background: var(--c-primary);
   color: #FFFFFF;
   box-shadow: var(--sh-btn);
 }
@@ -184,8 +194,8 @@ view, text, scroll-view, input, textarea, button, image {
 }
 
 .btn--ghost {
-  background: transparent;
-  border: 1rpx solid var(--c-line);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   color: var(--c-ink-2);
 }
 
@@ -217,7 +227,8 @@ view, text, scroll-view, input, textarea, button, image {
   height: 56rpx;
   padding: 0 24rpx;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.66);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   font-size: 26rpx;
   font-weight: 600;
   color: var(--c-ink-2);
@@ -231,12 +242,14 @@ view, text, scroll-view, input, textarea, button, image {
   align-items: center;
   font-size: 26rpx;
   color: var(--c-ink-2);
-  background: rgba(255, 255, 255, 0.66);
-  transition: background 120ms ease-out;
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
+  transition: background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }
 
 .chip--active {
   background: var(--c-primary);
+  border-color: var(--c-primary);
   color: #FFFFFF;
   font-weight: 600;
 }
@@ -254,11 +267,11 @@ view, text, scroll-view, input, textarea, button, image {
 .tag--primary { background: var(--c-primary-soft); color: var(--c-primary-deep); }
 .tag--success { background: var(--c-success-soft); color: var(--c-success); }
 .tag--danger { background: var(--c-danger-soft); color: var(--c-danger); }
-.tag--warn { background: var(--c-warn-soft); color: #B26A00; }
-.tag--mute { background: rgba(16, 36, 60, 0.06); color: var(--c-ink-3); }
+.tag--warn { background: var(--c-warn-soft); color: #8A5E1F; }
+.tag--mute { background: var(--c-tint); color: var(--c-ink-2); }
 
 /* ============ 其他 ============ */
-.divider { height: 1rpx; background: var(--c-line); }
+.divider { height: 1rpx; background: var(--c-border); }
 
 .section-head {
   display: flex;
@@ -269,11 +282,11 @@ view, text, scroll-view, input, textarea, button, image {
 
 .link {
   font-size: 24rpx;
-  color: var(--c-primary);
+  color: var(--c-ink-3);
 }
 
 .skeleton {
-  background: rgba(255, 255, 255, 0.66);
+  background: var(--c-tint-2);
   border-radius: var(--r-md);
   animation: breathe 1200ms ease-in-out infinite;
 }
@@ -294,7 +307,7 @@ view, text, scroll-view, input, textarea, button, image {
   width: 160rpx;
   height: 160rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--c-tint-2);
   display: flex;
   align-items: center;
   justify-content: center;

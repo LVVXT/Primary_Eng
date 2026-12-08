@@ -9,7 +9,7 @@
       hover-class="press"
       bindtap="onTap"
     >
-      <w-icon name="{{item.icon}}" size="44" color="{{active === item.key ? '#1F61FE' : '#7C97B4'}}" />
+      <w-icon name="{{item.icon}}" size="44" color="{{active === item.key ? '#C96442' : '#8E8B85'}}" />
       <text class="tabbar__label">{{item.label}}</text>
     </view>
   </view>

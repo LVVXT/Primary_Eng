@@ -10,7 +10,7 @@
   <block wx:if="{{tab === 'mine'}}">
   <view class="head">
     <view class="search">
-      <w-icon name="search" size="30" color="#7C97B4" />
+      <w-icon name="search" size="30" color="#8E8B85" />
       <input
         class="search__input"
         value="{{keyword}}"
@@ -104,7 +104,7 @@
             <view class="item__cn">{{item.pos}} {{item.cn}}</view>
             <view class="item__meta">{{item.unit}} · {{item.freqLabel}} · {{item.submitter}}</view>
           </view>
-          <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+          <w-icon name="chevron-right" size="26" color="#B3A79A" />
         </view>
       </block>
 
@@ -115,7 +115,7 @@
 
       <view wx:else class="empty">
         <view class="empty__icon">
-          <w-icon name="book" size="56" color="#9FB4CB" />
+          <w-icon name="book" size="56" color="#B3A79A" />
         </view>
         <view class="empty__title">还没有匹配的词汇</view>
         <view class="empty__desc">换个关键词、级别或状态再试</view>
@@ -129,7 +129,7 @@
   <block wx:elif="{{tab === 'bank'}}">
     <view class="head">
       <view class="search">
-        <w-icon name="search" size="30" color="#7C97B4" />
+        <w-icon name="search" size="30" color="#8E8B85" />
         <input
           class="search__input"
           value="{{bankKeyword}}"
@@ -139,7 +139,7 @@
           bindinput="onBankKeyword"
         />
         <view wx:if="{{bankKeyword}}" class="search__clear" catchtap="clearBankKeyword">
-          <w-icon name="close" size="20" color="#7C97B4" />
+          <w-icon name="close" size="20" color="#8E8B85" />
         </view>
       </view>
     </view>
@@ -253,7 +253,7 @@
 
         <view wx:else class="empty">
           <view class="empty__icon">
-            <w-icon name="book" size="56" color="#9FB4CB" />
+            <w-icon name="book" size="56" color="#B3A79A" />
           </view>
           <view class="empty__title">没有匹配的题库词汇</view>
           <view class="empty__desc">换个主题或关键词再试</view>
@@ -362,7 +362,7 @@
                 <w-icon
                   name="{{listenPlaying === it.id ? 'pause' : 'audio'}}"
                   size="44"
-                  color="{{listenPlaying === it.id ? '#FFFFFF' : '#1F61FE'}}"
+                  color="{{listenPlaying === it.id ? '#FFFFFF' : '#C96442'}}"
                 />
               </view>
             </view>
@@ -376,7 +376,7 @@
 
         <view wx:else class="empty">
           <view class="empty__icon">
-            <w-icon name="audio" size="56" color="#9FB4CB" />
+            <w-icon name="audio" size="56" color="#B3A79A" />
           </view>
           <view class="empty__title">没有匹配的听力题</view>
           <view class="empty__desc">换个题型或难度再试</view>
@@ -569,7 +569,7 @@
             <view class="dlg-line__en">{{item.text}}</view>
             <view class="dlg-line__cn">{{item.cn}}</view>
           </view>
-          <w-icon name="audio" size="32" color="{{listenLine === index ? '#1F61FE' : '#9FB4CB'}}" />
+          <w-icon name="audio" size="32" color="{{listenLine === index ? '#C96442' : '#B3A79A'}}" />
         </view>
       </view>
 
@@ -603,7 +603,7 @@
       </view>
 
       <view class="btn btn--soft btn--block mt-24 lq-playbtn" hover-class="press" bindtap="playListenDetail">
-        <w-icon name="{{listenPlaying === listenDetail.id ? 'pause' : 'audio'}}" size="30" color="#1F61FE" />
+        <w-icon name="{{listenPlaying === listenDetail.id ? 'pause' : 'audio'}}" size="30" color="#C96442" />
         <text class="lq-playbtn__t">{{listenPlaying === listenDetail.id ? '停止播放' : (listenDetail.subtype === 'dialog' ? '播放整段对话' : '播放录音')}}</text>
       </view>
     </view>

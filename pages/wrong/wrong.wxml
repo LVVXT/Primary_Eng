@@ -80,7 +80,7 @@
           <view class="item__right">
             <view wx:if="{{item.mastered}}" class="tag tag--success">已掌握</view>
             <view wx:else class="item__num">{{item.wrongCount}}</view>
-            <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+            <w-icon name="chevron-right" size="26" color="#B3A79A" />
           </view>
         </view>
 
@@ -95,8 +95,8 @@
 
       <view wx:else class="empty">
         <view class="empty__icon">
-          <w-icon wx:if="{{typeFiltered}}" name="search" size="56" color="#9FB4CB" />
-          <w-icon wx:else name="check" size="56" color="#18A96B" />
+          <w-icon wx:if="{{typeFiltered}}" name="search" size="56" color="#B3A79A" />
+          <w-icon wx:else name="check" size="56" color="#4F7A5B" />
         </view>
         <block wx:if="{{typeFiltered}}">
           <view class="empty__title">没有符合条件的错题</view>

@@ -24,7 +24,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  background: rgba(16, 36, 60, 0.35);
+  background: rgba(36, 31, 26, 0.28);
   opacity: 0;
   transition: opacity 200ms ease-out;
 }
@@ -42,7 +42,8 @@
   flex-direction: column;
   max-height: 78vh;
   background: #FFFFFF;
-  border-radius: 44rpx 44rpx 0 0;
+  border-top: 1rpx solid var(--c-border);
+  border-radius: 36rpx 36rpx 0 0;
   padding: 16rpx 32rpx 0;
   /* 内容再多也不能溢出面板（否则会盖到页面上，看起来「挤成一团」） */
   overflow: hidden;
@@ -58,7 +59,7 @@
   width: 72rpx;
   height: 8rpx;
   border-radius: 999rpx;
-  background: rgba(16, 36, 60, 0.15);
+  background: rgba(36, 31, 26, 0.15);
   margin: 0 auto 20rpx;
 }
 

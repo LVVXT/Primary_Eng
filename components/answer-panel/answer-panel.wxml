@@ -14,7 +14,7 @@
       catchtap="playAudio"
     >
       <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
-      <w-icon wx:else name="audio" size="48" color="#1F61FE" />
+      <w-icon wx:else name="audio" size="48" color="#C96442" />
     </view>
   </view>
 
@@ -30,7 +30,7 @@
       catchtap="playAudio"
     >
       <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
-      <w-icon wx:else name="audio" size="48" color="#1F61FE" />
+      <w-icon wx:else name="audio" size="48" color="#C96442" />
     </view>
   </view>
 
@@ -110,7 +110,7 @@
           catchtap="playAudio"
         >
           <view wx:if="{{audioState === 'loading'}}" class="wordplay__spin"></view>
-          <w-icon wx:else name="audio" size="44" color="#1F61FE" />
+          <w-icon wx:else name="audio" size="44" color="#C96442" />
         </view>
       </view>
 
@@ -173,10 +173,10 @@
         <text wx:if="{{hintId === item.id}}" class="option__tag">{{item.hintIsCn ? '中文' : '英文'}}</text>
       </view>
       <view wx:if="{{result && item.id === result.correctOptionId}}" class="option__mark">
-        <w-icon name="check" size="26" color="#18A96B" />
+        <w-icon name="check" size="26" color="#4F7A5B" />
       </view>
       <view wx:if="{{result && !result.isCorrect && item.id === selected}}" class="option__mark">
-        <w-icon name="close" size="26" color="#F5544B" />
+        <w-icon name="close" size="26" color="#B4453A" />
       </view>
     </view>
 

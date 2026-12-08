@@ -5,13 +5,13 @@
 <title>查词筛选作用域 · 静态预览</title>
 <style>
   :root {
-    --c-ink: #10243C; --c-ink-2: #4A6785; --c-ink-3: #7C97B4;
-    --c-primary: #1F61FE; --c-primary-deep: #1649D6; --c-primary-soft: #E3EDFF;
+    --c-ink: #241F1A; --c-ink-2: #5C574E; --c-ink-3: #8E8B85;
+    --c-primary: #C96442; --c-primary-deep: #A94F31; --c-primary-soft: #E3EDFF;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; width: 375px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #C5E1FF; }
+  body { margin: 0; width: 375px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #FBF8F1; }
   .phone { position: relative; width: 375px; height: 640px; overflow: hidden;
-    background: linear-gradient(180deg, #C5E1FF 0%, #DCEBFF 46%, #EDF7FF 100%); }
+    background: linear-gradient(180deg, #FBF8F1 0%, #DCEBFF 46%, #FAF9F5 100%); }
   .nav { display: flex; align-items: center; height: 44px; padding: 0 95px 0 16px; }
   .nav__title { font-size: 18px; font-weight: 700; color: var(--c-ink); }
   .level-bar { display: flex; align-items: center; gap: 5px; padding: 4px 16px 8px; }
@@ -20,12 +20,12 @@
   .level-chip.is-active { background: var(--c-primary); color: #fff; }
   .grow { flex: 1; }
   .round { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.86);
-    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(31,97,254,.06); font-size: 14px; }
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(201,100,66,.06); font-size: 14px; }
   .card { margin: 4px 16px 0; padding: 16px 18px; border-radius: 20px; background: #fff;
     box-shadow: 0 10px 30px rgba(23,66,138,.12); }
   .card__word { font-size: 30px; font-weight: 800; color: var(--c-ink); margin: 8px 0 6px; }
   .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px;
-    background: #E4F7EE; color: #18A96B; }
+    background: #E4F7EE; color: #4F7A5B; }
   .card__cn { font-size: 13px; color: var(--c-ink-2); margin-top: 8px; }
 
   /* 遮罩 + 底部浮层 */
@@ -38,7 +38,7 @@
   .search { margin-top: 14px; height: 44px; border-radius: 999px; background: #F1F6FC;
     display: flex; align-items: center; gap: 6px; padding: 0 13px; }
   .search__input { flex: 1; font-size: 14px; color: var(--c-ink); border: 0; outline: 0; background: transparent; }
-  .search__clear { width: 22px; height: 22px; border-radius: 50%; background: rgba(31,97,254,.08);
+  .search__clear { width: 22px; height: 22px; border-radius: 50%; background: rgba(201,100,66,.08);
     display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--c-ink-3); }
 
   .fline { display: flex; align-items: center; padding-top: 12px; }
@@ -54,15 +54,15 @@
   .fsum__clear { margin-left: auto; color: var(--c-primary); font-weight: 600; }
 
   .result { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 12px;
-    border-radius: 14px; background: #F8FBFF; border: 1px solid rgba(31,97,254,.08); }
+    border-radius: 14px; background: #F8FBFF; border: 1px solid rgba(201,100,66,.08); }
   .result__word { font-size: 15px; font-weight: 700; color: var(--c-ink); }
   .result__ph { font-size: 10px; color: var(--c-ink-3); margin-left: 6px; }
   .result__cn { font-size: 11px; color: var(--c-ink-2); margin-top: 2px; }
   .result__lv { font-size: 10px; color: var(--c-primary); font-weight: 600; }
 
-  .note { width: 343px; margin: 10px 16px 16px; font-size: 11px; color: #33517A; line-height: 1.6; }
+  .note { width: 343px; margin: 10px 16px 16px; font-size: 11px; color: #5C574E; line-height: 1.6; }
   .scope { display: flex; gap: 8px; margin-top: 6px; }
-  .scope span { flex: 1; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.7); font-size: 10px; color: #33517A; }
+  .scope span { flex: 1; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.7); font-size: 10px; color: #5C574E; }
   .scope b { display: block; color: var(--c-primary-deep); font-size: 11px; margin-bottom: 2px; }
 </style>
 </head>
@@ -87,7 +87,7 @@
       <div class="sheet__desc">支持中文或英文，最多显示 20 条</div>
 
       <div class="search">
-        <span style="color:#7C97B4">🔍</span>
+        <span style="color:#8E8B85">🔍</span>
         <input class="search__input" value="a" />
         <div class="search__clear">✕</div>
       </div>

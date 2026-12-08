@@ -9,7 +9,8 @@
   gap: 28rpx;
   padding: 24rpx 28rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.8);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 
@@ -21,7 +22,7 @@
 
 .overview__num {
   font-size: 40rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.1;
 }
@@ -73,7 +74,7 @@
   margin-top: 10rpx;
   padding: 10rpx 16rpx 10rpx 18rpx;
   border-radius: var(--r-md);
-  background: rgba(31, 97, 254, 0.06);
+  background: rgba(201, 100, 66, 0.06);
   animation: sub-in 160ms ease-out both;
 }
 
@@ -119,7 +120,8 @@
   padding: 26rpx 24rpx 26rpx 0;
   margin-bottom: 16rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
   transition: transform 120ms ease-out;
 }

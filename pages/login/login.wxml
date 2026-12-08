@@ -44,7 +44,7 @@
         </view>
 
         <view wx:if="{{errMsg}}" class="err">
-          <w-icon name="close" size="24" color="#F5544B" />
+          <w-icon name="close" size="24" color="#B4453A" />
           <text class="err__text">{{errMsg}}</text>
         </view>
 
@@ -53,7 +53,7 @@
         </view>
 
         <view class="alt" hover-class="press" bindtap="onWxLogin">
-          <w-icon name="check" size="26" color="#1F61FE" />
+          <w-icon name="check" size="26" color="#C96442" />
           <text class="alt__text">微信一键登录</text>
         </view>
 
@@ -71,7 +71,7 @@
             bindtap="onPickRole"
           >
             <view class="role__icon">
-              <w-icon name="{{item.icon}}" size="40" color="{{role === item.role ? '#FFFFFF' : '#1F61FE'}}" />
+              <w-icon name="{{item.icon}}" size="40" color="{{role === item.role ? '#FFFFFF' : '#C96442'}}" />
             </view>
             <text class="role__name">{{item.name}}</text>
           </view>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>主题走查</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #FAF9F5;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #241F1A; padding-bottom: 24px;
+  }
+  .sec { padding: 14px 16px 0; }
+  .sec__t { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid #E8E2D8; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(64,50,38,.05); }
+
+  .sw { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw__i { width: 68px; }
+  .sw__c { height: 34px; border-radius: 8px; border: 1px solid rgba(0,0,0,.04); }
+  .sw__n { font-size: 9px; color: #8E8B85; margin-top: 3px; }
+
+  .btn { height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
+  .btn--p { background: #C96442; color: #fff; box-shadow: 0 4px 10px rgba(64,50,38,.10); }
+  .btn--s { background: #F3E1D6; color: #A94F31; }
+  .btn--g { background: #fff; border: 1px solid #E8E2D8; color: #5C574E; }
+  .btnrow { display: flex; gap: 10px; margin-top: 10px; }
+  .btnrow .btn { flex: 1; }
+
+  .chips { display: flex; gap: 8px; }
+  .chip { height: 32px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid #E8E2D8;
+          color: #5C574E; font-size: 13px; display: flex; align-items: center; }
+  .chip.on { background: #C96442; border-color: #C96442; color: #fff; font-weight: 600; }
+
+  .track { display: inline-flex; padding: 4px; border-radius: 999px; background: #F2EDE2; gap: 2px; }
+  .track span { padding: 7px 18px; border-radius: 999px; font-size: 13px; color: #5C574E; }
+  .track span.on { background: #fff; color: #241F1A; font-weight: 600; box-shadow: 0 2px 6px rgba(64,50,38,.08); }
+
+  .opt { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #E8E2D8;
+         border-radius: 12px; padding: 12px; margin-top: 8px; }
+  .opt__l { width: 26px; height: 26px; border-radius: 7px; background: #F9F3EC; color: #5C574E;
+            font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .opt__t { flex: 1; font-size: 17px; font-weight: 600; }
+  .opt.ok { background: #E7EFE4; border-color: rgba(79,122,91,.45); }
+  .opt.ok .opt__l { background: #4F7A5B; color: #fff; }
+  .opt.bad { background: #F7E4E0; border-color: rgba(180,69,58,.4); }
+  .opt.bad .opt__l { background: #B4453A; color: #fff; }
+  .opt.hint { background: #F9F3EC; border-color: rgba(201,100,66,.45); }
+  .opt.hint .opt__t { color: #C96442; }
+
+  .slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 9px;
+           border-radius: 12px; background: #fff; border: 1px solid #E8E2D8; }
+  .slot { width: 31px; height: 38px; border-radius: 7px; border-bottom: 2px solid rgba(201,100,66,.25);
+          background: #F9F3EC; display: flex; align-items: center; justify-content: center;
+          font-size: 18px; font-weight: 800; }
+  .slot.on { border-bottom-color: #C96442; background: #F3E1D6; color: #A94F31; }
+  .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  .tile { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid #E8E2D8; border: 1px solid #E8E2D8;
+          display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800;
+          box-shadow: 0 2px 6px rgba(64,50,38,.05); }
+  .tile.used { opacity: .3; background: #F2EDE2; box-shadow: none; }
+
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; }
+  .t-p { background: #F3E1D6; color: #A94F31; }
+  .t-s { background: #E7EFE4; color: #4F7A5B; }
+  .t-d { background: #F7E4E0; color: #B4453A; }
+  .t-w { background: #F6EBD6; color: #8A5E1F; }
+  .t-m { background: #F2EDE2; color: #5C574E; }
+
+  .tabbar { display: flex; background: rgba(250,249,245,.94); border-top: 1px solid #E8E2D8; padding: 8px 0 12px; margin-top: 4px; }
+  .tab { flex: 1; text-align: center; font-size: 10px; color: #8E8B85; }
+  .tab .dot { width: 20px; height: 20px; margin: 0 auto 3px; border-radius: 6px; background: #B3A79A; }
+  .tab.on { color: #C96442; font-weight: 600; }
+  .tab.on .dot { background: #C96442; }
+</style>
+</head>
+<body>
+  <div class="sec">
+    <div class="sec__t">色彩令牌</div>
+    <div class="card">
+      <div class="sw">
+        <div class="sw__i"><div class="sw__c" style="background:#FAF9F5"></div><div class="sw__n">bg #FAF9F5</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#F5F1E7"></div><div class="sw__n">tint #F5F1E7</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#E8E2D8"></div><div class="sw__n">border</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#C96442"></div><div class="sw__n">primary</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#F3E1D6"></div><div class="sw__n">soft</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#241F1A"></div><div class="sw__n">ink</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#5C574E"></div><div class="sw__n">ink-2</div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#8E8B85"></div><div class="sw__n">ink-3</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">按钮</div>
+    <div class="card">
+      <div class="btn btn--p">开始分级测试</div>
+      <div class="btnrow">
+        <div class="btn btn--s">查看词库</div>
+        <div class="btn btn--g">稍后再说</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">胶囊与分段</div>
+    <div class="card">
+      <div class="chips">
+        <div class="chip on">未掌握</div>
+        <div class="chip">已掌握</div>
+        <div class="chip">全部</div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="track"><span>首页</span><span class="on">对话</span><span>项目</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">选项状态</div>
+    <div class="card" style="padding-bottom:8px">
+      <div class="opt"><div class="opt__l">A</div><div class="opt__t">apple</div></div>
+      <div class="opt ok"><div class="opt__l">B</div><div class="opt__t">pear</div></div>
+      <div class="opt bad"><div class="opt__l">C</div><div class="opt__t">cake</div></div>
+      <div class="opt hint"><div class="opt__l">D</div><div class="opt__t">苹果</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">拼写槽位与字母块</div>
+    <div class="card">
+      <div class="slots">
+        <div class="slot on">e</div><div class="slot on">l</div><div class="slot on">e</div>
+        <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+      </div>
+      <div class="tiles">
+        <div class="tile">l</div><div class="tile">p</div><div class="tile used">a</div>
+        <div class="tile">t</div><div class="tile">n</div><div class="tile used">h</div>
+        <div class="tile used">e</div><div class="tile">e</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">标签</div>
+    <div class="card" style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="tag t-p">待复习</span>
+      <span class="tag t-s">已掌握</span>
+      <span class="tag t-d">已驳回</span>
+      <span class="tag t-w">待审核</span>
+      <span class="tag t-m">未学习</span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">答题页头部与反馈</div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#5C574E;font-weight:600">
+        <span>第三阶段 · 拼写</span><span>第 21 / 30 题</span>
+      </div>
+      <div style="height:5px;border-radius:999px;background:#fff;border:1px solid #E8E2D8;overflow:hidden;margin-top:8px">
+        <div style="width:70%;height:100%;background:#C96442;border-radius:999px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:#E7EFE4;border:1px solid rgba(79,122,91,.35)">
+        <div style="width:22px;height:22px;border-radius:50%;background:#4F7A5B;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</div>
+        <div>
+          <div style="font-size:14px;font-weight:600;color:#3E6349">答对了</div>
+          <div style="font-size:11px;color:#5C574E">点「继续」进入下一题</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab on"><div class="dot"></div>首页</div>
+    <div class="tab"><div class="dot"></div>学词</div>
+    <div class="tab"><div class="dot"></div>错题本</div>
+  </div>
+</body>
+</html>

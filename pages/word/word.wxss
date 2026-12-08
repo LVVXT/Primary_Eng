@@ -13,7 +13,7 @@
   border: 0;
   border-radius: 20rpx;
   background: transparent;
-  color: #1F61FE;
+  color: #C96442;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,7 +45,7 @@
   margin-left: 14rpx;
   border-radius: 3rpx;
   /* 先给主色兜底：万一运行环境不认 currentColor，图标也不会变成透明 */
-  background: #1F61FE;
+  background: #C96442;
   background: currentColor;
 }
 
@@ -57,7 +57,7 @@
   width: 6rpx;
   height: 6rpx;
   border-radius: 50%;
-  background: #1F61FE;
+  background: #C96442;
   background: currentColor;
 }
 
@@ -106,7 +106,8 @@
   padding: 24rpx 22rpx;
   margin-bottom: 16rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
   animation: pv-in 180ms ease-out both;
 }
@@ -172,7 +173,7 @@
   min-width: 76rpx;
   height: 64rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--c-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -184,7 +185,7 @@
 .level-chip.is-active {
   background: var(--c-primary);
   color: #FFFFFF;
-  box-shadow: 0 8rpx 18rpx rgba(31, 97, 254, 0.24);
+  box-shadow: 0 8rpx 18rpx rgba(64, 50, 38, 0.10);
 }
 
 .level-chip__lock {
@@ -203,7 +204,8 @@
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.86);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
   display: flex;
   align-items: center;
@@ -229,7 +231,7 @@
 }
 
 .search__ph {
-  color: #B4C6D8;
+  color: #B3A79A;
   font-size: 26rpx;
 }
 
@@ -285,7 +287,7 @@
   background: var(--c-primary);
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.24);
+  box-shadow: 0 6rpx 16rpx rgba(64, 50, 38, 0.10);
 }
 
 .fchip__num {
@@ -425,7 +427,7 @@ swiper.page-body {
 .wc__word {
   margin-top: 20rpx;
   font-size: 78rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   letter-spacing: -1rpx;
   line-height: 1.1;
@@ -510,7 +512,7 @@ swiper.page-body {
 .sentence__hit {
   color: var(--c-primary-deep);
   font-weight: 700;
-  background: rgba(31, 97, 254, 0.08);
+  background: rgba(201, 100, 66, 0.08);
   border-radius: 6rpx;
   padding: 0 4rpx;
 }
@@ -569,7 +571,7 @@ swiper.page-body {
   margin-top: 24rpx;
   padding: 26rpx;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, #F3F9FF 0%, #EAF4FF 100%);
+  background: var(--c-tint-2);
 }
 
 .roots__head {
@@ -594,7 +596,7 @@ swiper.page-body {
 
 .root__t {
   font-size: 46rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.1;
 }
@@ -649,7 +651,8 @@ swiper.page-body {
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.86);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
   display: flex;
   align-items: center;
@@ -659,7 +662,7 @@ swiper.page-body {
 .tool--main {
   width: 116rpx;
   height: 116rpx;
-  background-image: linear-gradient(135deg, #2E74FF, #1649D6);
+  background: var(--c-primary);
   box-shadow: var(--sh-btn);
 }
 
@@ -690,7 +693,7 @@ swiper.page-body {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: rgba(31, 97, 254, 0.18);
+  background: rgba(201, 100, 66, 0.18);
 }
 
 .review__dot.is-on {
@@ -736,7 +739,7 @@ swiper.page-body {
 
 .mastered-fab__num {
   font-size: 26rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-primary);
 }
 

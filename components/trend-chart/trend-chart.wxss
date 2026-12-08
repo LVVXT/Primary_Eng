@@ -38,13 +38,13 @@
   width: 28rpx;
   min-height: 6rpx;
   border-radius: 8rpx 8rpx 0 0;
-  background-image: linear-gradient(180deg, #6FA5FF, #1F61FE);
+  background: var(--c-primary);
   transition: height 300ms ease-out;
 }
 
 .trend__bar.is-empty {
   background-image: none;
-  background: rgba(31, 97, 254, 0.12);
+  background: rgba(201, 100, 66, 0.12);
 }
 
 .trend__label {

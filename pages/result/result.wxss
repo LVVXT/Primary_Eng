@@ -38,7 +38,7 @@
 
 .lv__num {
   font-size: 32rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.15;
 }
@@ -79,7 +79,8 @@
   align-items: center;
   padding: 24rpx 12rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 
@@ -93,7 +94,7 @@
 
 .metric__num {
   font-size: 36rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.2;
 }
@@ -155,7 +156,8 @@
 }
 
 .empty-box {
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   border-radius: var(--r-lg);
   padding: 44rpx 0;
   display: flex;

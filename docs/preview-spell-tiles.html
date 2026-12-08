@@ -6,31 +6,31 @@
 <style>
   * { box-sizing: border-box; }
   body {
-    margin: 0; width: 375px; background: #EDF7FF;
+    margin: 0; width: 375px; background: #FAF9F5;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    color: #16233A;
+    color: #241F1A;
   }
   .nav { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
   .card { margin: 8px 16px 0; }
-  .stem { font-size: 15px; color: #4B6484; margin-bottom: 14px; }
-  .panel { background: rgba(255,255,255,.55); border-radius: 24px; padding: 18px 16px; }
+  .stem { font-size: 15px; color: #5C574E; margin-bottom: 14px; }
+  .panel { background: #FFFFFF; border: 1px solid #E8E2D8; border-radius: 16px; padding: 18px 16px; }
 
   .head { display: flex; align-items: center; gap: 8px; padding-top: 1px; }
   .head::before { content: ''; width: 36px; height: 1px; flex-shrink: 0; }
   .main { flex: 1; min-width: 0; text-align: center; }
-  .cn { font-size: 16px; font-weight: 600; color: #4B6484; }
-  .pos { display: block; margin-top: 2px; font-size: 11px; color: #7C97B4; }
+  .cn { font-size: 16px; font-weight: 600; color: #5C574E; }
+  .pos { display: block; margin-top: 2px; font-size: 11px; color: #8E8B85; }
   .play {
-    width: 36px; height: 36px; border-radius: 50%; background: rgba(31,97,254,.08);
-    border: .5px solid rgba(31,97,254,.12);
+    width: 36px; height: 36px; border-radius: 50%; background: rgba(201,100,66,.08);
+    border: .5px solid rgba(201,100,66,.12);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .spk { position: relative; width: 18px; height: 13px; }
-  .spk .box { position: absolute; left: 0; top: 4px; width: 4px; height: 5px; background: #1F61FE; border-radius: 1px; }
-  .spk .cone { position: absolute; left: 3px; top: 1px; width: 8px; height: 11px; background: #1F61FE; clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 70%); }
+  .spk .box { position: absolute; left: 0; top: 4px; width: 4px; height: 5px; background: #C96442; border-radius: 1px; }
+  .spk .cone { position: absolute; left: 3px; top: 1px; width: 8px; height: 11px; background: #C96442; clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 70%); }
   .spk .wave {
     position: absolute; left: 12px; top: 2px; width: 5px; height: 9px;
-    border: 1.5px solid #1F61FE; border-left: 0; border-top-color: transparent; border-bottom-color: transparent;
+    border: 1.5px solid #C96442; border-left: 0; border-top-color: transparent; border-bottom-color: transparent;
     border-radius: 0 7px 7px 0;
   }
 
@@ -38,37 +38,37 @@
     display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
     gap: 6px; align-items: center;
     margin-top: 12px; padding: 10px 9px; min-height: 58px;
-    border-radius: 14px; background: rgba(255,255,255,.92);
-    box-shadow: 0 8px 20px rgba(31,97,254,.06);
+    border-radius: 14px; background: #FFFFFF; border: 1px solid #E8E2D8;
+    box-shadow: 0 2px 8px rgba(64,50,38,.05);
   }
   .slot {
     width: 31px; height: 38px; border-radius: 7px;
-    border-bottom: 2px solid rgba(31,97,254,.22);
-    background: rgba(31,97,254,.05);
+    border-bottom: 2px solid rgba(201,100,66,.32);
+    background: #F5F1E7;
     display: flex; align-items: center; justify-content: center;
-    font-size: 18px; font-weight: 800; color: #16233A;
+    font-size: 18px; font-weight: 800; color: #241F1A;
   }
-  .slot.on { border-bottom-color: #1F61FE; background: rgba(31,97,254,.09); color: #1449C4; }
+  .slot.on { border-bottom-color: #C96442; background: rgba(201,100,66,.09); color: #A94F31; }
 
   .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
   .tile {
-    width: 42px; height: 42px; border-radius: 10px; background: #fff;
-    box-shadow: 0 8px 20px rgba(31,97,254,.08);
+    width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid #E8E2D8;
+    box-shadow: 0 8px 20px rgba(201,100,66,.08);
     display: flex; align-items: center; justify-content: center;
     font-size: 19px; font-weight: 800;
   }
-  .tile.used { opacity: .26; background: rgba(31,97,254,.08); box-shadow: none; }
+  .tile.used { opacity: .26; background: rgba(201,100,66,.08); box-shadow: none; }
 
-  .hint { margin-top: 8px; font-size: 11px; line-height: 1.5; color: #7C97B4; text-align: center; }
+  .hint { margin-top: 8px; font-size: 11px; line-height: 1.5; color: #8E8B85; text-align: center; }
 
   .actions { display: flex; gap: 10px; margin-top: 16px; }
   .btn { height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
-  .btn--soft { width: 100px; background: rgba(31,97,254,.1); color: #1449C4; }
-  .btn--primary { flex: 1; background: #1F61FE; color: #fff; box-shadow: 0 10px 24px rgba(31,97,254,.28); }
+  .btn--soft { width: 100px; background: rgba(201,100,66,.1); color: #A94F31; }
+  .btn--primary { flex: 1; background: #C96442; color: #fff; box-shadow: 0 10px 24px rgba(201,100,66,.28); }
 
-  .label { margin: 20px 16px 8px; font-size: 11px; color: #7C97B4; }
-  .note { margin: 14px 16px 22px; padding: 10px 12px; border-radius: 12px; background: rgba(31,97,254,.06); font-size: 11px; line-height: 1.6; color: #4B6484; }
-  .note b { color: #16233A; }
+  .label { margin: 20px 16px 8px; font-size: 11px; color: #8E8B85; }
+  .note { margin: 14px 16px 22px; padding: 10px 12px; border-radius: 12px; background: rgba(201,100,66,.06); font-size: 11px; line-height: 1.6; color: #5C574E; }
+  .note b { color: #241F1A; }
 </style>
 </head>
 <body>
@@ -203,8 +203,8 @@
       <div class="hint">共 11 个字母，按顺序点字母块</div>
 
       <div style="margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.8);text-align:center">
-        <div style="font-size:11px;color:#7C97B4">正确拼写</div>
-        <div style="margin-top:6px;font-size:22px;font-weight:800;letter-spacing:1px;color:#18A96B">comfortable</div>
+        <div style="font-size:11px;color:#8E8B85">正确拼写</div>
+        <div style="margin-top:6px;font-size:22px;font-weight:800;letter-spacing:1px;color:#4F7A5B">comfortable</div>
       </div>
     </div>
   </div>

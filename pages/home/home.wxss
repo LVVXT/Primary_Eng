@@ -12,7 +12,7 @@
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background-image: linear-gradient(135deg, #7FB2FF, #2E74FF);
+  background: var(--c-primary);
   color: #FFFFFF;
   font-size: 30rpx;
   font-weight: 700;
@@ -26,7 +26,7 @@
 /* 微信头像：与字母头像同尺寸同描边，加载失败时页面会切回字母头像 */
 .avatar--img {
   display: block;
-  background: #E8F1FF;
+  background: #F3EDE3;
   box-sizing: border-box;
 }
 
@@ -40,7 +40,7 @@
   border-radius: var(--r-pill);
   background: var(--c-primary);
   color: #FFFFFF;
-  box-shadow: 0 8rpx 20rpx rgba(31, 97, 254, 0.26);
+  box-shadow: 0 8rpx 20rpx rgba(64, 50, 38, 0.10);
   flex-shrink: 0;
 }
 
@@ -51,7 +51,7 @@
 
 .streak__num {
   font-size: 32rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -122,13 +122,13 @@
 .levels__num {
   font-size: 24rpx;
   font-weight: 600;
-  color: #A9BED4;
+  color: #B3A79A;
   line-height: 1.1;
 }
 
 .levels__item.is-active .levels__num {
   font-size: 32rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -158,7 +158,7 @@
 
 .book-title {
   font-size: 38rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   letter-spacing: 0.5rpx;
 }
@@ -179,7 +179,7 @@
 .progress-track {
   height: 12rpx;
   border-radius: 999rpx;
-  background: #E9F2FF;
+  background: #FAF7F1;
   overflow: hidden;
   margin-top: 20rpx;
 }
@@ -187,7 +187,7 @@
 .progress-fill {
   height: 100%;
   border-radius: 999rpx;
-  background-image: linear-gradient(90deg, #4C8CFF, #1649D6);
+  background: var(--c-primary);
   transition: width 300ms ease-out;
 }
 
@@ -217,7 +217,8 @@
   margin-bottom: 20rpx;
   padding: 24rpx 26rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 

@@ -40,15 +40,15 @@
     >
       <text>{{item.label}}</text>
       <view wx:if="{{item.locked}}" class="level-chip__lock">
-        <w-icon name="lock" size="16" color="#9FB4CB" />
+        <w-icon name="lock" size="16" color="#B3A79A" />
       </view>
     </view>
     <view class="grow"></view>
     <view class="search-trigger" hover-class="press" bindtap="goListen">
-      <w-icon name="audio" size="44" color="#1F61FE" />
+      <w-icon name="audio" size="44" color="#C96442" />
     </view>
     <view class="search-trigger" hover-class="press" bindtap="openSearch">
-      <w-icon name="search" size="30" color="#1F61FE" />
+      <w-icon name="search" size="30" color="#C96442" />
     </view>
   </view>
 
@@ -79,7 +79,7 @@
             <view class="pitem__cn">{{item.pos}} {{item.cn}}</view>
             <view class="pitem__meta">{{item.unit}} · {{item.freqLabel}} · {{item.us}}</view>
           </view>
-          <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+          <w-icon name="chevron-right" size="26" color="#B3A79A" />
         </view>
       </block>
 
@@ -91,7 +91,7 @@
 
       <view wx:else class="empty">
         <view class="empty__icon">
-          <w-icon name="book" size="56" color="#9FB4CB" />
+          <w-icon name="book" size="56" color="#B3A79A" />
         </view>
         <view class="empty__title">这一级还没有单词</view>
         <view class="empty__desc">换个级别看看，或等老师发布新词</view>
@@ -114,7 +114,7 @@
             <view class="tag tag--mute">{{item.pos}} {{item.posLabel}}</view>
             <view class="grow"></view>
             <view class="star" data-index="{{index}}" bindtap="addFav">
-              <w-icon name="star" size="34" color="{{item.fav ? '#FF9F1C' : '#CBDCEC'}}" />
+              <w-icon name="star" size="34" color="{{item.fav ? '#B07A2E' : '#DCD4C7'}}" />
             </view>
           </view>
 
@@ -152,7 +152,7 @@
             <text class="sentence__en">{{item.sentence.before}}<text class="sentence__hit">{{item.sentence.hit}}</text>{{item.sentence.after}}</text>
             <text class="sentence__cn">{{item.cnS}}</text>
             <view class="sentence__play" hover-class="press" bindtap="playWord">
-              <w-icon name="audio" size="44" color="#1F61FE" />
+              <w-icon name="audio" size="44" color="#C96442" />
             </view>
           </view>
 
@@ -200,7 +200,7 @@
   <view wx:elif="{{!previewMode}}" class="page-body">
     <view class="empty">
       <view class="empty__icon">
-        <w-icon name="book" size="56" color="#9FB4CB" />
+        <w-icon name="book" size="56" color="#B3A79A" />
       </view>
       <view class="empty__title">本级词库还在准备中</view>
       <view class="empty__desc">换个级别看看，或等老师发布新词</view>
@@ -209,18 +209,18 @@
 
   <view wx:if="{{!previewMode}}" class="toolbar">
     <view class="tool" hover-class="press" bindtap="onPrev">
-      <w-icon name="chevron" size="34" color="#3A5878" />
+      <w-icon name="chevron" size="34" color="#5C574E" />
     </view>
     <view class="tool tool--main {{list[index].playing ? 'is-playing' : ''}}" hover-class="press" bindtap="playWord">
       <w-icon name="audio" size="72" color="#FFFFFF" />
     </view>
     <view class="tool" hover-class="press" bindtap="onNext">
-      <w-icon name="chevron-right" size="34" color="#3A5878" />
+      <w-icon name="chevron-right" size="34" color="#5C574E" />
     </view>
   </view>
 
   <view wx:if="{{!cloudMode}}" class="mastered-fab" hover-class="press" bindtap="openMastered">
-    <w-icon name="check" size="28" color="#1F61FE" />
+    <w-icon name="check" size="28" color="#C96442" />
     <text class="mastered-fab__label">已掌握</text>
     <text class="mastered-fab__num">{{masteredTotal}}</text>
   </view>
@@ -265,7 +265,7 @@
   >
     <view class="search">
       <view class="search__box">
-        <w-icon name="search" size="28" color="#7C97B4" />
+        <w-icon name="search" size="28" color="#8E8B85" />
         <input
           class="search__input"
           value="{{keyword}}"
@@ -275,7 +275,7 @@
           bindinput="onSearchInput"
         />
         <view wx:if="{{keyword}}" class="search__clear" bindtap="clearSearch">
-          <w-icon name="close" size="22" color="#7C97B4" />
+          <w-icon name="close" size="22" color="#8E8B85" />
         </view>
       </view>
     </view>

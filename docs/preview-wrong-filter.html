@@ -6,30 +6,30 @@
 <style>
   * { box-sizing: border-box; }
   body {
-    margin: 0; width: 375px; background: #EDF7FF;
+    margin: 0; width: 375px; background: #FAF9F5;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    color: #16233A;
+    color: #241F1A;
   }
   .nav { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
   .head { padding: 4px 16px 14px; }
-  .overview { display: flex; align-items: center; gap: 0; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(31,97,254,.08); }
+  .overview { display: flex; align-items: center; gap: 0; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(201,100,66,.08); }
   .ov { display: flex; flex-direction: column; }
   .ov__n { font-size: 22px; font-weight: 800; line-height: 1.1; }
-  .ov__l { font-size: 11px; color: #7C97B4; margin-top: 2px; }
-  .ov__split { width: 1px; height: 26px; background: rgba(22,35,58,.08); margin: 0 16px; }
+  .ov__l { font-size: 11px; color: #8E8B85; margin-top: 2px; }
+  .ov__split { width: 1px; height: 26px; background: rgba(36,31,26,.08); margin: 0 16px; }
   .grow { flex: 1; }
-  .tip { font-size: 10px; color: #9FB4CB; }
+  .tip { font-size: 10px; color: #B3A79A; }
 
   .filters { display: flex; gap: 6px; margin-top: 10px; }
   .chip {
     height: 28px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center;
-    font-size: 12px; background: #fff; color: #4B6484; box-shadow: 0 2px 8px rgba(31,97,254,.06);
+    font-size: 12px; background: #fff; color: #5C574E; box-shadow: 0 2px 8px rgba(201,100,66,.06);
     white-space: nowrap;
   }
-  .chip--active { background: #1F61FE; color: #fff; font-weight: 600; }
+  .chip--active { background: #C96442; color: #fff; font-weight: 600; }
   .subfilters {
     display: flex; align-items: center; gap: 6px; margin-top: 8px;
-    padding: 5px 8px 5px 9px; border-radius: 12px; background: rgba(31,97,254,.06);
+    padding: 5px 8px 5px 9px; border-radius: 12px; background: rgba(201,100,66,.06);
     overflow: hidden;
   }
   .subfilters__scroll {
@@ -37,21 +37,21 @@
     -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
     mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
   }
-  .subfilters__k { flex-shrink: 0; font-size: 11px; color: #7C97B4; letter-spacing: .5px; }
+  .subfilters__k { flex-shrink: 0; font-size: 11px; color: #8E8B85; letter-spacing: .5px; }
   .chip--xs { height: 25px; padding: 0 10px; font-size: 11px; background: rgba(255,255,255,.9); box-shadow: none; }
-  .chip--xs.chip--active { background: #1F61FE; color: #fff; font-weight: 600; }
+  .chip--xs.chip--active { background: #C96442; color: #fff; font-weight: 600; }
 
   .body { padding: 6px 16px 20px; }
-  .item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 6px 16px rgba(31,97,254,.05); position: relative; }
-  .bar { position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: #1F61FE; opacity: .5; }
+  .item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 6px 16px #F5F1E7; position: relative; }
+  .bar { position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: #C96442; opacity: .5; }
   .word { font-size: 16px; font-weight: 700; }
-  .tag { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: rgba(22,35,58,.06); color: #7C97B4; }
-  .cn { font-size: 12px; color: #4B6484; margin-top: 2px; }
-  .meta { font-size: 10px; color: #9FB4CB; margin-top: 2px; }
-  .num { font-size: 13px; font-weight: 700; color: #F5544B; }
-  .label { font-size: 11px; color: #7C97B4; margin: 14px 0 6px 2px; }
-  .note { margin: 4px 16px 20px; padding: 10px 12px; border-radius: 12px; background: rgba(31,97,254,.06); font-size: 11px; line-height: 1.6; color: #4B6484; }
-  .note b { color: #16233A; }
+  .tag { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: rgba(36,31,26,.06); color: #8E8B85; }
+  .cn { font-size: 12px; color: #5C574E; margin-top: 2px; }
+  .meta { font-size: 10px; color: #B3A79A; margin-top: 2px; }
+  .num { font-size: 13px; font-weight: 700; color: #B4453A; }
+  .label { font-size: 11px; color: #8E8B85; margin: 14px 0 6px 2px; }
+  .note { margin: 4px 16px 20px; padding: 10px 12px; border-radius: 12px; background: rgba(201,100,66,.06); font-size: 11px; line-height: 1.6; color: #5C574E; }
+  .note b { color: #241F1A; }
 </style>
 </head>
 <body>
@@ -129,7 +129,7 @@
 
   <div class="body" style="padding-top:0">
     <div class="item">
-      <div class="bar" style="background:#F5544B;opacity:.6"></div>
+      <div class="bar" style="background:#B4453A;opacity:.6"></div>
       <div class="grow">
         <div style="display:flex;align-items:center;gap:6px">
           <span class="word">playground</span><span class="tag">听音</span>

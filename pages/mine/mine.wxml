@@ -82,11 +82,11 @@
             bindtap="onAction"
           >
             <view class="cell__icon">
-              <w-icon name="{{row.icon}}" size="32" color="#1F61FE" />
+              <w-icon name="{{row.icon}}" size="32" color="#C96442" />
             </view>
             <text class="cell__label">{{row.label}}</text>
             <text class="cell__value">{{row.value}}</text>
-            <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+            <w-icon name="chevron-right" size="26" color="#B3A79A" />
           </view>
         </view>
       </view>

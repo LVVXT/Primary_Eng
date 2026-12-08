@@ -24,7 +24,7 @@
   height: 620rpx;
   left: -220rpx;
   bottom: 40rpx;
-  background: radial-gradient(circle, rgba(31, 97, 254, 0.12) 0%, rgba(31, 97, 254, 0) 70%);
+  background: radial-gradient(circle, rgba(201, 100, 66, 0.12) 0%, rgba(201, 100, 66, 0) 70%);
 }
 
 .login__inner {
@@ -45,22 +45,23 @@
   width: 128rpx;
   height: 128rpx;
   border-radius: 40rpx;
-  background-image: linear-gradient(135deg, #4C8CFF 0%, #1649D6 100%);
+  background: var(--c-primary);
   color: #FFFFFF;
   font-size: 60rpx;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 16rpx 36rpx rgba(31, 97, 254, 0.3);
+  box-shadow: 0 16rpx 36rpx rgba(64, 50, 38, 0.10);
 }
 
 .brand__name {
   margin-top: 32rpx;
-  font-size: 56rpx;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 60rpx;
+  font-weight: 700;
   color: var(--c-ink);
-  letter-spacing: 4rpx;
+  letter-spacing: 6rpx;
 }
 
 .brand__slogan {
@@ -86,7 +87,8 @@
   flex: 1;
   height: 168rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.62);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -96,7 +98,8 @@
 }
 
 .role.is-active {
-  background-image: linear-gradient(135deg, #2E74FF 0%, #1649D6 100%);
+  background: var(--c-primary);
+  border-color: var(--c-primary);
   box-shadow: var(--sh-btn);
 }
 
@@ -126,7 +129,8 @@
 
 .field {
   margin-top: 40rpx;
-  background: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   border-radius: var(--r-md);
   padding: 24rpx 28rpx;
 }
@@ -158,7 +162,7 @@
 }
 
 .field__placeholder {
-  color: #B4C6D8;
+  color: #B3A79A;
   font-weight: 400;
   font-size: 28rpx;
   letter-spacing: 0;
@@ -180,7 +184,7 @@
   width: 32rpx;
   height: 32rpx;
   border-radius: 10rpx;
-  border: 2rpx solid rgba(31, 97, 254, 0.35);
+  border: 2rpx solid rgba(201, 100, 66, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,7 +241,7 @@
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  box-shadow: 0 8rpx 20rpx rgba(31, 97, 254, 0.08);
+  box-shadow: 0 8rpx 20rpx rgba(64, 50, 38, 0.06);
 }
 
 .alt__text {

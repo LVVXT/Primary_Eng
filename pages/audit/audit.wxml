@@ -31,7 +31,7 @@
               <view class="item__cn">{{item.pos}} {{item.cn}}</view>
               <view class="item__meta">{{item.submitter}} 提交 · {{item.submittedText}} · 得分 {{item.score}}</view>
             </view>
-            <w-icon name="chevron-right" size="26" color="#B4C6D8" />
+            <w-icon name="chevron-right" size="26" color="#B3A79A" />
           </view>
 
           <view wx:if="{{expanded === item.id}}" class="item__detail">
@@ -67,7 +67,7 @@
 
       <view wx:else class="empty">
         <view class="empty__icon">
-          <w-icon name="check" size="56" color="#18A96B" />
+          <w-icon name="check" size="56" color="#4F7A5B" />
         </view>
         <view class="empty__title">没有待审核的词汇</view>
         <view class="empty__desc">教师提交的新词会出现在这里</view>

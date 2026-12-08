@@ -16,7 +16,7 @@
     <view class="page-body">
       <view class="empty">
         <view class="empty__icon">
-          <w-icon name="book" size="56" color="#9FB4CB" />
+          <w-icon name="book" size="56" color="#B3A79A" />
         </view>
         <view class="empty__title">{{errorMsg}}</view>
         <view class="empty__desc">{{errorHint}}</view>
@@ -47,7 +47,7 @@
       <view wx:if="{{q.wordId}}" class="quiz-tools" catchtap="onMaster">
         <text class="quiz-tools__hint">这个词已经会了？</text>
         <view class="quiz-master__btn {{mastering ? 'is-busy' : ''}}" hover-class="press">
-          <w-icon name="check" size="24" color="#1F61FE" />
+          <w-icon name="check" size="24" color="#C96442" />
           <text class="quiz-master__t">{{mastering ? '处理中' : '一键掌握'}}</text>
         </view>
       </view>
@@ -71,7 +71,7 @@
     <view class="quiz-foot">
       <view wx:if="{{feedback}}" class="feedback {{feedback.ok ? 'ok' : 'bad'}}">
         <view class="feedback__icon">
-          <w-icon name="{{feedback.ok ? 'check' : 'close'}}" size="30" color="{{feedback.ok ? '#18A96B' : '#F5544B'}}" />
+          <w-icon name="{{feedback.ok ? 'check' : 'close'}}" size="30" color="{{feedback.ok ? '#4F7A5B' : '#B4453A'}}" />
         </view>
         <view class="col grow">
           <text class="feedback__title">{{feedback.title}}</text>
@@ -79,7 +79,7 @@
         </view>
         <view wx:if="{{feedback.ok}}" class="feedback__auto feedback__auto--tap" hover-class="press" bindtap="advanceNow">
           <text>{{feedback.syncing ? '同步中' : (q.type === 3 ? (index + 1 >= total ? '查看结果' : '下一题') : '继续')}}</text>
-          <w-icon name="chevron-right" size="20" color="#18A96B" />
+          <w-icon name="chevron-right" size="20" color="#4F7A5B" />
         </view>
         <text wx:else class="feedback__auto">停留本题</text>
       </view>

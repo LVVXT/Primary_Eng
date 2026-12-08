@@ -4,7 +4,8 @@
   margin-top: 20rpx;
   padding: 20rpx 22rpx 16rpx;
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.92);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 
@@ -34,7 +35,7 @@
 .dlg__rate {
   padding: 4rpx 14rpx;
   border-radius: var(--r-pill);
-  background: rgba(31, 97, 254, 0.07);
+  background: rgba(201, 100, 66, 0.07);
   color: var(--c-ink-3);
   font-size: 20rpx;
   font-weight: 700;
@@ -60,7 +61,7 @@
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  background-image: linear-gradient(135deg, #2E74FF, #1649D6);
+  background: var(--c-primary);
   box-shadow: var(--sh-btn);
   display: flex;
   align-items: center;
@@ -75,7 +76,7 @@
 
 @keyframes dlgBreath {
   0%, 100% { box-shadow: var(--sh-btn); }
-  50% { box-shadow: 0 12rpx 32rpx rgba(31, 97, 254, 0.42); }
+  50% { box-shadow: 0 12rpx 32rpx rgba(64, 50, 38, 0.10); }
 }
 
 .dlg__spin {
@@ -126,7 +127,7 @@
   flex: 1;
   height: 44rpx;
   border-radius: 10rpx;
-  background: rgba(31, 97, 254, 0.07);
+  background: rgba(201, 100, 66, 0.07);
   color: var(--c-ink-3);
   font-size: 20rpx;
   font-weight: 700;
@@ -137,30 +138,30 @@
 
 .dlg__seg--B {
   /* B 段在轨道上也带一点语义色，和原文头像呼应 */
-  background: rgba(24, 169, 107, 0.10);
-  color: #128653;
+  background: rgba(79, 122, 91, 0.10);
+  color: #3E6349;
 }
 
 .dlg__seg.is-past {
-  background: rgba(31, 97, 254, 0.16);
+  background: rgba(201, 100, 66, 0.16);
   color: var(--c-primary);
 }
 
 .dlg__seg--B.is-past {
-  background: rgba(24, 169, 107, 0.18);
-  color: #128653;
+  background: rgba(79, 122, 91, 0.18);
+  color: #3E6349;
 }
 
 .dlg__seg.is-on {
   background: var(--c-primary);
   color: #FFFFFF;
-  box-shadow: 0 4rpx 12rpx rgba(31, 97, 254, 0.3);
+  box-shadow: 0 4rpx 12rpx rgba(64, 50, 38, 0.10);
 }
 
 .dlg__seg--B.is-on {
   background: var(--c-success);
   color: #FFFFFF;
-  box-shadow: 0 4rpx 12rpx rgba(24, 169, 107, 0.28);
+  box-shadow: 0 4rpx 12rpx rgba(79, 122, 91, 0.28);
 }
 
 /* ============================ 底部动作 ============================ */
@@ -240,7 +241,7 @@
 }
 
 .dlg__ava--A {
-  background: #2E74FF;
+  background: #C96442;
 }
 
 .dlg__ava--B {
@@ -271,7 +272,7 @@
   width: 40rpx;
   height: 40rpx;
   border-radius: 50%;
-  background: rgba(31, 97, 254, 0.08);
+  background: rgba(201, 100, 66, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;

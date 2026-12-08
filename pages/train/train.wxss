@@ -19,7 +19,7 @@
 .plan-card__title {
   margin-top: 18rpx;
   font-size: 42rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -49,7 +49,7 @@
 
 .plan-metrics__num {
   font-size: 34rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
 }
 
@@ -80,7 +80,8 @@
   gap: 2rpx;
   padding: 14rpx 22rpx;
   border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.86);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 
@@ -96,7 +97,8 @@
 }
 
 .history {
-  background: rgba(255, 255, 255, 0.86);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   border-radius: var(--r-lg);
   padding: 4rpx 26rpx;
   box-shadow: var(--sh-card);
@@ -169,14 +171,14 @@
 .quiz-progress {
   height: 10rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--c-tint);
   overflow: hidden;
 }
 
 .quiz-progress__fill {
   height: 100%;
   border-radius: 999rpx;
-  background-image: linear-gradient(90deg, #4C8CFF, #1649D6);
+  background: var(--c-primary);
   transition: width 300ms ease-out;
 }
 
@@ -222,7 +224,7 @@
 
 .prompt__word {
   font-size: 64rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   letter-spacing: -0.5rpx;
 }
@@ -236,7 +238,7 @@
   width: 168rpx;
   height: 168rpx;
   border-radius: 50%;
-  background-image: linear-gradient(135deg, #2E74FF, #1649D6);
+  background: var(--c-primary);
   box-shadow: var(--sh-btn);
   display: flex;
   align-items: center;
@@ -268,15 +270,15 @@
 }
 
 .spell__input.is-ok {
-  box-shadow: 0 0 0 3rpx rgba(24, 169, 107, 0.4);
+  box-shadow: 0 0 0 3rpx rgba(79, 122, 91, 0.4);
 }
 
 .spell__input.is-bad {
-  box-shadow: 0 0 0 3rpx rgba(245, 84, 75, 0.4);
+  box-shadow: 0 0 0 3rpx rgba(180, 69, 58, 0.4);
 }
 
 .spell__ph {
-  color: #B4C6D8;
+  color: #B3A79A;
   font-size: 28rpx;
   font-weight: 400;
 }
@@ -291,7 +293,8 @@
   margin-top: 28rpx;
   padding: 24rpx;
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.8);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
 }
 
 .compare__label {
@@ -308,7 +311,7 @@
 
 .compare__ch {
   font-size: 44rpx;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 2rpx;
 }
 
@@ -369,7 +372,7 @@
 
 .option.is-correct {
   background: var(--c-success-soft);
-  box-shadow: 0 0 0 2rpx rgba(24, 169, 107, 0.35);
+  box-shadow: 0 0 0 2rpx rgba(79, 122, 91, 0.35);
 }
 
 .option.is-correct .option__letter {
@@ -379,7 +382,7 @@
 
 .option.is-wrong {
   background: var(--c-danger-soft);
-  box-shadow: 0 0 0 2rpx rgba(245, 84, 75, 0.3);
+  box-shadow: 0 0 0 2rpx rgba(180, 69, 58, 0.3);
 }
 
 .option.is-wrong .option__letter {
@@ -438,7 +441,7 @@
   gap: 2rpx;
   padding: 8rpx 10rpx;
   border-radius: 999rpx;
-  background: rgba(24, 169, 107, 0.12);
+  background: rgba(79, 122, 91, 0.12);
   color: var(--c-success);
   font-size: 24rpx;
   font-weight: 600;
@@ -468,7 +471,7 @@
 
 .done__num {
   font-size: 76rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.1;
 }
@@ -504,7 +507,8 @@
   margin-top: 24rpx;
   padding: 28rpx 12rpx;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.86);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   box-shadow: var(--sh-card);
 }
 
@@ -518,7 +522,7 @@
 
 .metric__num {
   font-size: 38rpx;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-ink);
   line-height: 1.2;
 }
@@ -567,7 +571,8 @@
 .qgroup__empty {
   padding: 18rpx 24rpx;
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.72);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
   font-size: 22rpx;
   color: var(--c-ink-3);
 }
@@ -580,8 +585,9 @@
   padding: 20rpx 24rpx;
   margin-bottom: 12rpx;
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 6rpx 16rpx rgba(31, 97, 254, 0.05);
+  background: #FFFFFF;
+  border: 1rpx solid var(--c-border);
+  box-shadow: 0 6rpx 16rpx rgba(64, 50, 38, 0.06);
 }
 
 .lq__no {

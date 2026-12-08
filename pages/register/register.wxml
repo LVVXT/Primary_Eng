@@ -120,7 +120,7 @@
       </view>
 
       <view wx:if="{{serverError}}" class="err">
-        <w-icon name="close" size="24" color="#F5544B" />
+        <w-icon name="close" size="24" color="#B4453A" />
         <text class="err__text">{{serverError}}</text>
       </view>
 

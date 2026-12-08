@@ -5,33 +5,33 @@
 <title>我的词库 · 筛选与排序预览</title>
 <style>
   :root {
-    --c-ink: #16233A;
-    --c-ink-2: #3C4A61;
-    --c-ink-3: #8494AC;
-    --c-primary: #1F61FE;
-    --c-primary-deep: #1649D6;
-    --c-primary-soft: rgba(31, 97, 254, 0.10);
-    --c-success: #18A96B;
-    --c-success-soft: rgba(24, 169, 107, 0.12);
-    --c-danger: #F5544B;
-    --c-warn: #F09A2B;
+    --c-ink: #241F1A;
+    --c-ink-2: #5C574E;
+    --c-ink-3: #B3A79A;
+    --c-primary: #C96442;
+    --c-primary-deep: #A94F31;
+    --c-primary-soft: rgba(201, 100, 66, 0.10);
+    --c-success: #4F7A5B;
+    --c-success-soft: rgba(79, 122, 91, 0.12);
+    --c-danger: #B4453A;
+    --c-warn: #C08A4A;
     --c-warn-soft: rgba(240, 154, 43, 0.14);
     --r-sm: 8px;
     --r-md: 12px;
     --r-lg: 16px;
     --r-pill: 999px;
-    --sh-card: 0 3px 10px rgba(22, 35, 58, 0.06);
+    --sh-card: 0 3px 10px rgba(36, 31, 26, 0.06);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 28px 0 36px;
-    background: #EFF4FB;
+    background: #F5F1E7;
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     display: flex; justify-content: center;
   }
   .page {
     width: 375px; background: #F7FAFF; border-radius: 26px; overflow: hidden;
-    box-shadow: 0 18px 46px rgba(22, 35, 58, 0.12);
+    box-shadow: 0 18px 46px rgba(36, 31, 26, 0.12);
     display: flex; flex-direction: column;
   }
   .nav {
@@ -42,33 +42,33 @@
   .seg { display: flex; gap: 8px; padding: 10px 16px 2px; background: #fff; }
   .seg__item {
     padding: 7px 14px; border-radius: var(--r-pill); font-size: 13px; color: var(--c-ink-2);
-    background: rgba(31, 97, 254, 0.06);
+    background: rgba(201, 100, 66, 0.06);
   }
   .seg__item.is-on { background: var(--c-primary); color: #fff; font-weight: 600; }
   .head { display: flex; align-items: center; gap: 8px; padding: 10px 16px 0; background: #fff; }
   .search {
     flex: 1; height: 40px; border-radius: var(--r-pill); background: #fff;
     display: flex; align-items: center; gap: 6px; padding: 0 13px; box-shadow: var(--sh-card);
-    font-size: 13px; color: #B4C6D8;
+    font-size: 13px; color: #B3A79A;
   }
   .add {
     width: 40px; height: 40px; border-radius: 50%;
-    background: linear-gradient(135deg, #2E74FF, #1649D6);
+    background: linear-gradient(135deg, #C96442, #A94F31);
     display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px;
   }
   .stats { display: flex; align-items: center; gap: 14px; padding: 10px 16px 0; background: #fff; }
   .stats__num { font-size: 19px; font-weight: 800; color: var(--c-ink); }
   .stats__label { font-size: 10px; color: var(--c-ink-3); margin-left: 4px; }
-  .stats__split { width: 1px; height: 20px; background: rgba(22, 35, 58, 0.08); }
+  .stats__split { width: 1px; height: 20px; background: rgba(36, 31, 26, 0.08); }
   .stats__import {
     margin-left: auto; font-size: 12px; color: var(--c-primary); font-weight: 600;
-    padding: 5px 10px; border-radius: var(--r-pill); background: rgba(31, 97, 254, 0.08);
+    padding: 5px 10px; border-radius: var(--r-pill); background: rgba(201, 100, 66, 0.08);
   }
   .filters { display: flex; gap: 6px; padding: 10px 16px 6px; background: #fff; }
   .chip {
     height: 32px; padding: 0 14px; border-radius: var(--r-pill); display: flex; align-items: center;
     font-size: 13px; color: var(--c-ink-2); background: rgba(255, 255, 255, 0.66);
-    box-shadow: 0 2px 6px rgba(22, 35, 58, 0.04);
+    box-shadow: 0 2px 6px rgba(36, 31, 26, 0.04);
   }
   .chip--active { background: var(--c-primary); color: #fff; font-weight: 600; }
   .frow { display: flex; align-items: center; padding: 6px 0 0; background: #fff; }
@@ -79,12 +79,12 @@
     margin-right: 6px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.72);
     color: var(--c-ink-2); font-size: 12px; line-height: 1; white-space: nowrap;
   }
-  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(31, 97, 254, 0.24); }
+  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(201, 100, 66, 0.24); }
   .fchip__num { font-size: 10px; color: var(--c-ink-3); }
   .fchip.is-on .fchip__num { color: rgba(255, 255, 255, 0.82); }
   .frow--sort { padding-bottom: 4px; }
   .frow__sum { flex-shrink: 0; padding: 0 16px 0 4px; font-size: 10px; color: var(--c-ink-3); white-space: nowrap; }
-  .fchip--plain { background: transparent; color: var(--c-primary); border: 1px dashed rgba(31, 97, 254, 0.42); }
+  .fchip--plain { background: transparent; color: var(--c-primary); border: 1px dashed rgba(201, 100, 66, 0.42); }
   .body { padding: 10px 16px 16px; }
   .item {
     display: flex; align-items: center; gap: 10px; padding: 13px 12px; margin-bottom: 8px;
@@ -103,8 +103,8 @@
   .tag--warn { background: var(--c-warn-soft); color: var(--c-warn); }
   .item__cn { font-size: 12px; color: var(--c-ink-2); margin-top: 3px; }
   .item__meta { font-size: 10px; color: var(--c-ink-3); margin-top: 3px; }
-  .chev { color: #B4C6D8; font-size: 14px; }
-  .cap { font-size: 11px; color: #8494AC; padding: 10px 16px 0; background: #fff; }
+  .chev { color: #B3A79A; font-size: 14px; }
+  .cap { font-size: 11px; color: #B3A79A; padding: 10px 16px 0; background: #fff; }
 </style>
 </head>
 <body>
@@ -122,7 +122,7 @@
   <div class="stats">
     <div><span class="stats__num">73</span><span class="stats__label">已发布</span></div>
     <div class="stats__split"></div>
-    <div><span class="stats__num" style="color:#F09A2B">5</span><span class="stats__label">待审核</span></div>
+    <div><span class="stats__num" style="color:#C08A4A">5</span><span class="stats__label">待审核</span></div>
     <div class="stats__import">批量导入</div>
   </div>
   <div class="filters">

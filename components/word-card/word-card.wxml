@@ -5,7 +5,7 @@
       <view class="tag tag--mute">{{model.pos}} {{model.posLabel}}</view>
       <view class="grow"></view>
       <view class="card__sound" hover-class="press" bindtap="play">
-        <w-icon name="audio" size="44" color="#1F61FE" />
+        <w-icon name="audio" size="44" color="#C96442" />
       </view>
     </view>
 

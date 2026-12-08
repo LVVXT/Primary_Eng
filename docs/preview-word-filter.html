@@ -5,13 +5,13 @@
 <title>学词页 · 查词与筛选浮层预览</title>
 <style>
   :root {
-    --c-ink: #16233A;
-    --c-ink-2: #3C4A61;
-    --c-ink-3: #8494AC;
-    --c-primary: #1F61FE;
+    --c-ink: #241F1A;
+    --c-ink-2: #5C574E;
+    --c-ink-3: #B3A79A;
+    --c-primary: #C96442;
     --c-primary-ghost: #F1F8FF;
     --r-pill: 999px;
-    --sh-card: 0 3px 10px rgba(22, 35, 58, 0.06);
+    --sh-card: 0 3px 10px rgba(36, 31, 26, 0.06);
   }
   * { box-sizing: border-box; }
   body {
@@ -24,7 +24,7 @@
     width: 375px; height: 740px; position: relative; overflow: hidden;
     background: linear-gradient(180deg, #EAF3FF 0%, #F3F8FF 46%, #F7FAFF 100%);
     border-radius: 26px 26px 0 0;
-    box-shadow: 0 -8px 40px rgba(22, 35, 58, 0.18);
+    box-shadow: 0 -8px 40px rgba(36, 31, 26, 0.18);
   }
   /* —— 背后的学词页（压暗示意） —— */
   .behind { padding: 14px 16px; opacity: .55; }
@@ -43,7 +43,7 @@
   }
   .searchbtn.has-filter::after {
     content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px;
-    border-radius: 50%; background: #F09A2B; border: 1px solid #fff;
+    border-radius: 50%; background: #C08A4A; border: 1px solid #fff;
   }
   .card {
     background: #fff; border-radius: 18px; padding: 16px; box-shadow: var(--sh-card);
@@ -63,13 +63,13 @@
   .sheet__title { font-size: 18px; font-weight: 700; color: var(--c-ink); }
   .sheet__desc { display: block; font-size: 12px; color: var(--c-ink-3); margin-top: 4px; }
   .sheet__close {
-    width: 30px; height: 30px; border-radius: 50%; background: rgba(31,97,254,.06);
-    display: flex; align-items: center; justify-content: center; color: #7C97B4; font-size: 13px;
+    width: 30px; height: 30px; border-radius: 50%; background: rgba(201,100,66,.06);
+    display: flex; align-items: center; justify-content: center; color: #8E8B85; font-size: 13px;
   }
   .search__box {
     display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px;
     border-radius: var(--r-pill); background: var(--c-primary-ghost);
-    color: #B4C6D8; font-size: 13px;
+    color: #B3A79A; font-size: 13px;
   }
   .fline { display: flex; align-items: center; padding-top: 9px; }
   .fline__k { flex-shrink: 0; width: 32px; font-size: 11px; color: var(--c-ink-3); letter-spacing: 1px; }
@@ -79,7 +79,7 @@
     margin-right: 6px; border-radius: var(--r-pill); background: var(--c-primary-ghost);
     color: var(--c-ink-2); font-size: 12px; line-height: 1; white-space: nowrap;
   }
-  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(31,97,254,.24); }
+  .fchip.is-on { background: var(--c-primary); color: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(201,100,66,.24); }
   .fchip__num { font-size: 10px; color: var(--c-ink-3); }
   .fchip.is-on .fchip__num { color: rgba(255,255,255,.82); }
   .fsum { display: flex; align-items: center; margin-top: 10px; font-size: 11px; color: var(--c-ink-3); }

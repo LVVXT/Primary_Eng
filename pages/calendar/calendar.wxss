@@ -30,7 +30,7 @@
 
 .hero__num {
   font-size: 72rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--c-primary);
 }
@@ -170,7 +170,7 @@
 
 .day.is-today .day__num {
   color: var(--c-primary);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* —— 图例 —— */

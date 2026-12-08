@@ -26,7 +26,7 @@
     <!-- 接口失败时给一张明确的错误卡 + 重试，不再留一个「级 ·」「共 词」的空壳页面 -->
     <view wx:if="{{error}}" class="load-fail">
       <view class="load-fail__icon">
-        <w-icon name="close" size="44" color="#F5544B" />
+        <w-icon name="close" size="44" color="#B4453A" />
       </view>
       <view class="load-fail__title">首页没加载出来</view>
       <view class="load-fail__desc">{{error}}</view>
@@ -57,7 +57,7 @@
         >
           <text class="levels__num">{{item.label}}</text>
           <view wx:if="{{item.locked}}" class="levels__lock">
-            <w-icon name="lock" size="18" color="#B4C6D8" />
+            <w-icon name="lock" size="18" color="#B3A79A" />
           </view>
           <view class="levels__mark"></view>
         </view>

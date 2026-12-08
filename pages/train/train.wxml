@@ -176,7 +176,7 @@
     <view class="foot">
       <view wx:if="{{feedback}}" class="feedback {{feedback.ok ? 'ok' : 'bad'}}">
         <view class="feedback__icon">
-          <w-icon name="{{feedback.ok ? 'check' : 'close'}}" size="30" color="{{feedback.ok ? '#18A96B' : '#F5544B'}}" />
+          <w-icon name="{{feedback.ok ? 'check' : 'close'}}" size="30" color="{{feedback.ok ? '#4F7A5B' : '#B4453A'}}" />
         </view>
         <view class="col grow">
           <text class="feedback__title">{{feedback.title}}</text>
@@ -185,7 +185,7 @@
         <text wx:if="{{!feedback.ok}}" class="feedback__auto">停留本题</text>
         <view wx:else class="feedback__auto feedback__auto--tap" hover-class="press" bindtap="advanceNow">
           <text>{{feedback.syncing ? '同步中' : (q.type === 3 ? (index + 1 >= total ? '查看结果' : '下一题') : '继续')}}</text>
-          <w-icon name="chevron-right" size="20" color="#18A96B" />
+          <w-icon name="chevron-right" size="20" color="#4F7A5B" />
         </view>
       </view>
       <view wx:else class="quiz-tip">{{phase === 'remedial' ? '错题重练：答对后进入下一阶段' : '训练不改变级别，答题会计入复习进度'}}</view>
@@ -237,7 +237,7 @@
                   <view class="lq__meta">{{item.subtypeLabel}} · L{{item.level}} · {{item.difficultyLabel}} · 答案 {{item.answerLetter}} · {{item.answerText}}</view>
                 </view>
                 <view class="lq__state is-bad">
-                  <w-icon name="close" size="26" color="#F5544B" />
+                  <w-icon name="close" size="26" color="#B4453A" />
                 </view>
               </view>
             </block>
@@ -258,7 +258,7 @@
                   <view class="lq__meta">{{item.subtypeLabel}} · L{{item.level}} · {{item.difficultyLabel}} · 答案 {{item.answerLetter}} · {{item.answerText}}</view>
                 </view>
                 <view class="lq__state is-ok">
-                  <w-icon name="check" size="26" color="#18A96B" />
+                  <w-icon name="check" size="26" color="#4F7A5B" />
                 </view>
               </view>
             </block>

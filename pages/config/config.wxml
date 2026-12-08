@@ -27,8 +27,8 @@
             min="0"
             max="100"
             step="5"
-            activeColor="#1F61FE"
-            backgroundColor="#E4EFFB"
+            activeColor="#C96442"
+            backgroundColor="#F5F1E7"
             block-size="20"
             data-key="diff"
             bindchange="onWeightChange"
@@ -45,8 +45,8 @@
             min="0"
             max="100"
             step="5"
-            activeColor="#1F61FE"
-            backgroundColor="#E4EFFB"
+            activeColor="#C96442"
+            backgroundColor="#F5F1E7"
             block-size="20"
             data-key="freq"
             bindchange="onWeightChange"
@@ -63,8 +63,8 @@
             min="0"
             max="100"
             step="5"
-            activeColor="#1F61FE"
-            backgroundColor="#E4EFFB"
+            activeColor="#C96442"
+            backgroundColor="#F5F1E7"
             block-size="20"
             data-key="course"
             bindchange="onWeightChange"
@@ -86,21 +86,21 @@
             <text class="slider-row__label">高频</text>
             <text class="slider-row__val">{{freqCoef.high}}%</text>
           </view>
-          <slider value="{{freqCoef.high}}" min="0" max="100" step="5" activeColor="#1F61FE" backgroundColor="#E4EFFB" block-size="20" data-key="high" bindchange="onCoefChange" />
+          <slider value="{{freqCoef.high}}" min="0" max="100" step="5" activeColor="#C96442" backgroundColor="#F5F1E7" block-size="20" data-key="high" bindchange="onCoefChange" />
         </view>
         <view class="slider-row">
           <view class="slider-row__head">
             <text class="slider-row__label">中频</text>
             <text class="slider-row__val">{{freqCoef.mid}}%</text>
           </view>
-          <slider value="{{freqCoef.mid}}" min="0" max="100" step="5" activeColor="#1F61FE" backgroundColor="#E4EFFB" block-size="20" data-key="mid" bindchange="onCoefChange" />
+          <slider value="{{freqCoef.mid}}" min="0" max="100" step="5" activeColor="#C96442" backgroundColor="#F5F1E7" block-size="20" data-key="mid" bindchange="onCoefChange" />
         </view>
         <view class="slider-row">
           <view class="slider-row__head">
             <text class="slider-row__label">低频</text>
             <text class="slider-row__val">{{freqCoef.low}}%</text>
           </view>
-          <slider value="{{freqCoef.low}}" min="0" max="100" step="5" activeColor="#1F61FE" backgroundColor="#E4EFFB" block-size="20" data-key="low" bindchange="onCoefChange" />
+          <slider value="{{freqCoef.low}}" min="0" max="100" step="5" activeColor="#C96442" backgroundColor="#F5F1E7" block-size="20" data-key="low" bindchange="onCoefChange" />
         </view>
 
         <view class="switch-row">
@@ -108,7 +108,7 @@
             <text class="switch-row__title">启用上下界归一化</text>
             <text class="switch-row__desc">原公式下界映射后为 2 级，1 级永远无法产出。开启后按实际上下界归一化，需教研确认。</text>
           </view>
-          <switch checked="{{normalize}}" color="#1F61FE" bindchange="onNormalizeChange" />
+          <switch checked="{{normalize}}" color="#C96442" bindchange="onNormalizeChange" />
         </view>
       </view>
 

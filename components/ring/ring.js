@@ -8,8 +8,8 @@ Component({
     value: { type: Number, value: 0 },
     size: { type: Number, value: 260 },
     stroke: { type: Number, value: 16 },
-    color: { type: String, value: '#1F61FE' },
-    trackColor: { type: String, value: 'rgba(31,97,254,0.10)' },
+    color: { type: String, value: '#C96442' },
+    trackColor: { type: String, value: 'rgba(201,100,66,0.10)' },
     holeColor: { type: String, value: '#FFFFFF' }
   },
 

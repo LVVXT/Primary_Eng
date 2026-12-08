@@ -33,11 +33,11 @@
         <view class="card">
           <view class="cal-head">
             <view class="cal-nav {{canPrev ? '' : 'is-off'}}" hover-class="press" bindtap="prevMonth">
-              <w-icon name="chevron" size="30" color="#3A5878" />
+              <w-icon name="chevron" size="30" color="#5C574E" />
             </view>
             <text class="cal-title">{{monthLabel}}</text>
             <view class="cal-nav {{canNext ? '' : 'is-off'}}" hover-class="press" bindtap="nextMonth">
-              <w-icon name="chevron-right" size="26" color="#3A5878" />
+              <w-icon name="chevron-right" size="26" color="#5C574E" />
             </view>
           </view>
 

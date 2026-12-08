@@ -1472,7 +1472,7 @@ function loadPage(rel, apiStub) {
   ok('图标为三行「圆点 + 短条」的列表语义', (pvWordWxml.match(/class="pv-row"/g) || []).length === 3
     && pvWordWxss.indexOf('.pv-row::before') > 0);
   ok('图标颜色跟随 currentColor（换底色不用改图标）',
-    pvWordWxss.indexOf('background: currentColor') > 0 && pvWordWxss.indexOf('color: #1F61FE') > 0);
+    pvWordWxss.indexOf('background: currentColor') > 0 && pvWordWxss.indexOf('color: #') > 0);
   ok('图标不使用图片素材 / 旧的双箭头', pvWordWxss.indexOf('url(') < 0
     && pvWordWxss.indexOf('base64') < 0 && pvWordWxss.indexOf('.png') < 0
     && pvWordWxss.indexOf('.pv-arrow') < 0);
@@ -1977,6 +1977,44 @@ function loadPage(rel, apiStub) {
       && has('.slots', 'gap: 12rpx') && has('.tiles', 'gap: 16rpx'));
   ok('选项长文本换行时行高更松、不挤压对错标',
     has('.option__text', 'line-height: 1.4'));
+
+  /* -------------------- X 主题令牌：暖色中性 + 陶土橙（v1.9.38） -------------------- */
+  console.log('\n【X】主题令牌与旧配色清理');
+
+  const themeCss = fs.readFileSync(path.join(ROOT, 'app.wxss'), 'utf8');
+  const themeJson = fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8');
+  ok('主色为陶土橙', themeCss.indexOf('--c-primary: #C96442') > 0);
+  ok('新增细边框与米色令牌',
+    themeCss.indexOf('--c-border: #E8E2D8') > 0
+      && themeCss.indexOf('--c-tint: #F2EDE2') > 0
+      && themeCss.indexOf('--c-tint-2: #F5F1E7') > 0);
+  ok('页面底色改为平铺暖白', themeCss.indexOf('background: var(--c-bg-bottom)') > 0
+    && themeCss.indexOf('background: linear-gradient(180deg, var(--c-bg-top)') < 0);
+  ok('卡片带 1rpx 细边框', /[.]card \{[^}]*border: 1rpx solid var[(]--c-border[)]/.test(themeCss));
+  ok('主按钮不再使用渐变', themeCss.indexOf('.btn--primary') > 0
+    && themeCss.slice(themeCss.indexOf('.btn--primary')).indexOf('linear-gradient') < 0);
+  ok('阴影改为暖中性', themeCss.indexOf('rgba(64, 50, 38, 0.05)') > 0
+    && themeCss.indexOf('rgba(201, 100, 66, 0.07)') < 0);
+  ok('窗口底色同步为暖白', themeJson.indexOf('"backgroundColor": "#FAF9F5"') > 0);
+  ok('底部导航用细分割线而非投影',
+    fs.readFileSync(path.join(ROOT, 'components', 'tab-bar', 'tab-bar.wxss'), 'utf8')
+      .indexOf('border-top: 1rpx solid var(--c-border)') > 0);
+
+  // 旧蓝色（#1F61FE / rgba(31,97,254)）不得再出现在页面与组件里
+  const legacy = [];
+  ['pages', 'components'].forEach((dir) => {
+    const walk = (d) => {
+      fs.readdirSync(path.join(ROOT, d)).forEach((f) => {
+        const fp = path.join(ROOT, d, f);
+        if (fs.statSync(fp).isDirectory()) return walk(path.join(d, f));
+        if (!/[.](wxss|wxml|js)$/.test(f)) return;
+        const t = fs.readFileSync(fp, 'utf8').toUpperCase();
+        if (t.indexOf('#1F61FE') >= 0 || t.indexOf('RGBA(31, 97, 254') >= 0) legacy.push(fp);
+      });
+    };
+    walk(dir);
+  });
+  eq('页面与组件里不再有旧品牌蓝', legacy.length, 0, legacy.join(','));
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

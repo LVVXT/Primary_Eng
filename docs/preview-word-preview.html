@@ -5,19 +5,19 @@
 <title>学词页就地预览 · 静态预览</title>
 <style>
   :root {
-    --c-ink: #10243C;
-    --c-ink-2: #4A6785;
-    --c-ink-3: #7C97B4;
-    --c-primary: #1F61FE;
-    --c-primary-deep: #1649D6;
+    --c-ink: #241F1A;
+    --c-ink-2: #5C574E;
+    --c-ink-3: #8E8B85;
+    --c-primary: #C96442;
+    --c-primary-deep: #A94F31;
     --c-primary-soft: #E3EDFF;
     --r-lg: 14px;
-    --sh-card: 0 4px 14px rgba(31, 97, 254, 0.06);
+    --sh-card: 0 4px 14px rgba(201, 100, 66, 0.06);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #C5E1FF; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #FBF8F1; }
   .phone {
-    width: 375px; background: linear-gradient(180deg, #C5E1FF 0%, #DCEBFF 46%, #EDF7FF 100%);
+    width: 375px; background: linear-gradient(180deg, #FBF8F1 0%, #DCEBFF 46%, #FAF9F5 100%);
     padding-bottom: 14px;
   }
 
@@ -40,7 +40,7 @@
   .level-bar { display: flex; align-items: center; gap: 5px; padding: 4px 16px 8px; }
   .level-chip { min-width: 38px; height: 32px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.6);
     display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--c-ink-3); }
-  .level-chip.is-active { background: var(--c-primary); color: #fff; box-shadow: 0 4px 9px rgba(31,97,254,.24); }
+  .level-chip.is-active { background: var(--c-primary); color: #fff; box-shadow: 0 4px 9px rgba(201,100,66,.24); }
   .level-chip--all { min-width: 36px; font-size: 11px; padding: 0 7px; }
   .level-bar--preview .level-chip { min-width: 30px; padding: 0 6px; font-size: 11px; }
   .grow { flex: 1; }
@@ -51,7 +51,7 @@
   .card { margin: 4px 16px 0; padding: 18px 18px 20px; border-radius: 20px; background: #fff; box-shadow: 0 10px 30px rgba(23,66,138,.12); }
   .card__tags { display: flex; gap: 6px; align-items: center; }
   .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; }
-  .tag--success { background: #E4F7EE; color: #18A96B; }
+  .tag--success { background: #E4F7EE; color: #4F7A5B; }
   .tag--mute { background: rgba(16,36,60,.06); color: var(--c-ink-3); }
   .card__word { font-size: 34px; font-weight: 800; color: var(--c-ink); margin: 12px 0 8px; letter-spacing: -.5px; }
   .ph { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 7px; background: #F1F8FF; margin-right: 6px; font-size: 11px; color: var(--c-ink-2); }
@@ -67,8 +67,8 @@
   .cell span { font-size: 13px; font-weight: 700; color: var(--c-ink); }
 
   .toolbar { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 16px 0 6px; }
-  .tool { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; color: #3A5878; font-size: 16px; }
-  .tool--main { width: 62px; height: 62px; background: var(--c-primary); color: #fff; box-shadow: 0 10px 22px rgba(31,97,254,.3); font-size: 20px; }
+  .tool { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: center; color: #5C574E; font-size: 16px; }
+  .tool--main { width: 62px; height: 62px; background: var(--c-primary); color: #fff; box-shadow: 0 10px 22px rgba(201,100,66,.3); font-size: 20px; }
 
   .tabbar { display: flex; justify-content: space-around; padding: 10px 0 4px; font-size: 10px; color: var(--c-ink-3); }
   .tabbar .on { color: var(--c-primary); font-weight: 600; }
@@ -86,11 +86,11 @@
   .pitem__word { font-size: 16px; font-weight: 700; color: var(--c-ink); }
   .pitem__cn { font-size: 12px; color: var(--c-ink-2); margin-top: 2px; }
   .pitem__meta { font-size: 10px; color: var(--c-ink-3); margin-top: 2px; }
-  .chev { color: #B4C6D8; font-size: 14px; }
-  .tag--warn { background: #FFF3DF; color: #B26A00; }
+  .chev { color: #B3A79A; font-size: 14px; }
+  .tag--warn { background: #FFF3DF; color: #8A5E1F; }
   .tag--primary { background: var(--c-primary-soft); color: var(--c-primary-deep); }
 
-  .caption { padding: 8px 16px 12px; font-size: 11px; color: #33517A; line-height: 1.5; }
+  .caption { padding: 8px 16px 12px; font-size: 11px; color: #5C574E; line-height: 1.5; }
   .split { height: 12px; background: rgba(16,36,60,.08); }
 
   /* 图标矩阵：不同尺寸 / 不同底色 */
@@ -98,7 +98,7 @@
   .ibox { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #fff; }
   .ibox.dark { background: var(--c-primary); }
   .ibox.soft { background: var(--c-primary-soft); }
-  .legend { font-size: 10px; color: #33517A; line-height: 1.6; }
+  .legend { font-size: 10px; color: #5C574E; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -226,7 +226,7 @@
   <div class="phone" style="padding-top:4px">
     <div class="icon-matrix">
       <div class="ibox" style="width:44px;height:44px">
-        <div class="pv-ic" style="width:14px;height:12px;color:#1F61FE">
+        <div class="pv-ic" style="width:14px;height:12px;color:#C96442">
           <div class="pv-row" style="height:2.4px;margin-left:5.5px;border-radius:1.2px"></div>
           <div class="pv-row" style="height:2.4px;margin-left:5.5px;border-radius:1.2px"></div>
           <div class="pv-row" style="height:2.4px;margin-left:5.5px;border-radius:1.2px"></div>
@@ -239,7 +239,7 @@
         <div class="pv-ic" style="color:#fff"><div class="pv-row"></div><div class="pv-row"></div><div class="pv-row"></div></div>
       </div>
       <div class="ibox soft" style="width:52px;height:52px">
-        <div class="pv-ic" style="color:#1649D6"><div class="pv-row"></div><div class="pv-row"></div><div class="pv-row"></div></div>
+        <div class="pv-ic" style="color:#A94F31"><div class="pv-row"></div><div class="pv-row"></div><div class="pv-row"></div></div>
       </div>
       <div class="legend">同一图标：<br />小尺寸（14px）<br />主色 / 深底反白 / 浅主色底<br />笔画等比、不糊边</div>
     </div>

@@ -65,7 +65,7 @@
         <text wx:if="{{showCn && item.cn}}" class="dlg__cn">{{item.cn}}</text>
       </view>
       <view class="dlg__mini">
-        <w-icon name="play" size="18" color="#1F61FE" />
+        <w-icon name="play" size="18" color="#C96442" />
       </view>
     </view>
   </view>
