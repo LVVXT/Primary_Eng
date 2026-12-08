@@ -2016,6 +2016,61 @@ function loadPage(rel, apiStub) {
   });
   eq('页面与组件里不再有旧品牌蓝', legacy.length, 0, legacy.join(','));
 
+  /* -------------------- Y 字体：中文全站改衬线（v1.9.39） -------------------- */
+  console.log('\n【Y】字体栈与中文字体替换');
+
+  const fontCss = themeCss;
+  const pageRule = fontCss.slice(fontCss.indexOf('page {'), fontCss.indexOf('view, text, scroll-view'));
+  const serifToken = fontCss.slice(fontCss.indexOf('--font-serif:'), fontCss.indexOf('--font-sans:'));
+  const sansToken = fontCss.slice(fontCss.indexOf('--font-sans:'), fontCss.indexOf('--font-display:'));
+
+  ok('新增衬线令牌 --font-serif', serifToken.length > 0);
+  ok('衬线栈以思源宋体为设计基准',
+    serifToken.indexOf('"Source Han Serif SC"') > 0 && serifToken.indexOf('"Noto Serif SC"') > 0);
+  ok('覆盖 iOS / 安卓 / Windows 三端系统字体',
+    serifToken.indexOf('"Songti SC"') > 0 && serifToken.indexOf('"Noto Serif CJK SC"') > 0
+      && serifToken.indexOf('"SimSun"') > 0);
+  ok('栈尾有 serif 兜底，不下载字体包（无缺字风险）',
+    serifToken.indexOf('serif;') > 0 && serifToken.indexOf('url(') < 0);
+  ok('page 的字体改用衬线令牌', pageRule.indexOf('font-family: var(--font-serif)') > 0);
+  ok('page 不再直接引用无衬线中文字体', pageRule.indexOf('font-family: -apple-system') < 0);
+  ok('无衬线栈保留为 --font-sans（数字密集处可单独回退）',
+    sansToken.indexOf('PingFang SC') > 0);
+  ok('--font-display 与正文同源', fontCss.indexOf('--font-display: var(--font-serif)') > 0);
+  ok('原生 button / input / textarea 显式继承字体',
+    /button, input, textarea \{\s*font-family: inherit;/.test(fontCss));
+
+  // 字号 / 字重 / 行高必须保持原值（只换字体，不动排版尺度）
+  ok('page 基准字号行高未变', pageRule.indexOf('font-size: 28rpx') > 0
+    && pageRule.indexOf('line-height: 1.6') > 0);
+  ok('排版工具类尺度未变',
+    fontCss.indexOf('.t-display { font-size: 72rpx; font-weight: 700; line-height: 1.1;') > 0
+      && fontCss.indexOf('.t-h1 { font-size: 48rpx; font-weight: 700; line-height: 1.25; }') > 0
+      && fontCss.indexOf('.t-body { font-size: 28rpx; font-weight: 400; line-height: 1.6; }') > 0
+      && fontCss.indexOf('.t-micro { font-size: 20rpx; font-weight: 500; line-height: 1.2;') > 0);
+
+  // 字体只在一处定义：页面与组件不得各自硬编码 font-family
+  const fontOwners = [];
+  ['pages', 'components'].forEach((dir) => {
+    const walk = (d) => {
+      fs.readdirSync(path.join(ROOT, d)).forEach((f) => {
+        const fp = path.join(ROOT, d, f);
+        if (fs.statSync(fp).isDirectory()) return walk(path.join(d, f));
+        if (!/[.]wxss$/.test(f)) return;
+        const t = fs.readFileSync(fp, 'utf8');
+        if (t.indexOf('font-family') < 0) return;
+        // 允许：引用令牌
+        if (/font-family:\s*var[(]--font-(serif|sans|display)[)]/.test(t)) return;
+        fontOwners.push(path.relative(ROOT, fp));
+      });
+    };
+    walk(dir);
+  });
+  eq('页面与组件只通过令牌引用字体', fontOwners.length, 0, fontOwners.join(','));
+  ok('登录品牌名继续用展示字体令牌',
+    fs.readFileSync(path.join(ROOT, 'pages', 'login', 'login.wxss'), 'utf8')
+      .indexOf('font-family: var(--font-display)') > 0);
+
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

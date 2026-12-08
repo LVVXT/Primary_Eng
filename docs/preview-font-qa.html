@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>字体走查 · 衬线中文化</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --font-serif: "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC",
+      "Source Han Serif CN", "Songti SC", "STSong", "SimSun", "宋体", serif;
+    --c-bg: #FAF9F5; --c-ink: #241F1A; --c-ink2: #5C574E; --c-ink3: #8E8B85;
+    --c-border: #E8E2D8; --c-primary: #C96442; --c-soft: #F3E1D6; --c-deep: #A94F31;
+    --c-tint: #F2EDE2; --c-tint2: #F5F1E7;
+  }
+  body { margin: 0; width: 375px; background: var(--c-bg); color: var(--c-ink);
+         font-family: var(--font-serif); font-size: 14px; line-height: 1.6; padding-bottom: 24px; }
+  .sec { padding: 14px 16px 0; }
+  .sec__t { font-size: 12px; color: var(--c-ink3); letter-spacing: 1px; margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid var(--c-border); border-radius: 16px; padding: 16px;
+          box-shadow: 0 2px 8px rgba(64,50,38,.05); }
+
+  /* 登录页 */
+  .brand { display: flex; flex-direction: column; align-items: center; padding: 18px 0 6px; }
+  .brand__logo { width: 64px; height: 64px; border-radius: 20px; background: var(--c-primary); color: #fff;
+                 font-size: 30px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+                 box-shadow: 0 8px 18px rgba(64,50,38,.10); }
+  .brand__name { margin-top: 16px; font-size: 30px; font-weight: 700; letter-spacing: 3px; }
+  .brand__slogan { margin-top: 6px; font-size: 16px; font-weight: 600; color: var(--c-ink2); }
+
+  /* 首页 hero */
+  .hello { font-size: 13px; color: var(--c-ink3); }
+  .hero__t { font-size: 24px; font-weight: 700; line-height: 1.25; margin-top: 4px; }
+  .pills { display: flex; gap: 8px; margin-top: 12px; }
+  .pill { height: 28px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid var(--c-border);
+          font-size: 13px; font-weight: 600; color: var(--c-ink2); display: flex; align-items: center; gap: 5px; }
+  .pill b { color: var(--c-ink); font-size: 14px; }
+
+  /* 词库列表行 */
+  .wrow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--c-border); }
+  .wrow:last-child { border-bottom: 0; }
+  .wrow__en { font-size: 17px; font-weight: 700; }
+  .wrow__cn { font-size: 13px; color: var(--c-ink2); margin-top: 2px; }
+  .wrow__lv { margin-left: auto; font-size: 11px; color: var(--c-ink3); }
+
+  /* 答题 */
+  .opt { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--c-border);
+         border-radius: 12px; padding: 12px; margin-top: 8px; }
+  .opt__l { width: 26px; height: 26px; border-radius: 7px; background: #F9F3EC; color: var(--c-ink2);
+            font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .opt__t { flex: 1; font-size: 17px; font-weight: 600; }
+  .opt.ok { background: #E7EFE4; border-color: rgba(79,122,91,.45); }
+  .opt.ok .opt__l { background: #4F7A5B; color: #fff; }
+
+  .slots { display: flex; justify-content: center; gap: 6px; padding: 10px 9px; border-radius: 12px;
+           background: #fff; border: 1px solid var(--c-border); }
+  .slot { width: 31px; height: 38px; border-radius: 7px; border-bottom: 2px solid rgba(201,100,66,.25);
+          background: #F9F3EC; display: flex; align-items: center; justify-content: center;
+          font-size: 18px; font-weight: 800; }
+  .slot.on { border-bottom-color: var(--c-primary); background: var(--c-soft); color: var(--c-deep); }
+  .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  .tile { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid var(--c-border);
+          display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800;
+          box-shadow: 0 2px 6px rgba(64,50,38,.05); }
+  .tile.used { opacity: .3; background: var(--c-tint); box-shadow: none; }
+
+  /* 结果页 */
+  .res { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+  .res:last-child { border-bottom: 0; }
+  .res__i { width: 22px; height: 22px; border-radius: 50%; font-size: 12px; color: #fff;
+            display: flex; align-items: center; justify-content: center; }
+  .res__w { font-size: 15px; font-weight: 600; }
+  .res__c { font-size: 12px; color: var(--c-ink2); }
+
+  .tabbar { display: flex; background: rgba(250,249,245,.94); border-top: 1px solid var(--c-border);
+            padding: 8px 0 12px; margin-top: 16px; }
+  .tab { flex: 1; text-align: center; font-size: 10px; color: var(--c-ink3); }
+  .tab .dot { width: 20px; height: 20px; margin: 0 auto 3px; border-radius: 6px; background: #B3A79A; }
+  .tab.on { color: var(--c-primary); font-weight: 600; }
+  .tab.on .dot { background: var(--c-primary); }
+
+  .note { font-size: 11px; color: var(--c-ink3); margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="sec">
+    <div class="sec__t">字体栈实际命中</div>
+    <div class="card">
+      <div style="font-size: 20px">温暖克制的 App 界面模板</div>
+      <div class="note">Source Han Serif SC → Noto Serif SC → Noto Serif CJK SC → Songti SC → SimSun → serif</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">登录页品牌</div>
+    <div class="card">
+      <div class="brand">
+        <div class="brand__logo">英</div>
+        <div class="brand__name">小学英语</div>
+        <div class="brand__slogan">分级词汇拓展</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">首页问候与统计</div>
+    <div class="card">
+      <div class="hello">晚上好，stu001</div>
+      <div class="hero__t">今天先把第 3 级的<br />12 个生词过一遍</div>
+      <div class="pills">
+        <div class="pill">已掌握 <b>186</b></div>
+        <div class="pill">待复习 <b>24</b></div>
+        <div class="pill">连续 <b>7</b> 天</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">词库列表（中英混排）</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">
+      <div class="wrow">
+        <div><div class="wrow__en">apple</div><div class="wrow__cn">苹果；苹果树</div></div>
+        <div class="wrow__lv">第 1 级</div>
+      </div>
+      <div class="wrow">
+        <div><div class="wrow__en">umbrella</div><div class="wrow__cn">雨伞，伞状物</div></div>
+        <div class="wrow__lv">第 3 级</div>
+      </div>
+      <div class="wrow">
+        <div><div class="wrow__en">delicious</div><div class="wrow__cn">美味的，可口的</div></div>
+        <div class="wrow__lv">第 4 级</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">答题选项</div>
+    <div class="card" style="padding-bottom:8px">
+      <div class="opt"><div class="opt__l">A</div><div class="opt__t">apple</div></div>
+      <div class="opt ok"><div class="opt__l">B</div><div class="opt__t">香蕉</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">拼写槽位与字母块</div>
+    <div class="card">
+      <div class="slots">
+        <div class="slot on">e</div><div class="slot on">l</div><div class="slot on">e</div>
+        <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+      </div>
+      <div class="tiles">
+        <div class="tile">l</div><div class="tile">p</div><div class="tile used">a</div>
+        <div class="tile">t</div><div class="tile">n</div><div class="tile used">h</div>
+        <div class="tile used">e</div><div class="tile">e</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">结果页清单</div>
+    <div class="card">
+      <div class="res">
+        <div class="res__i" style="background:#B4453A">✕</div>
+        <div><div class="res__w">umbrella</div><div class="res__c">雨伞，伞状物</div></div>
+      </div>
+      <div class="res">
+        <div class="res__i" style="background:#4F7A5B">✓</div>
+        <div><div class="res__w">delicious</div><div class="res__c">美味的，可口的</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab on"><div class="dot"></div>首页</div>
+    <div class="tab"><div class="dot"></div>学词</div>
+    <div class="tab"><div class="dot"></div>错题本</div>
+  </div>
+</body>
+</html>

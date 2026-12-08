@@ -59,14 +59,24 @@
 
 ### 2.2 字体与字号
 
-正文字体栈：`-apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif`
-数字与英文单词使用同栈，靠 `font-weight` 与 `letter-spacing` 建立层级，不引入第三方字体。
+**全站中文字体改为衬线（v1.9.39）**，对齐模板「温暖克制」的宋体观感。设计基准是**思源宋体**（Source Han Serif SC / Noto Serif SC）；实现上不下载字体包，改为命中系统自带的同族字体：
 
-展示字体：`--font-display: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif`，仅用于登录页品牌名这类「展示级」标题（对齐模板的衬线大标题）；正文与界面标题保持无衬线，避免小字号下发虚。
+```css
+--font-serif: "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC",
+  "Source Han Serif CN", "Songti SC", "STSong", "SimSun", "宋体", serif;
+```
+
+命中顺序按端排列：iOS / macOS 落到 `Songti SC`（宋体-简），Android / 鸿蒙落到 `Noto Serif CJK SC`（思源宋体同源），Windows / 开发者工具落到 `SimSun`；全都不命中时由通用 `serif` 兜底，最差退回系统默认中文字体——**只丢风格，不丢字**。
+
+不引入 `wx.loadFontFace` 的原因有三条：① 思源宋体全量包 10MB 级，小程序 2MB 主包放不下，做子集又必然缺字；② 网络字体首屏会先白字再跳字，反而伤体验；③ `loadFontFace` 需要把字体域名加进 downloadFile 白名单，多一处线上配置风险。
+
+无衬线栈保留为 `--font-sans`（`-apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif`），供数字密集的仪表或极小字号单独回退；`--font-display` 与正文同源，登录品牌名继续走它。
+
+数字与英文单词跟随同一衬线栈（模板里的 `App` 也是衬线），靠 `font-weight` 与 `letter-spacing` 建立层级。**字号 / 字重 / 行高一律不动**，只换字体家族。
 
 | 令牌 | 字号 | 字重 | 行高 | 用途 |
 | --- | --- | --- | --- | --- |
-| `.t-display` | 72rpx | 800 | 1.1 | 学词页主单词、结果页分数 |
+| `.t-display` | 72rpx | 700 | 1.1 | 学词页主单词、结果页分数 |
 | `.t-h1` | 48rpx | 700 | 1.25 | 页面主标题、卡片主标题 |
 | `.t-h2` | 36rpx | 700 | 1.35 | 区块标题 |
 | `.t-h3` | 32rpx | 600 | 1.4 | 列表主信息 |
@@ -918,11 +928,50 @@ tap ──▶ locked=true ──▶ localJudge(fp) ──▶ setData(result/feed
 **两个判断**
 
 - **为什么语义色要降饱和**：模板只有「暖中性 + 一个主色」，原 `#18A96B` / `#F5544B` 在暖底上过于跳。改为 `#4F7A5B` / `#B4453A` 后仍能一眼分辨对错，但不抢主色。
-- **为什么不全站用衬线**：模板的衬线只出现在展示级大标题。小字号中文衬线在部分安卓机上会发虚，因此只把 `--font-display` 用在登录品牌名，其余保持系统无衬线。
+- **为什么不全站用衬线**：模板的衬线只出现在展示级大标题。小字号中文衬线在部分安卓机上会发虚，因此只把 `--font-display` 用在登录品牌名，其余保持系统无衬线。（**v1.9.39 已推翻此判断**：改为全站衬线，理由与兜底见 5.41。）
 
 **回归保护**：`check-ui.js`【X】除断言令牌值，还会扫描 `pages/` 与 `components/`，一旦旧品牌蓝回流就失败。
 
 自检：`check-ui.js`【X】。
+
+---
+### 5.41 中文全站衬线化：字体只留一个出口（v1.9.39）
+
+v1.9.38 只把衬线用在登录品牌名，理由是「小字号中文衬线在安卓上会发虚」。v1.9.39 把这条判断收回到模板本身：模板的正文、标签、数字全是衬线，只留标题衬线反而显得「标题和正文两套语言」。因此改为**全站衬线**，但用工程手段规避发虚与缺字。
+
+**推荐字体**：思源宋体（Source Han Serif SC / Noto Serif SC）——与模板的字面结构一致（横细竖粗、三角字脚、字面居中），且是开源可商用字体。
+
+**落地方式：不下载字体包，只换字体栈。**
+
+```css
+--font-serif: "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC",
+  "Source Han Serif CN", "Songti SC", "STSong", "SimSun", "宋体", serif;
+--font-sans: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+--font-display: var(--font-serif);
+```
+
+三端命中：iOS / macOS → `Songti SC`；Android / 鸿蒙 → `Noto Serif CJK SC`（与思源宋体同源）；Windows / 开发者工具 → `SimSun`。全部落空则走通用 `serif`，再退系统默认中文字体。**因为用的都是系统自带字体，不存在子集缺字，也不会有首屏白字。**
+
+**改动范围（只动「字体家族」这一层）**
+
+| 位置 | 文件 | 改动 |
+| --- | --- | --- |
+| 令牌 | `app.wxss` `page{}` | 新增 `--font-serif` / `--font-sans`，`--font-display` 改为引用前者 |
+| 全局继承 | `app.wxss` `page{}` | `font-family` 由无衬线栈改为 `var(--font-serif)` |
+| 原生控件 | `app.wxss` | `button, input, textarea { font-family: inherit; }`，防止基础库 UA 字体截断继承 |
+| 页面/组件 | `pages/**`、`components/**` | **无需逐个改**：全部继承 `page`；唯一显式引用是 `login.wxss` 的 `var(--font-display)`，改令牌后自动跟随 |
+
+**不动的部分**：所有 `font-size` / `font-weight` / `line-height` / `letter-spacing` 原值保留，`.t-*` 排版档位与 v1.9.38 完全一致——换字体不换尺度，避免「一改字体全站错位」。
+
+**取舍**
+
+- **为什么不用 `wx.loadFontFace`**：思源宋体全量包 10MB 级，主包放不下；做子集必然缺字；网络字体首屏先白字；还要加 downloadFile 域名白名单。四条加起来，收益（安卓上更接近思源宋体）远小于风险。
+- **英文单词也跟着变衬线**：模板里的 `App` 就是衬线，统一更协调；拼写字母块在 84rpx 下衬线字母仍清晰可辨（已走查 `docs/preview-font-qa.png`）。
+- **留了 `--font-sans` 出口**：若后续发现某处（如 20rpx 角标）在特定安卓机型上发虚，只需给那一处加 `font-family: var(--font-sans)`，不必回滚全局。
+
+**回归保护**：`check-ui.js`【Y】断言衬线栈含三端字体与 `serif` 兜底、`page` 走令牌、`--font-display` 同源、原生控件继承字体、`.t-*` 尺度未变，并扫描 `pages/` 与 `components/`——**任何页面私自硬编码 `font-family`（而非引用令牌）都会失败**，保证字体只有 `app.wxss` 一个出口。
+
+自检：`check-ui.js`【Y】。
 
 ---
 ## 6. 数据与代码约定

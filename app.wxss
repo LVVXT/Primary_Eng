@@ -41,13 +41,22 @@ page {
   --sh-float: 0 12rpx 32rpx rgba(64, 50, 38, 0.09);
   --sh-btn: 0 8rpx 20rpx rgba(201, 100, 66, 0.20);
 
-  /* —— 字体：标题可用衬线（模板的展示级标题），正文保持系统无衬线 —— */
-  --font-display: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  /* —— 字体：全站中文改为衬线（对齐模板「温暖克制」的宋体观感）——
+     设计基准是思源宋体（Source Han Serif SC / Noto Serif SC）。
+     不下载字体包：优先命中系统自带的同族字体，避免首屏白字、体积膨胀与子集缺字。
+     命中顺序 = iOS/macOS（Songti SC）→ Android/鸿蒙（Noto Serif CJK）→ Windows（SimSun）
+     → 通用 serif 兜底；全部落空时退回系统默认中文字体，只丢风格、不丢字。 */
+  --font-serif: "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC",
+    "Source Han Serif CN", "Songti SC", "STSong", "SimSun", "宋体", serif;
+  /* 无衬线栈保留：数字密集的仪表、需要极清晰的小字可单独回退到这里 */
+  --font-sans: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --font-display: var(--font-serif);
 
   height: 100%;
   background: var(--c-bg-bottom);
   color: var(--c-ink);
-  font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  /* 全站继承衬线栈；字号 / 字重 / 行高保持原有令牌不变 */
+  font-family: var(--font-serif);
   font-size: 28rpx;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -55,6 +64,11 @@ page {
 
 view, text, scroll-view, input, textarea, button, image {
   box-sizing: border-box;
+}
+
+/* 原生 button / input / textarea 在部分基础库上带 UA 字体，显式继承以保住衬线 */
+button, input, textarea {
+  font-family: inherit;
 }
 
 /* ============ 页面骨架 ============ */

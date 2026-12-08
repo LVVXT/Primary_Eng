@@ -1035,6 +1035,40 @@ node scripts/check-auth.js
 
 自检：`check-ui.js`【X】9 项（主色 / 新令牌 / 平铺底色 / 卡片细边 / 主按钮无渐变 / 暖中性阴影 / 窗口底色 / tab 细线 / 全站无旧蓝）。预览：`docs/preview-theme-qa.png`（令牌 + 按钮 + 胶囊 + 选项 + 槽位 + 标签 + 答题头 + 底栏）。
 
+### 6.39 中文全站改衬线：只换字体家族（v1.9.39）
+
+**依据**：用户提供的字体模板「温暖克制的 App 界面模板」（衬线宋体）。v1.9.38 只把衬线用在登录品牌名，正文仍是无衬线，标题与正文像两套语言；本次把中文字体统一到衬线，**字号 / 字重 / 行高 / 字距一律不动**。
+
+**① 推荐的字体**：思源宋体（Source Han Serif SC / Noto Serif SC）。字面结构、横竖对比、三角字脚与模板一致，且开源可商用。
+
+**② 实现：只换字体栈，不下载字体包**
+
+```css
+/* app.wxss · page{} */
+--font-serif: "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC",
+  "Source Han Serif CN", "Songti SC", "STSong", "SimSun", "宋体", serif;
+--font-sans: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+--font-display: var(--font-serif);
+font-family: var(--font-serif);
+```
+
+三端命中：iOS / macOS → `Songti SC`；Android / 鸿蒙 → `Noto Serif CJK SC`（思源宋体同源）；Windows / 开发者工具 → `SimSun`；全落空走通用 `serif`，最差退回系统默认中文字体。**系统字体不含子集，因此不会缺字，也不会有网络字体的首屏白字。**
+
+**③ 改动清单（共 2 个文件 + 1 处兜底）**
+
+| 位置 | 文件 | 改动 |
+| --- | --- | --- |
+| 令牌 | `app.wxss` `page{}` | 新增 `--font-serif`、`--font-sans`；`--font-display` 改为引用 `--font-serif` |
+| 全局继承 | `app.wxss` `page{}` | `font-family` 由无衬线栈改为 `var(--font-serif)` |
+| 原生控件 | `app.wxss` | 新增 `button, input, textarea { font-family: inherit; }`，防止基础库 UA 字体截断继承 |
+| 页面 / 组件 | `pages/**`、`components/**` | **无需改**：全部继承 `page`；唯一显式引用是 `login.wxss` 的 `var(--font-display)`，改令牌即自动跟随 |
+
+**④ 为什么不接 `wx.loadFontFace`**：思源宋体全量 10MB 级，主包放不下；子集化必然缺字；网络字体先白字后跳字；还要把字体域名加进 downloadFile 白名单。四条叠加，收益（安卓上更接近思源宋体）不抵风险。若后续要在安卓上强一致，可上传一份子集字体到云存储并只对 `--font-serif` 做 `loadFontFace` 覆盖，令牌不变。
+
+**⑤ 保留的出口**：`--font-sans` 仍在。若某处（如 20rpx 角标）在特定机型上发虚，单点加 `font-family: var(--font-sans)` 即可，不必回滚全局。
+
+自检：`check-ui.js`【Y】13 项（衬线栈含三端字体 + `serif` 兜底 + 无 `url()`、`page` 走令牌、`--font-display` 同源、原生控件继承、`.t-*` 尺度未变、页面/组件零硬编码 `font-family`、登录页仍用展示令牌）。预览：`docs/preview-font-qa.png`（模板句 / 登录品牌 / 首页问候 / 词库列表 / 选项 / 拼写字母块 / 结果清单 / 底栏）。
+
 ## 七、内置题库与单词发音
 
 ### 7.1 内置题库（教师端）
