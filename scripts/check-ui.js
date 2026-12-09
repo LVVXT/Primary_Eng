@@ -2195,6 +2195,9 @@ function loadPage(rel, apiStub) {
     /[.]fav-rail \{[^}]*background: rgba\(255, 255, 255, 0[.]72\)/.test(homeWxss)
       && /[.]fav-rail \{[^}]*border: 1rpx solid var\(--c-border\)/.test(homeWxss)
       && homeWxml.indexOf('name="star" size="38" color="#C96442"') > 0);
+  const favIconCss = homeWxss.slice(homeWxss.indexOf('.fav-rail__icon {'), homeWxss.indexOf('.fav-rail__badge'));
+  ok('星号不套圆形底（只留图标本身）',
+    favIconCss.indexOf('background') < 0 && favIconCss.indexOf('border-radius') < 0);
   ok('页面自上而下：页头 → 收藏 → 星云标题 → 星云 → 词书卡',
     homeWxml.indexOf('class="head"') < homeWxml.indexOf('class="fav-rail"')
       && homeWxml.indexOf('class="fav-rail"') < homeWxml.indexOf('class="globe-cap"')
