@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>词书卡 · 文件夹造型走查</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #FAF9F5; color: #241F1A;
+    font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    padding: 0 16px 20px;
+  }
+  .tagline { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin: 12px 0 8px; }
+
+  /* 顶部行 */
+  .head { display: flex; align-items: center; gap: 7px; padding-top: 8px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #C96442; color: #fff;
+            font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+            border: 1.5px solid rgba(255,255,255,.8); }
+  .streak { display: flex; align-items: center; gap: 3px; height: 32px; padding: 0 8px 0 9px;
+            border-radius: 999px; background: rgba(250,249,245,.72); border: 1px solid #E8E2D8;
+            color: #241F1A; box-shadow: 0 2px 7px rgba(64,50,38,.05); }
+  .streak .lb { font-size: 11px; color: #5C574E; }
+  .streak .nm { font-size: 16px; font-weight: 700; line-height: 1; color: #C96442; }
+  .streak .un { font-size: 11px; color: #5C574E; }
+  .ic { position: relative; display: inline-block; width: 1em; height: 1em; flex-shrink: 0; line-height: 1; }
+  .ic .p { position: absolute; box-sizing: border-box; }
+  .ic--calendar { font-size: 14px; }
+  .ic--calendar .a { width: .74em; height: .68em; border: .075em solid currentColor; border-radius: .12em; left: .13em; top: .2em; }
+  .ic--calendar .a::before { content: ''; position: absolute; left: -.075em; right: -.075em; top: .15em; height: .075em; background: currentColor; opacity: .9; }
+  .ic--calendar .b { width: .12em; height: .12em; border-radius: 50%; background: currentColor; left: .29em; top: .44em; box-shadow: .22em 0 0 currentColor; }
+  .ic--chev { position: relative; width: .3em; height: .3em; font-size: 9px; }
+  .ic--chev .p { left: .1em; top: .1em; width: .3em; height: .3em; border-right: .075em solid currentColor; border-top: .075em solid currentColor; transform: rotate(45deg); }
+
+  /* 词书卡 = 文件夹 */
+  .book-card { position: relative; padding-top: 12px; margin-top: 10px; }
+  .book-tab { position: absolute; left: 0; top: 0; z-index: 1; width: 110px; height: 32px;
+              border-radius: 11px 13px 0 0; background: linear-gradient(180deg, #FAEEDA 0%, #FFFDF7 100%);
+              border: 1px solid #EDDFC2; border-bottom: none; }
+  .book-sheet { position: relative; background: linear-gradient(180deg, #FFFDF7 0%, #FBF4E4 100%);
+                border: 1px solid #EDDFC2; border-radius: 0 16px 16px 16px; padding: 13px 15px 15px;
+                box-shadow: 0 5px 13px rgba(64,50,38,.08); }
+
+  .levels { display: flex; align-items: flex-end; gap: 3px; }
+  .levels__item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 30px; }
+  .levels__num { font-size: 12px; font-weight: 600; color: #B3A79A; line-height: 1.1; }
+  .levels__item.is-active .levels__num { font-size: 16px; font-weight: 700; color: #241F1A; }
+  .levels__mark { width: 11px; height: 3px; border-radius: 1.5px; background: transparent; margin-top: 3px; }
+  .levels__item.is-active .levels__mark { background: #C96442; }
+
+  .book-head { display: flex; align-items: flex-end; margin-top: 7px; }
+  .grow { flex: 1; min-width: 0; }
+  .book-title { font-size: 19px; font-weight: 700; letter-spacing: .25px; }
+  .book-sub { font-size: 11px; color: #8E8B85; margin-top: 2px; }
+  .book-count { font-size: 12px; font-weight: 700; color: #C96442; padding-bottom: 3px; }
+
+  .progress-track { height: 6px; border-radius: 999px; background: rgba(232,222,200,.55); overflow: hidden; margin-top: 10px; }
+  .progress-fill { height: 100%; border-radius: 999px; background: #C96442; }
+
+  .btn { display: flex; align-items: center; justify-content: center; border-radius: 999px; }
+  .cta { margin-top: 12px; height: 52px; flex-direction: column; gap: 1px;
+         background: #C96442; color: #fff; box-shadow: 0 4px 10px rgba(201,100,66,.20); }
+  .cta__label { font-size: 16px; font-weight: 700; }
+  .cta__sub { font-size: 10px; opacity: .78; }
+
+  /* 今日任务卡（保持白卡，用于对照） */
+  .task { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 13px;
+          background: #fff; border: 1px solid #E8E2D8; border-radius: 16px; box-shadow: 0 2px 8px rgba(64,50,38,.05); }
+  .task__badge { display: inline-flex; height: 20px; align-items: center; padding: 0 7px; border-radius: 6px;
+                 background: #F3E1D6; color: #A94F31; font-size: 11px; }
+  .task__time { font-size: 11px; color: #8E8B85; margin-left: 6px; }
+  .task__title { font-size: 15px; font-weight: 600; margin-top: 4px; }
+  .task__btn { font-size: 13px; font-weight: 600; color: #C96442; }
+
+  .zoom { transform: scale(1.35); transform-origin: top left; width: 74%; margin: 8px 0 0 0; }
+</style>
+</head>
+<body>
+  <div class="tagline">首页（改后）· 文件夹造型</div>
+  <div class="head">
+    <div class="avatar">林</div>
+    <div class="streak">
+      <span class="ic ic--calendar" style="color:rgba(201,100,66,.70)"><i class="p a"></i><i class="p b"></i></span>
+      <span class="lb">连续</span><span class="nm">0</span><span class="un">天</span>
+      <span class="ic ic--chev" style="color:rgba(92,87,78,.45)"><i class="p"></i></span>
+    </div>
+  </div>
+
+  <div class="book-card">
+    <div class="book-tab"></div>
+    <div class="book-sheet">
+      <div class="levels">
+        <div class="levels__item"><span class="levels__num">01</span><span class="levels__mark"></span></div>
+        <div class="levels__item"><span class="levels__num">02</span><span class="levels__mark"></span></div>
+        <div class="levels__item"><span class="levels__num">03</span><span class="levels__mark"></span></div>
+        <div class="levels__item"><span class="levels__num">04</span><span class="levels__mark"></span></div>
+        <div class="levels__item is-active"><span class="levels__num">05</span><span class="levels__mark"></span></div>
+        <div class="levels__item"><span class="levels__num">06</span><span class="levels__mark"></span></div>
+      </div>
+      <div class="book-head">
+        <div class="grow">
+          <div class="book-title">5 级 · 语篇理解词</div>
+          <div class="book-sub">六年级上册 · 共 17 词</div>
+        </div>
+        <div class="book-count">5/17</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:29%"></div></div>
+      <div class="btn cta">
+        <span class="cta__label">开始分级测试</span>
+        <span class="cta__sub">5 级 · 10 个词 · 30 题</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="grow">
+      <div><span class="task__badge">复习</span><span class="task__time">约 6 分钟</span></div>
+      <div class="task__title">今日 10 道针对性练习</div>
+    </div>
+    <div class="task__btn">开始</div>
+  </div>
+
+  <div class="tagline" style="margin-top:22px">放大 1.35× · 看标签与书页的衔接</div>
+  <div class="zoom">
+    <div class="book-card" style="margin-top:0">
+      <div class="book-tab"></div>
+      <div class="book-sheet">
+        <div class="levels">
+          <div class="levels__item"><span class="levels__num">03</span><span class="levels__mark"></span></div>
+          <div class="levels__item"><span class="levels__num">04</span><span class="levels__mark"></span></div>
+          <div class="levels__item is-active"><span class="levels__num">05</span><span class="levels__mark"></span></div>
+          <div class="levels__item"><span class="levels__num">06</span><span class="levels__mark"></span></div>
+        </div>
+        <div class="book-head">
+          <div class="grow">
+            <div class="book-title">5 级 · 语篇理解词</div>
+            <div class="book-sub">六年级上册 · 共 17 词</div>
+          </div>
+          <div class="book-count">5/17</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

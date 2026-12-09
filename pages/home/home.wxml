@@ -47,37 +47,41 @@
     </view>
 
     <view wx:if="{{!error}}" class="book-card">
-      <view class="levels">
-        <view
-          wx:for="{{books}}"
-          wx:key="level"
-          class="levels__item {{activeLevel === item.level ? 'is-active' : ''}}"
-          data-level="{{item.level}}"
-          bindtap="onTapLevel"
-        >
-          <text class="levels__num">{{item.label}}</text>
-          <view wx:if="{{item.locked}}" class="levels__lock">
-            <w-icon name="lock" size="18" color="#B3A79A" />
+      <!-- 文件夹标签：只露出上沿，和下方的书页同色系 -->
+      <view class="book-tab"></view>
+      <view class="book-sheet">
+        <view class="levels">
+          <view
+            wx:for="{{books}}"
+            wx:key="level"
+            class="levels__item {{activeLevel === item.level ? 'is-active' : ''}}"
+            data-level="{{item.level}}"
+            bindtap="onTapLevel"
+          >
+            <text class="levels__num">{{item.label}}</text>
+            <view wx:if="{{item.locked}}" class="levels__lock">
+              <w-icon name="lock" size="18" color="#B3A79A" />
+            </view>
+            <view class="levels__mark"></view>
           </view>
-          <view class="levels__mark"></view>
         </view>
-      </view>
 
-      <view class="book-head">
-        <view class="grow">
-          <view class="book-title">{{currentBook.level}} 级 · {{currentBook.title}}</view>
-          <view class="book-sub">{{currentBook.book}} · 共 {{currentBook.total}} 词</view>
+        <view class="book-head">
+          <view class="grow">
+            <view class="book-title">{{currentBook.level}} 级 · {{currentBook.title}}</view>
+            <view class="book-sub">{{currentBook.book}} · 共 {{currentBook.total}} 词</view>
+          </view>
+          <view class="book-count">{{currentBook.mastered}}/{{currentBook.total}}</view>
         </view>
-        <view class="book-count">{{currentBook.mastered}}/{{currentBook.total}}</view>
-      </view>
 
-      <view class="progress-track">
-        <view class="progress-fill" style="width:{{currentBook.progress}}%"></view>
-      </view>
+        <view class="progress-track">
+          <view class="progress-fill" style="width:{{currentBook.progress}}%"></view>
+        </view>
 
-      <view class="btn btn--primary cta" hover-class="press" bindtap="goQuiz">
-        <text class="cta__label">{{quiz ? '继续上次测试' : '开始分级测试'}}</text>
-        <text class="cta__sub">{{quiz ? quiz.done + '/' + quiz.total + ' 题' : currentBook.level + ' 级 · 10 个词 · 30 题'}}</text>
+        <view class="btn btn--primary cta" hover-class="press" bindtap="goQuiz">
+          <text class="cta__label">{{quiz ? '继续上次测试' : '开始分级测试'}}</text>
+          <text class="cta__sub">{{quiz ? quiz.done + '/' + quiz.total + ' 题' : currentBook.level + ' 级 · 10 个词 · 30 题'}}</text>
+        </view>
       </view>
     </view>
 
