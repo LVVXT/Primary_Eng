@@ -59,10 +59,13 @@ function project(v, yaw, pitch, cx, cy, R) {
   return { x: cx + x1 * R * persp, y: cy + y2 * R * persp, z: z2, s: persp };
 }
 
-/** 二维最远点采样，保证初始视角下单词分散 */
-function pickSpread(n, width, height, yaw, pitch) {
+/**
+ * 二维最远点采样，保证初始视角下单词分散
+ * @param {number} insetRight 右侧被悬浮入口占掉的宽度（px）：球心左移，词不会压到入口上
+ */
+function pickSpread(n, width, height, yaw, pitch, insetRight) {
   const R = Math.min(width, height) * RADIUS_RATIO;
-  const cx = width / 2;
+  const cx = (width - (insetRight || 0)) / 2;
   const cy = height / 2;
   const pts = GEO.vertices.map((v, i) => ({ i, p: project(v, yaw, pitch, cx, cy, R) }));
   const chosen = [];
@@ -240,7 +243,9 @@ function createGlobe(opts) {
   let links = [];
   let nodes = [];
 
-  const cx = width / 2;
+  // 右侧悬浮入口占掉的宽度：画布仍是全宽，只把球心往左挪，避免词被入口压住
+  const insetRight = opts.insetRight || 0;
+  const cx = (width - insetRight) / 2;
   const cy = height / 2;
   const R = Math.min(width, height) * RADIUS_RATIO;
 
@@ -251,7 +256,7 @@ function createGlobe(opts) {
       links = [];
       return;
     }
-    const slots = pickSpread(arr.length, width, height, (yaw * Math.PI) / 180, (pitch * Math.PI) / 180);
+    const slots = pickSpread(arr.length, width, height, (yaw * Math.PI) / 180, (pitch * Math.PI) / 180, insetRight);
     words = arr.slice(0, slots.length).map((w, i) => ({
       id: w.id,
       text: w.word,

@@ -2180,36 +2180,33 @@ function loadPage(rel, apiStub) {
   ok('收藏落本地存储，不进云端表',
     favSrc.indexOf("const KEY = 'pe_fav_v1'") > 0 && favSrc.indexOf('setStorageSync') > 0);
 
-  // v1.9.48：入口从星云右侧的竖排 rail 改为页头低调按钮
-  ok('页头有收藏入口', homeWxml.indexOf('class="fav-btn"') > 0
-    && homeWxml.indexOf('bindtap="goFav"') > 0);
-  ok('入口显示收藏数', homeWxml.indexOf('class="fav-btn__num"') > 0
+  // v1.9.49：入口回到第一版形态——贴右悬浮的竖排胶囊，不占布局宽度
+  ok('星云右侧有悬浮收藏入口',
+    homeWxml.indexOf('class="fav-rail"') > 0 && homeWxml.indexOf('bindtap="goFav"') > 0);
+  ok('入口显示收藏数', homeWxml.indexOf('class="fav-rail__badge"') > 0
     && homeJs.indexOf('favCount') > 0);
   ok('入口跳学词页收藏模式', /goFav\(\)[\s\S]{0,120}\/pages\/word\/word\?fav=1/.test(homeJs));
   ok('回到首页刷新收藏数', /onShow\(\)[\s\S]{0,160}this[.]refreshFav\(\)/.test(homeJs));
-  const favBtnCss = homeWxss.slice(homeWxss.indexOf('.fav-btn {'), homeWxss.indexOf('.fav-btn__label'));
-  ok('收藏入口底色与页面一致且无边框投影',
-    favBtnCss.indexOf('background: rgba(250, 249, 245, 0.6)') > 0
-      && favBtnCss.indexOf('border:') < 0
-      && favBtnCss.indexOf('box-shadow') < 0);
-  ok('入口内部半透明（星标与文字都降一档）',
-    homeWxml.indexOf('color="rgba(233,180,76,0.86)"') > 0
-      && /[.]fav-btn__label \{[^}]*opacity: 0[.]85/.test(homeWxss));
-  ok('图标是单一黄色星形（不再套圆形底）',
-    homeWxml.indexOf('name="star"') > 0
-      && homeWxss.indexOf('fav-rail__icon') < 0);
-  ok('入口在星云标题上方、头像行在星云下方',
-    homeWxml.indexOf('class="top-bar"') < homeWxml.indexOf('class="globe-wrap"')
-      && homeWxml.indexOf('class="globe-wrap"') < homeWxml.indexOf('class="globe-cap"')
-      && homeWxml.indexOf('class="globe-wrap"') < homeWxml.indexOf('class="head"')
-      && homeWxml.indexOf('class="head"') < homeWxml.indexOf('class="book-card"'));
+  ok('入口是悬浮层：absolute 定位、不参与布局',
+    /[.]fav-rail \{[^}]*position: absolute/.test(homeWxss)
+      && /[.]fav-rail \{[^}]*top: 0/.test(homeWxss)
+      && /[.]fav-rail \{[^}]*right: 0/.test(homeWxss));
+  ok('入口沿用第一版外观（白 72% 底 + 细边 + 投影 + 主色星标）',
+    /[.]fav-rail \{[^}]*background: rgba\(255, 255, 255, 0[.]72\)/.test(homeWxss)
+      && /[.]fav-rail \{[^}]*border: 1rpx solid var\(--c-border\)/.test(homeWxss)
+      && homeWxml.indexOf('name="star" size="38" color="#C96442"') > 0);
+  ok('页面自上而下：页头 → 收藏 → 星云标题 → 星云 → 词书卡',
+    homeWxml.indexOf('class="head"') < homeWxml.indexOf('class="fav-rail"')
+      && homeWxml.indexOf('class="fav-rail"') < homeWxml.indexOf('class="globe-cap"')
+      && homeWxml.indexOf('class="globe-cap"') < homeWxml.indexOf('id="globe"')
+      && homeWxml.indexOf('id="globe"') < homeWxml.indexOf('class="book-card"'));
   ok('星云标题行在画布上方、字号 24rpx',
     homeWxml.indexOf('class="globe-cap"') < homeWxml.indexOf('id="globe"')
       && /[.]globe-cap \{[^}]*font-size: 24rpx/.test(homeWxss));
-  ok('画布恢复全宽（不再给入口让位）',
+  ok('画布仍是全宽，靠球心左移让开入口',
     /[.]globe-wrap \{[^}]*flex-direction: column/.test(homeWxss)
-      && homeWxss.indexOf('fav-rail') < 0
-      && /[.]globe-stage \{[^}]*flex: 1/.test(homeWxss));
+      && /insetRight/.test(homeJs)
+      && /opts[.]insetRight/.test(fs.readFileSync(path.join(ROOT, 'utils', 'globe.js'), 'utf8')));
   ok('画布高度量的是画布容器而不是整块星云区',
     homeJs.indexOf("query.select('.globe-stage')") > 0);
 

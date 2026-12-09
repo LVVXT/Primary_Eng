@@ -121,11 +121,14 @@ Page({
         dpr = 2;
       }
       if (this.globe) this.globe.stop();
+      // 右侧悬浮收藏入口占掉 104rpx：球心左移同样宽度，词不会钻到入口下面
+      const insetRight = Math.round((104 * system.metrics().windowWidth) / 750);
       this.globe = globeUtil.createGlobe({
         canvas: item.node,
         width: item.width,
         height: item.height,
         dpr,
+        insetRight,
         words: this.data.cloudWords,
         onSelect: (id) => this.openWord(id)
       });
