@@ -106,23 +106,72 @@
 .book-card {
   flex-shrink: 0;
   position: relative;
-  padding-top: 24rpx;
+  /* 舌片区高度 = 选中舌片的高度，书页从这里开始 */
+  padding-top: 76rpx;
 }
 
-/* 舌片：底色与书页顶部完全同色，只靠三边描边「长」出轮廓，
-   压住书页顶边的那段（z-index 1）不会留下一道横线。 */
-.book-tab {
+/* 舌片条：绝对定位在书页上沿，右侧留出 56rpx 让书页的右上圆角露出来 */
+.book-tabs {
   position: absolute;
   left: 0;
+  right: 0;
   top: 0;
+  height: 76rpx;
+  display: flex;
+  align-items: flex-end;
+  padding-right: 40rpx;
+}
+
+/* 单个舌片：flex 均分 + 负边距形成少量重叠；
+   底色顶部略深、底部与书页同色，压住书页顶边不会留下补丁。 */
+.book-tab {
+  flex: 1;
+  position: relative;
   z-index: 1;
-  width: 220rpx;
-  height: 64rpx;
-  border-radius: 22rpx 26rpx 0 0;
-  /* 顶部略深、底部与书页同色：既有舌片的层次，又不会在书页里留下一块补丁 */
-  background: linear-gradient(180deg, #FAEEDA 0%, #FFFDF7 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4rpx;
+  height: 56rpx;
+  padding-bottom: 12rpx;
+  margin-left: -16rpx;
+  margin-bottom: -2rpx;
+  border-radius: 20rpx 20rpx 0 0;
+  background: linear-gradient(180deg, #F8ECD6 0%, #FFFDF7 100%);
   border: 1rpx solid #EDDFC2;
   border-bottom: none;
+  transition: height 160ms ease-out, background 160ms ease-out;
+}
+
+.book-tab:first-child {
+  margin-left: 0;
+}
+
+/* 选中：抬高到与舌片区同高并压在最上层，颜色再深一档；
+   数字统一贴底对齐，抬高后不会跟相邻舌片错行 */
+.book-tab.is-active {
+  height: 76rpx;
+  padding-bottom: 12rpx;
+  z-index: 2;
+  background: linear-gradient(180deg, #F1DCB8 0%, #FFFDF7 100%);
+}
+
+.book-tab__num {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #B3A79A;
+  line-height: 1;
+}
+
+.book-tab.is-active .book-tab__num {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.book-tab__lock {
+  display: flex;
+  align-items: center;
 }
 
 /* 书页：左上角取直角，与舌片左边缘连成一条竖线，形成文件夹轮廓 */
@@ -133,53 +182,6 @@
   border-radius: 0 32rpx 32rpx 32rpx;
   padding: 26rpx 30rpx 30rpx;
   box-shadow: 0 10rpx 26rpx rgba(64, 50, 38, 0.08);
-}
-
-.levels {
-  display: flex;
-  align-items: flex-end;
-  gap: 6rpx;
-}
-
-.levels__item {
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  height: 60rpx;
-}
-
-.levels__num {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #B3A79A;
-  line-height: 1.1;
-}
-
-.levels__item.is-active .levels__num {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--c-ink);
-}
-
-.levels__lock {
-  position: absolute;
-  top: 0;
-  right: 12rpx;
-}
-
-.levels__mark {
-  width: 22rpx;
-  height: 6rpx;
-  border-radius: 3rpx;
-  background: transparent;
-  margin-top: 6rpx;
-}
-
-.levels__item.is-active .levels__mark {
-  background: var(--c-primary);
 }
 
 .book-head {

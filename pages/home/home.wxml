@@ -47,25 +47,24 @@
     </view>
 
     <view wx:if="{{!error}}" class="book-card">
-      <!-- 文件夹标签：只露出上沿，和下方的书页同色系 -->
-      <view class="book-tab"></view>
-      <view class="book-sheet">
-        <view class="levels">
-          <view
-            wx:for="{{books}}"
-            wx:key="level"
-            class="levels__item {{activeLevel === item.level ? 'is-active' : ''}}"
-            data-level="{{item.level}}"
-            bindtap="onTapLevel"
-          >
-            <text class="levels__num">{{item.label}}</text>
-            <view wx:if="{{item.locked}}" class="levels__lock">
-              <w-icon name="lock" size="18" color="#B3A79A" />
-            </view>
-            <view class="levels__mark"></view>
+      <!-- 六个分级舌片：既是文件夹的标签，也是级别选择（v1.9.44）
+           舌片之间用负边距少量重叠，选中的那片抬高并压在最上层 -->
+      <view class="book-tabs">
+        <view
+          wx:for="{{books}}"
+          wx:key="level"
+          class="book-tab {{activeLevel === item.level ? 'is-active' : ''}}"
+          data-level="{{item.level}}"
+          bindtap="onTapLevel"
+        >
+          <text class="book-tab__num">{{item.label}}</text>
+          <view wx:if="{{item.locked}}" class="book-tab__lock">
+            <w-icon name="lock" size="16" color="#B3A79A" />
           </view>
         </view>
+      </view>
 
+      <view class="book-sheet">
         <view class="book-head">
           <view class="grow">
             <view class="book-title">{{currentBook.level}} 级 · {{currentBook.title}}</view>

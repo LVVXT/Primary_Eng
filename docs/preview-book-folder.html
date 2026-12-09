@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>词书卡 · 文件夹造型走查</title>
+<title>词书卡 · 六个分级舌片走查</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -10,7 +10,7 @@
     font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
     padding: 0 16px 20px;
   }
-  .tagline { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin: 12px 0 8px; }
+  .tagline { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin: 14px 0 8px; }
 
   /* 顶部行 */
   .head { display: flex; align-items: center; gap: 7px; padding-top: 8px; }
@@ -32,21 +32,22 @@
   .ic--chev { position: relative; width: .3em; height: .3em; font-size: 9px; }
   .ic--chev .p { left: .1em; top: .1em; width: .3em; height: .3em; border-right: .075em solid currentColor; border-top: .075em solid currentColor; transform: rotate(45deg); }
 
-  /* 词书卡 = 文件夹 */
-  .book-card { position: relative; padding-top: 12px; margin-top: 10px; }
-  .book-tab { position: absolute; left: 0; top: 0; z-index: 1; width: 110px; height: 32px;
-              border-radius: 11px 13px 0 0; background: linear-gradient(180deg, #FAEEDA 0%, #FFFDF7 100%);
+  /* 词书卡 = 文件夹 + 六个分级舌片 */
+  .book-card { position: relative; padding-top: 38px; margin-top: 10px; }
+  .book-tabs { position: absolute; left: 0; right: 0; top: 0; height: 38px;
+               display: flex; align-items: flex-end; padding-right: 20px; }
+  .book-tab { flex: 1; position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center;
+              gap: 2px; height: 28px; padding-bottom: 6px; margin-left: -8px; margin-bottom: -1px;
+              border-radius: 10px 10px 0 0; background: linear-gradient(180deg, #F8ECD6 0%, #FFFDF7 100%);
               border: 1px solid #EDDFC2; border-bottom: none; }
+  .book-tab:first-child { margin-left: 0; }
+  .book-tab.is-active { height: 38px; padding-bottom: 6px; z-index: 2; background: linear-gradient(180deg, #F1DCB8 0%, #FFFDF7 100%); }
+  .book-tab__num { font-size: 12px; font-weight: 600; color: #B3A79A; line-height: 1; }
+  .book-tab.is-active .book-tab__num { font-size: 16px; font-weight: 700; color: #241F1A; }
+
   .book-sheet { position: relative; background: linear-gradient(180deg, #FFFDF7 0%, #FBF4E4 100%);
                 border: 1px solid #EDDFC2; border-radius: 0 16px 16px 16px; padding: 13px 15px 15px;
                 box-shadow: 0 5px 13px rgba(64,50,38,.08); }
-
-  .levels { display: flex; align-items: flex-end; gap: 3px; }
-  .levels__item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 30px; }
-  .levels__num { font-size: 12px; font-weight: 600; color: #B3A79A; line-height: 1.1; }
-  .levels__item.is-active .levels__num { font-size: 16px; font-weight: 700; color: #241F1A; }
-  .levels__mark { width: 11px; height: 3px; border-radius: 1.5px; background: transparent; margin-top: 3px; }
-  .levels__item.is-active .levels__mark { background: #C96442; }
 
   .book-head { display: flex; align-items: flex-end; margin-top: 7px; }
   .grow { flex: 1; min-width: 0; }
@@ -63,20 +64,11 @@
   .cta__label { font-size: 16px; font-weight: 700; }
   .cta__sub { font-size: 10px; opacity: .78; }
 
-  /* 今日任务卡（保持白卡，用于对照） */
-  .task { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 13px;
-          background: #fff; border: 1px solid #E8E2D8; border-radius: 16px; box-shadow: 0 2px 8px rgba(64,50,38,.05); }
-  .task__badge { display: inline-flex; height: 20px; align-items: center; padding: 0 7px; border-radius: 6px;
-                 background: #F3E1D6; color: #A94F31; font-size: 11px; }
-  .task__time { font-size: 11px; color: #8E8B85; margin-left: 6px; }
-  .task__title { font-size: 15px; font-weight: 600; margin-top: 4px; }
-  .task__btn { font-size: 13px; font-weight: 600; color: #C96442; }
-
-  .zoom { transform: scale(1.35); transform-origin: top left; width: 74%; margin: 8px 0 0 0; }
+  .zoom { transform: scale(1.3); transform-origin: top left; width: 76%; }
 </style>
 </head>
 <body>
-  <div class="tagline">首页（改后）· 文件夹造型</div>
+  <div class="tagline">首页（改后）· 六个舌片即级别选择，当前 05</div>
   <div class="head">
     <div class="avatar">林</div>
     <div class="streak">
@@ -87,16 +79,15 @@
   </div>
 
   <div class="book-card">
-    <div class="book-tab"></div>
+    <div class="book-tabs">
+      <div class="book-tab"><span class="book-tab__num">01</span></div>
+      <div class="book-tab"><span class="book-tab__num">02</span></div>
+      <div class="book-tab"><span class="book-tab__num">03</span></div>
+      <div class="book-tab"><span class="book-tab__num">04</span></div>
+      <div class="book-tab is-active"><span class="book-tab__num">05</span></div>
+      <div class="book-tab"><span class="book-tab__num">06</span></div>
+    </div>
     <div class="book-sheet">
-      <div class="levels">
-        <div class="levels__item"><span class="levels__num">01</span><span class="levels__mark"></span></div>
-        <div class="levels__item"><span class="levels__num">02</span><span class="levels__mark"></span></div>
-        <div class="levels__item"><span class="levels__num">03</span><span class="levels__mark"></span></div>
-        <div class="levels__item"><span class="levels__num">04</span><span class="levels__mark"></span></div>
-        <div class="levels__item is-active"><span class="levels__num">05</span><span class="levels__mark"></span></div>
-        <div class="levels__item"><span class="levels__num">06</span><span class="levels__mark"></span></div>
-      </div>
       <div class="book-head">
         <div class="grow">
           <div class="book-title">5 级 · 语篇理解词</div>
@@ -112,31 +103,50 @@
     </div>
   </div>
 
-  <div class="task">
-    <div class="grow">
-      <div><span class="task__badge">复习</span><span class="task__time">约 6 分钟</span></div>
-      <div class="task__title">今日 10 道针对性练习</div>
+  <div class="tagline">选中第一个（01）· 验证最左舌片压住相邻舌片</div>
+  <div class="book-card" style="margin-top:6px">
+    <div class="book-tabs">
+      <div class="book-tab is-active"><span class="book-tab__num">01</span></div>
+      <div class="book-tab"><span class="book-tab__num">02</span></div>
+      <div class="book-tab"><span class="book-tab__num">03</span></div>
+      <div class="book-tab"><span class="book-tab__num">04</span></div>
+      <div class="book-tab"><span class="book-tab__num">05</span></div>
+      <div class="book-tab"><span class="book-tab__num">06</span></div>
     </div>
-    <div class="task__btn">开始</div>
+    <div class="book-sheet">
+      <div class="book-head">
+        <div class="grow">
+          <div class="book-title">1 级 · 基础生活词</div>
+          <div class="book-sub">三年级上册 · 共 24 词</div>
+        </div>
+        <div class="book-count">24/24</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+      <div class="btn cta">
+        <span class="cta__label">继续上次测试</span>
+        <span class="cta__sub">12/30 题</span>
+      </div>
+    </div>
   </div>
 
-  <div class="tagline" style="margin-top:22px">放大 1.35× · 看标签与书页的衔接</div>
+  <div class="tagline" style="margin-top:26px">放大 1.3× · 看舌片重叠与接缝</div>
   <div class="zoom">
     <div class="book-card" style="margin-top:0">
-      <div class="book-tab"></div>
+      <div class="book-tabs">
+        <div class="book-tab"><span class="book-tab__num">01</span></div>
+        <div class="book-tab"><span class="book-tab__num">02</span></div>
+        <div class="book-tab"><span class="book-tab__num">03</span></div>
+        <div class="book-tab is-active"><span class="book-tab__num">04</span></div>
+        <div class="book-tab"><span class="book-tab__num">05</span></div>
+        <div class="book-tab"><span class="book-tab__num">06</span></div>
+      </div>
       <div class="book-sheet">
-        <div class="levels">
-          <div class="levels__item"><span class="levels__num">03</span><span class="levels__mark"></span></div>
-          <div class="levels__item"><span class="levels__num">04</span><span class="levels__mark"></span></div>
-          <div class="levels__item is-active"><span class="levels__num">05</span><span class="levels__mark"></span></div>
-          <div class="levels__item"><span class="levels__num">06</span><span class="levels__mark"></span></div>
-        </div>
         <div class="book-head">
           <div class="grow">
-            <div class="book-title">5 级 · 语篇理解词</div>
-            <div class="book-sub">六年级上册 · 共 17 词</div>
+            <div class="book-title">4 级 · 校园生活词</div>
+            <div class="book-sub">五年级下册 · 共 21 词</div>
           </div>
-          <div class="book-count">5/17</div>
+          <div class="book-count">9/21</div>
         </div>
       </div>
     </div>

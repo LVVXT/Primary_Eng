@@ -1025,6 +1025,38 @@ v1.9.38 只把衬线用在登录品牌名，理由是「小字号中文衬线在
 自检：`check-ui.js`【K】5 项（舌片 + 书页两层 / 舌片三边描边 / 书页左上直角 / 纸色非纯白 / 切级与开始测试仍在书页内）。
 
 ---
+### 5.44 六个分级舌片：把级别选择搬到舌片上（v1.9.44）
+
+v1.9.43 的文件夹只有一片装饰舌片，级别选择仍是书页里的 `01~06` 一行——标签和它选择的东西分在两处。v1.9.44 把两者合一：**一个级别一片舌片，舌片本身就是按钮**，像一叠文件袋的标签。
+
+**布局**
+
+```html
+<view class="book-card">            <!-- padding-top = 选中舌片高度 76rpx -->
+  <view class="book-tabs">          <!-- 绝对定位在书页上沿，右侧留 40rpx 露出圆角 -->
+    <view wx:for="{{books}}" class="book-tab {{active ? 'is-active' : ''}}"
+          data-level="{{item.level}}" bindtap="onTapLevel">
+      <text class="book-tab__num">{{item.label}}</text>
+      <w-icon wx:if="{{item.locked}}" name="lock" size="16" />
+    </view>
+  </view>
+  <view class="book-sheet"> 标题 / 进度 / 开始测试 </view>
+</view>
+```
+
+**三个必须处理好的细节**
+
+- **重叠**：`flex: 1` 均分 + `margin-left: -16rpx`（首个为 0），6 片各约 118rpx、相邻压 16rpx。同层级按 DOM 顺序绘制，右边的压住左边的，像真实文件标签。
+- **选中态**：`is-active` 把高度从 56rpx 抬到 76rpx（= 舌片区高度）并 `z-index: 2`，所以它一定压住左右邻居，不会被夹在中间。
+- **数字对齐**：抬高后如果继续垂直居中，数字会比邻居高 10rpx，看着像错行。改成 `align-items: flex-end` + `padding-bottom: 12rpx`，六片数字落在同一基线上，只有轮廓在起伏。
+
+**为什么右侧留 40rpx**：书页右上角是 32rpx 圆角，舌片压上去会盖住圆弧、破坏文件夹剪影。留白让「最后一片舌片 → 圆弧」有个收尾。
+
+**保留不变**：`onTapLevel` 原样复用（它只读 `currentTarget.dataset.level`，与 DOM 层级无关）；`locked` 级别点上去仍提示「通过本级测试后可解锁」；标题、`x/y` 计数、进度条、`开始分级测试` 按钮与文案逻辑全部未改。
+
+自检：`check-ui.js`【K】11 项（两层结构 / 三边描边 / 书页左上直角 / 纸色非纯白 / 六片由 books 渲染 / 舌片自带 data-level 与 onTapLevel / 负边距重叠 / 选中抬高且 z-index 2 / 数字贴底对齐 / 书页内不再有重复级别行 / 舌片与开始测试同卡）。
+
+---
 ## 6. 数据与代码约定
 
 > **规则配置必须有默认值兜底（v1.9.5）**：`CONFIG.Rules` 在历史环境里可能是空对象（早期版本 CONFIG 行缺失时被写成了 `{}`）。

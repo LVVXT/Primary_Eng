@@ -715,9 +715,9 @@ function loadPage(rel, apiStub) {
   ok('胶囊日历图标用主色半透明',
     homeWxml.indexOf('name="calendar" size="28" color="rgba(201,100,66,0.70)"') > 0);
 
-  // v1.9.43 词书卡改文件夹造型（只换外观，功能不变）
-  ok('词书卡拆成「舌片 + 书页」两层',
-    homeWxml.indexOf('class="book-tab"') > 0 && homeWxml.indexOf('class="book-sheet"') > 0);
+  // v1.9.43 词书卡改文件夹造型；v1.9.44 级别选择搬到六个舌片上
+  ok('词书卡拆成「舌片条 + 书页」两层',
+    homeWxml.indexOf('class="book-tabs"') > 0 && homeWxml.indexOf('class="book-sheet"') > 0);
   ok('舌片只靠三边描边长出轮廓（不压出横线）',
     /[.]book-tab \{[^}]*border-bottom: none/.test(homeWxss)
       && homeWxss.indexOf('z-index: 1') > 0);
@@ -725,9 +725,24 @@ function loadPage(rel, apiStub) {
     homeWxss.indexOf('border-radius: 0 32rpx 32rpx 32rpx') > 0);
   ok('书页为纸张色而非纯白', /[.]book-sheet \{[^}]*#FFFDF7/.test(homeWxss)
     && homeWxss.indexOf('background: #FFFFFF;\n  border-radius: 40rpx') < 0);
-  ok('切级与开始测试仍在书页内',
-    homeWxml.indexOf('class="book-sheet"') < homeWxml.indexOf('bindtap="onTapLevel"')
-      && homeWxml.indexOf('bindtap="onTapLevel"') < homeWxml.indexOf('bindtap="goQuiz"'));
+
+  // v1.9.44 六个分级舌片：既是文件夹标签，也是级别选择
+  ok('六个舌片由 books 渲染',
+    /wx:for="\{\{books\}\}"[\s\S]{0,320}class="book-tab \{\{activeLevel === item\.level/.test(homeWxml));
+  ok('舌片自身承担切级（带 data-level 与 onTapLevel）',
+    /class="book-tab[\s\S]{0,200}data-level="\{\{item\.level\}\}"[\s\S]{0,80}bindtap="onTapLevel"/.test(homeWxml));
+  ok('舌片之间少量重叠（负边距）',
+    /[.]book-tab \{[^}]*margin-left: -16rpx/.test(homeWxss));
+  ok('选中的舌片抬高并压在最上层',
+    /[.]book-tab[.]is-active \{[^}]*height: 76rpx[^}]*z-index: 2/.test(homeWxss));
+  ok('数字统一贴底对齐，选中抬高后不跟邻居错行',
+    /[.]book-tab \{[^}]*padding-bottom: 12rpx/.test(homeWxss)
+      && /[.]book-tab[.]is-active \{[^}]*padding-bottom: 12rpx/.test(homeWxss));
+  ok('书页内不再重复放级别行',
+    homeWxml.indexOf('class="levels"') < 0 && homeWxss.indexOf('.levels__item') < 0);
+  ok('舌片与开始测试都在同一张词书卡内',
+    homeWxml.indexOf('class="book-tabs"') < homeWxml.indexOf('bindtap="goQuiz"')
+      && homeWxml.indexOf('bindtap="goQuiz"') < homeWxml.indexOf('class="task"'));
   ok('学词页读取 ids 并进入星云模式',
     wordPageJs.indexOf('options.ids') > 0 && wordPageJs.indexOf('params.ids') > 0
     && wordPageJs.indexOf('cloudMode') > 0);
