@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>连续天数胶囊 · 日历图标透明度走查</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #FAF9F5; color: #241F1A;
+    font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    padding: 14px 16px 20px;
+  }
+  .sec { margin-bottom: 14px; }
+  .sec__t { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin-bottom: 6px; }
+  .row { display: flex; align-items: center; gap: 7px; }
+
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: #C96442; color: #fff;
+    font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid rgba(255,255,255,.8);
+  }
+
+  .streak {
+    display: flex; align-items: center; gap: 3px; height: 32px;
+    padding: 0 8px 0 9px; border-radius: 999px; background: #C96442; color: #fff;
+    box-shadow: 0 4px 10px rgba(64,50,38,.10);
+  }
+  .streak__label { font-size: 11px; opacity: .92; }
+  .streak__num { font-size: 16px; font-weight: 700; line-height: 1; }
+  .streak__unit { font-size: 11px; }
+
+  /* —— 图标组件：1em = 尺寸，线宽用 em —— */
+  .ic { position: relative; display: inline-block; width: 1em; height: 1em; flex-shrink: 0; line-height: 1; }
+  .ic .p { position: absolute; box-sizing: border-box; }
+  .ic--calendar { font-size: 14px; }
+  .ic--calendar .a {
+    width: .74em; height: .68em; border: .075em solid currentColor; border-radius: .12em;
+    left: .13em; top: .2em;
+  }
+  .ic--calendar .a::before {
+    content: ''; position: absolute; left: -.075em; right: -.075em; top: .15em;
+    height: .075em; background: currentColor; opacity: .9;
+  }
+  .ic--calendar .b {
+    width: .12em; height: .12em; border-radius: 50%; background: currentColor;
+    left: .29em; top: .44em; box-shadow: .22em 0 0 currentColor;
+  }
+  .ic--chev { position: relative; width: .3em; height: .3em; font-size: 9px; }
+  .ic--chev .p { left: .1em; top: .1em; width: .3em; height: .3em;
+                 border-right: .075em solid currentColor; border-top: .075em solid currentColor;
+                 transform: rotate(45deg); }
+</style>
+</head>
+<body>
+  <div class="sec">
+    <div class="sec__t">改前 · 图标纯白 #FFFFFF</div>
+    <div class="row">
+      <div class="avatar">林</div>
+      <div class="streak">
+        <span class="ic ic--calendar" style="color:#FFFFFF"><i class="p a"></i><i class="p b"></i></span>
+        <span class="streak__label">连续</span><span class="streak__num">0</span><span class="streak__unit">天</span>
+        <span class="ic ic--chev" style="color:rgba(255,255,255,.78)"><i class="p"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">改后 · 图标 70% 白（与右侧箭头同一层次）</div>
+    <div class="row">
+      <div class="avatar">林</div>
+      <div class="streak">
+        <span class="ic ic--calendar" style="color:rgba(255,255,255,.70)"><i class="p a"></i><i class="p b"></i></span>
+        <span class="streak__label">连续</span><span class="streak__num">0</span><span class="streak__unit">天</span>
+        <span class="ic ic--chev" style="color:rgba(255,255,255,.78)"><i class="p"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">放大 3× 对比（左：改前 / 右：改后）</div>
+    <div class="row" style="gap:28px;padding:14px 18px;background:#C96442;border-radius:14px;width:fit-content">
+      <span class="ic ic--calendar" style="font-size:42px;color:#FFFFFF"><i class="p a"></i><i class="p b"></i></span>
+      <span class="ic ic--calendar" style="font-size:42px;color:rgba(255,255,255,.70)"><i class="p a"></i><i class="p b"></i></span>
+    </div>
+  </div>
+</body>
+</html>

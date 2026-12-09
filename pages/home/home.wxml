@@ -13,7 +13,7 @@
 
     <!-- 数据没加载出来时不显示「连续 0 天」，避免把默认值当成真实学习记录 -->
     <view wx:if="{{!error}}" class="streak" hover-class="press" bindtap="goCalendar">
-      <w-icon name="calendar" size="28" color="#FFFFFF" />
+      <w-icon name="calendar" size="28" color="rgba(255,255,255,0.70)" />
       <text class="streak__label">连续</text>
       <text class="streak__num">{{streak}}</text>
       <text class="streak__unit">天</text>
