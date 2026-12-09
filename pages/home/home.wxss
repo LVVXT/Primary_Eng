@@ -30,7 +30,9 @@
   box-sizing: border-box;
 }
 
-/* 连续学习天数：首页左上角，点击进入学习日历（design.md 5.1 / P13） */
+/* 连续学习天数：首页左上角，点击进入学习日历（design.md 5.1 / P13）
+   v1.9.42：由实心陶土橙改为「半透明胶囊」——底色就是页面底色，只靠细边与文字层级区分，
+   不再在暖白页面上压一块重色块。 */
 .streak {
   display: flex;
   align-items: center;
@@ -38,25 +40,28 @@
   height: 64rpx;
   padding: 0 16rpx 0 18rpx;
   border-radius: var(--r-pill);
-  background: var(--c-primary);
-  color: #FFFFFF;
-  box-shadow: 0 8rpx 20rpx rgba(64, 50, 38, 0.10);
+  background: rgba(250, 249, 245, 0.72);
+  border: 1rpx solid var(--c-border);
+  color: var(--c-ink);
+  box-shadow: 0 4rpx 14rpx rgba(64, 50, 38, 0.05);
   flex-shrink: 0;
 }
 
 .streak__label {
   font-size: 22rpx;
-  opacity: 0.92;
+  color: var(--c-ink-2);
 }
 
 .streak__num {
   font-size: 32rpx;
   font-weight: 700;
   line-height: 1;
+  color: var(--c-primary);
 }
 
 .streak__unit {
   font-size: 22rpx;
+  color: var(--c-ink-2);
 }
 
 /* 星云球占满剩余空间，屏幕越高球越大（design.md 5.2） */

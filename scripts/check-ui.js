@@ -706,9 +706,14 @@ function loadPage(rel, apiStub) {
     && homeJs.indexOf("'/pages/word/word?level=' + this.data.activeLevel") > 0);
   ok('跳转时带上星云词 id', homeJs.indexOf('&ids=') > 0 && homeJs.indexOf('cloudWords || []') > 0);
   ok('首页不再挂单词卡', homeWxml.indexOf('<word-card') < 0 && homeJson.indexOf('"word-card"') < 0);
-  ok('连续天数胶囊的日历图标为半透明白（不与数字抢视线）',
-    homeWxml.indexOf('name="calendar" size="28" color="rgba(255,255,255,0.70)"') > 0
-      && homeWxml.indexOf('name="calendar" size="28" color="#FFFFFF"') < 0);
+  ok('连续天数胶囊为半透明，底色与页面一致',
+    homeWxss.indexOf('background: rgba(250, 249, 245, 0.72)') > 0
+      && /[.]streak \{[^}]*background: var[(]--c-primary[)]/.test(homeWxss) === false);
+  const streakCss = homeWxss.slice(homeWxss.indexOf('.streak {'), homeWxss.indexOf('/* 星云球'));
+  ok('胶囊内文字不再用白字（半透明底上白字会消失）',
+    streakCss.length > 0 && streakCss.indexOf('#FFFFFF') < 0 && streakCss.indexOf('var(--c-primary)') > 0);
+  ok('胶囊日历图标用主色半透明',
+    homeWxml.indexOf('name="calendar" size="28" color="rgba(201,100,66,0.70)"') > 0);
   ok('学词页读取 ids 并进入星云模式',
     wordPageJs.indexOf('options.ids') > 0 && wordPageJs.indexOf('params.ids') > 0
     && wordPageJs.indexOf('cloudMode') > 0);

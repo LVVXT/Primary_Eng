@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>连续天数胶囊 · 日历图标透明度走查</title>
+<title>连续天数胶囊 · 半透明走查</title>
 <style>
   * { box-sizing: border-box; }
   body {
     margin: 0; width: 375px; background: #FAF9F5; color: #241F1A;
     font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
-    padding: 14px 16px 20px;
+    padding: 14px 16px 22px;
   }
-  .sec { margin-bottom: 14px; }
+  .sec { margin-bottom: 16px; }
   .sec__t { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin-bottom: 6px; }
   .row { display: flex; align-items: center; gap: 7px; }
 
@@ -20,16 +20,31 @@
     border: 1.5px solid rgba(255,255,255,.8);
   }
 
-  .streak {
+  /* 改前：实心陶土橙 */
+  .streak--old {
     display: flex; align-items: center; gap: 3px; height: 32px;
-    padding: 0 8px 0 9px; border-radius: 999px; background: #C96442; color: #fff;
+    padding: 0 8px 0 9px; border-radius: 999px;
+    background: #C96442; color: #fff;
     box-shadow: 0 4px 10px rgba(64,50,38,.10);
   }
-  .streak__label { font-size: 11px; opacity: .92; }
-  .streak__num { font-size: 16px; font-weight: 700; line-height: 1; }
-  .streak__unit { font-size: 11px; }
+  .streak--old .lb { font-size: 11px; opacity: .92; }
+  .streak--old .nm { font-size: 16px; font-weight: 700; line-height: 1; }
+  .streak--old .un { font-size: 11px; }
 
-  /* —— 图标组件：1em = 尺寸，线宽用 em —— */
+  /* 改后：半透明胶囊，底色与页面一致 */
+  .streak--new {
+    display: flex; align-items: center; gap: 3px; height: 32px;
+    padding: 0 8px 0 9px; border-radius: 999px;
+    background: rgba(250,249,245,.72);
+    border: 1px solid #E8E2D8;
+    color: #241F1A;
+    box-shadow: 0 2px 7px rgba(64,50,38,.05);
+  }
+  .streak--new .lb { font-size: 11px; color: #5C574E; }
+  .streak--new .nm { font-size: 16px; font-weight: 700; line-height: 1; color: #C96442; }
+  .streak--new .un { font-size: 11px; color: #5C574E; }
+
+  /* —— 图标组件：1em = 尺寸 —— */
   .ic { position: relative; display: inline-block; width: 1em; height: 1em; flex-shrink: 0; line-height: 1; }
   .ic .p { position: absolute; box-sizing: border-box; }
   .ic--calendar { font-size: 14px; }
@@ -49,38 +64,59 @@
   .ic--chev .p { left: .1em; top: .1em; width: .3em; height: .3em;
                  border-right: .075em solid currentColor; border-top: .075em solid currentColor;
                  transform: rotate(45deg); }
+
+  .tintbox { background: #F2EDE2; border-radius: 14px; padding: 14px 16px; }
 </style>
 </head>
 <body>
   <div class="sec">
-    <div class="sec__t">改前 · 图标纯白 #FFFFFF</div>
+    <div class="sec__t">改前 · 实心陶土橙 + 白字</div>
     <div class="row">
       <div class="avatar">林</div>
-      <div class="streak">
+      <div class="streak--old">
         <span class="ic ic--calendar" style="color:#FFFFFF"><i class="p a"></i><i class="p b"></i></span>
-        <span class="streak__label">连续</span><span class="streak__num">0</span><span class="streak__unit">天</span>
+        <span class="lb">连续</span><span class="nm">0</span><span class="un">天</span>
         <span class="ic ic--chev" style="color:rgba(255,255,255,.78)"><i class="p"></i></span>
       </div>
     </div>
   </div>
 
   <div class="sec">
-    <div class="sec__t">改后 · 图标 70% 白（与右侧箭头同一层次）</div>
+    <div class="sec__t">改后 · 半透明胶囊（底色 = 页面底色 72%，细边 + 数字用主色）</div>
     <div class="row">
       <div class="avatar">林</div>
-      <div class="streak">
-        <span class="ic ic--calendar" style="color:rgba(255,255,255,.70)"><i class="p a"></i><i class="p b"></i></span>
-        <span class="streak__label">连续</span><span class="streak__num">0</span><span class="streak__unit">天</span>
-        <span class="ic ic--chev" style="color:rgba(255,255,255,.78)"><i class="p"></i></span>
+      <div class="streak--new">
+        <span class="ic ic--calendar" style="color:rgba(201,100,66,.70)"><i class="p a"></i><i class="p b"></i></span>
+        <span class="lb">连续</span><span class="nm">0</span><span class="un">天</span>
+        <span class="ic ic--chev" style="color:rgba(92,87,78,.45)"><i class="p"></i></span>
       </div>
     </div>
   </div>
 
   <div class="sec">
-    <div class="sec__t">放大 3× 对比（左：改前 / 右：改后）</div>
-    <div class="row" style="gap:28px;padding:14px 18px;background:#C96442;border-radius:14px;width:fit-content">
-      <span class="ic ic--calendar" style="font-size:42px;color:#FFFFFF"><i class="p a"></i><i class="p b"></i></span>
-      <span class="ic ic--calendar" style="font-size:42px;color:rgba(255,255,255,.70)"><i class="p a"></i><i class="p b"></i></span>
+    <div class="sec__t">半透明验证 · 放在米色块上会透出底色</div>
+    <div class="tintbox">
+      <div class="row">
+        <div class="streak--new">
+          <span class="ic ic--calendar" style="color:rgba(201,100,66,.70)"><i class="p a"></i><i class="p b"></i></span>
+          <span class="lb">连续</span><span class="nm">12</span><span class="un">天</span>
+          <span class="ic ic--chev" style="color:rgba(92,87,78,.45)"><i class="p"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec__t">放大 2.6× 对比（左：改前 / 右：改后）</div>
+    <div class="row" style="gap:16px;align-items:center">
+      <div class="streak--old" style="height:44px;padding:0 12px;gap:5px">
+        <span class="ic ic--calendar" style="font-size:19px;color:#FFFFFF"><i class="p a"></i><i class="p b"></i></span>
+        <span style="font-size:15px;opacity:.92">连续</span><span style="font-size:22px;font-weight:700">0</span><span style="font-size:15px">天</span>
+      </div>
+      <div class="streak--new" style="height:44px;padding:0 12px;gap:5px">
+        <span class="ic ic--calendar" style="font-size:19px;color:rgba(201,100,66,.70)"><i class="p a"></i><i class="p b"></i></span>
+        <span style="font-size:15px;color:#5C574E">连续</span><span style="font-size:22px;font-weight:700;color:#C96442">0</span><span style="font-size:15px;color:#5C574E">天</span>
+      </div>
     </div>
   </div>
 </body>
