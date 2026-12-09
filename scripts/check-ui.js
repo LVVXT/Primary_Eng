@@ -463,9 +463,9 @@ function loadPage(rel, apiStub) {
     quizPanelWxml.indexOf("'is-blank'") > 0
     && quizPanelWxss.indexOf('.eg__hit.is-blank') > 0
     && quizPanelWxss.indexOf('.eg__hit {') > 0);
-  ok('例句块与选项卡片同一套圆角/底色',
+  ok('例句块沿用同一套圆角与暖色底（不再用旧浅蓝）',
     /\.eg\s*\{[\s\S]*?border-radius:\s*var\(--r-md\)/.test(quizPanelWxss)
-    && /\.eg\s*\{[\s\S]*?background:\s*rgba\(241,\s*248,\s*255/.test(quizPanelWxss));
+    && /\.eg\s*\{[\s\S]*?background:\s*rgba\(245,\s*241,\s*231/.test(quizPanelWxss));
 
   // 行为：真实跑 quiz 页的 autoPlayWord / onHide，验证「切题停上条」「同题不重复」
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2106,12 +2106,14 @@ function loadPage(rel, apiStub) {
         if (fs.statSync(fp).isDirectory()) return walk(path.join(d, f));
         if (!/[.](wxss|wxml|js)$/.test(f)) return;
         const t = fs.readFileSync(fp, 'utf8').toUpperCase();
-        if (t.indexOf('#1F61FE') >= 0 || t.indexOf('RGBA(31, 97, 254') >= 0) legacy.push(fp);
+        // 旧品牌蓝，以及换肤时漏掉的浅蓝底 rgba(241,248,255,…)
+        if (t.indexOf('#1F61FE') >= 0 || t.indexOf('RGBA(31, 97, 254') >= 0
+          || t.indexOf('RGBA(241, 248, 255') >= 0) legacy.push(fp);
       });
     };
     walk(dir);
   });
-  eq('页面与组件里不再有旧品牌蓝', legacy.length, 0, legacy.join(','));
+  eq('页面与组件里不再有旧品牌蓝与旧浅蓝底', legacy.length, 0, legacy.join(','))
 
   /* -------------------- Y 字体：中文全站改衬线（v1.9.39） -------------------- */
   console.log('\n【Y】字体栈与中文字体替换');

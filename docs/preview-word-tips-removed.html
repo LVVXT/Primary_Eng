@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>学词卡 · 去掉「基础课标词」提示块</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #FAF9F5; color: #241F1A;
+    font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    padding: 12px 0 20px;
+  }
+  .cap { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin: 12px 16px 6px; }
+
+  .word-card { background: #fff; border-radius: 22px; padding: 18px; margin: 0 16px;
+               box-shadow: 0 6px 16px rgba(64,50,38,.09); }
+  .wc__top { display: flex; align-items: center; gap: 6px; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; }
+  .tag--mute { background: #F2EDE2; color: #5C574E; }
+  .tag--warn { background: #F6EBD6; color: #8A5E1F; }
+  .grow { flex: 1; }
+  .star { font-size: 17px; color: #DCD4C7; }
+
+  .wc__word { font-size: 36px; font-weight: 700; margin: 10px 0 8px; letter-spacing: -.5px; }
+  .phonetics { display: flex; gap: 6px; }
+  .ph { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+        border-radius: 7px; background: #F9F3EC; font-size: 11px; color: #5C574E; }
+  .ph__tag { color: #C96442; font-weight: 600; }
+
+  .meaning { margin-top: 12px; font-size: 15px; }
+  .meaning i { font-style: normal; color: #C96442; font-weight: 700; margin-right: 6px; }
+
+  .review { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding-top: 12px;
+            border-top: 1px solid #E8E2D8; font-size: 11px; color: #8E8B85; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: #E0D8C9; margin-right: 3px; }
+
+  .eg { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(245,241,231,.72); }
+  .eg__t { font-size: 11px; color: #8E8B85; }
+  .eg__en { font-size: 15px; margin-top: 4px; }
+  .eg__en b { color: #C96442; font-weight: 700; }
+  .eg__cn { font-size: 12px; color: #5C574E; margin-top: 2px; }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .grid__cell { width: calc(50% - 3px); display: flex; flex-direction: column; gap: 3px;
+                padding: 10px 11px; border-radius: 10px; background: #F5F1E7; }
+  .grid__k { font-size: 10px; color: #8E8B85; }
+  .grid__v { font-size: 14px; font-weight: 600; }
+
+  /* 改前才有的提示块 */
+  .tips { margin-top: 12px; padding: 12px; border-radius: 12px; background: #F9F3EC; }
+  .tips__text { font-size: 12px; color: #5C574E; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <div class="cap">改前 · 卡片底部有一块「基础课标词…」提示</div>
+  <div class="word-card">
+    <div class="wc__top">
+      <span class="tag tag--warn">待复习</span>
+      <span class="tag tag--mute">n. 名词</span>
+      <span class="grow"></span>
+      <span class="star">★</span>
+    </div>
+    <div class="wc__word">apple</div>
+    <div class="phonetics">
+      <span class="ph"><b class="ph__tag">美</b>/ˈæp.əl/</span>
+      <span class="ph"><b class="ph__tag">英</b>/ˈæp.əl/</span>
+    </div>
+    <div class="meaning"><i>n.</i>苹果</div>
+    <div class="review"><span class="dot"></span><span class="dot"></span><span class="dot"></span>已复习 0/3</div>
+    <div class="eg">
+      <div class="eg__t">例句</div>
+      <div class="eg__en">I eat an <b>apple</b> every morning.</div>
+      <div class="eg__cn">我每天早上吃一个苹果。</div>
+    </div>
+    <div class="grid">
+      <div class="grid__cell"><span class="grid__k">教材单元</span><span class="grid__v">三上 U1</span></div>
+      <div class="grid__cell"><span class="grid__k">难度分</span><span class="grid__v">1 / 10</span></div>
+      <div class="grid__cell"><span class="grid__k">音节</span><span class="grid__v">1 个</span></div>
+      <div class="grid__cell"><span class="grid__k">词频</span><span class="grid__v">高频</span></div>
+    </div>
+    <div class="tips">
+      <span class="tips__text">基础课标词，建议按音节拼读记忆：1 个音节，先读准再拼写。</span>
+    </div>
+  </div>
+
+  <div class="cap">改后 · 提示块整段移除，卡片到信息网格为止</div>
+  <div class="word-card">
+    <div class="wc__top">
+      <span class="tag tag--warn">待复习</span>
+      <span class="tag tag--mute">n. 名词</span>
+      <span class="grow"></span>
+      <span class="star">★</span>
+    </div>
+    <div class="wc__word">apple</div>
+    <div class="phonetics">
+      <span class="ph"><b class="ph__tag">美</b>/ˈæp.əl/</span>
+      <span class="ph"><b class="ph__tag">英</b>/ˈæp.əl/</span>
+    </div>
+    <div class="meaning"><i>n.</i>苹果</div>
+    <div class="review"><span class="dot"></span><span class="dot"></span><span class="dot"></span>已复习 0/3</div>
+    <div class="eg">
+      <div class="eg__t">例句</div>
+      <div class="eg__en">I eat an <b>apple</b> every morning.</div>
+      <div class="eg__cn">我每天早上吃一个苹果。</div>
+    </div>
+    <div class="grid">
+      <div class="grid__cell"><span class="grid__k">教材单元</span><span class="grid__v">三上 U1</span></div>
+      <div class="grid__cell"><span class="grid__k">难度分</span><span class="grid__v">1 / 10</span></div>
+      <div class="grid__cell"><span class="grid__k">音节</span><span class="grid__v">1 个</span></div>
+      <div class="grid__cell"><span class="grid__k">词频</span><span class="grid__v">高频</span></div>
+    </div>
+  </div>
+
+  <div class="cap">对照 · 有词根的单词仍显示「词根词缀」块（未受影响）</div>
+  <div class="word-card">
+    <div class="wc__word" style="font-size:26px;margin-top:0">unhappy</div>
+    <div class="grid" style="margin-top:8px">
+      <div class="grid__cell"><span class="grid__k">音节</span><span class="grid__v">3 个</span></div>
+      <div class="grid__cell"><span class="grid__k">词频</span><span class="grid__v">中频</span></div>
+    </div>
+    <div style="margin-top:12px;padding:13px;border-radius:12px;background:#F5F1E7">
+      <div style="font-size:12px;font-weight:700;color:#A94F31">词根词缀</div>
+      <div style="display:flex;gap:9px;margin-top:8px;font-size:12px">
+        <span>un-<span style="color:#8E8B85"> 否定</span></span>
+        <span>happy<span style="color:#8E8B85"> 快乐</span></span>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:#5C574E;line-height:1.5">un-（不）+ happy（快乐）→ 不快乐的</div>
+    </div>
+  </div>
+</body>
+</html>

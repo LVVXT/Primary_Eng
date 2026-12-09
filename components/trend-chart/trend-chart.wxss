@@ -30,7 +30,7 @@
   align-items: flex-end;
   justify-content: center;
   border-radius: 10rpx;
-  background: rgba(241, 248, 255, 0.9);
+  background: var(--c-tint-2);
   overflow: hidden;
 }
 

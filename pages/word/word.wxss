@@ -553,7 +553,7 @@ swiper.page-body {
   gap: 6rpx;
   padding: 20rpx 22rpx;
   border-radius: 20rpx;
-  background: rgba(241, 248, 255, 0.9);
+  background: var(--c-tint-2);
 }
 
 .grid__k {
@@ -616,19 +616,6 @@ swiper.page-body {
   font-size: 24rpx;
   color: var(--c-ink-2);
   line-height: 1.5;
-}
-
-.tips {
-  margin-top: 24rpx;
-  padding: 24rpx;
-  border-radius: var(--r-md);
-  background: var(--c-primary-ghost);
-}
-
-.tips__text {
-  font-size: 24rpx;
-  color: var(--c-ink-2);
-  line-height: 1.6;
 }
 
 .wc__hint {

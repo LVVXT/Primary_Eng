@@ -91,7 +91,7 @@
   margin: 0 4rpx 24rpx;
   padding: 20rpx 22rpx;
   border-radius: var(--r-md);
-  background: rgba(241, 248, 255, 0.72);
+  background: rgba(245, 241, 231, 0.72);
 }
 
 .eg__head {

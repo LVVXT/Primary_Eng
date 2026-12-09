@@ -136,7 +136,7 @@
   margin-top: 16rpx;
   padding: 20rpx 22rpx;
   border-radius: var(--r-md);
-  background: rgba(241, 248, 255, 0.9);
+  background: var(--c-tint-2);
 }
 
 .import__sum {
@@ -265,7 +265,7 @@
   margin-top: 16rpx;
   padding: 20rpx 22rpx;
   border-radius: var(--r-md);
-  background: rgba(241, 248, 255, 0.9);
+  background: var(--c-tint-2);
   display: flex;
   flex-direction: column;
   gap: 6rpx;
@@ -951,7 +951,7 @@
   margin-top: 20rpx;
   padding: 18rpx 20rpx 8rpx;
   border-radius: var(--r-md);
-  background: rgba(241, 248, 255, 0.9);
+  background: var(--c-tint-2);
 }
 
 .dlg-list__head {

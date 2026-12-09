@@ -186,10 +186,6 @@
             </view>
             <view class="roots__logic">{{item.rootLogic}}</view>
           </view>
-
-          <view wx:else class="tips">
-            <text class="tips__text">基础课标词，建议按音节拼读记忆：{{item.syllables}} 个音节，先读准再拼写。</text>
-          </view>
         </view>
 
         <view class="wc__hint">左右滑动切换单词 · 第 {{index + 1}} / {{total}} 个</view>
