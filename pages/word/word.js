@@ -1,5 +1,6 @@
 const api = require('../../services/api');
 const audio = require('../../utils/audio');
+const fav = require('../../utils/fav');
 const levelUtil = require('../../utils/level');
 // 与首页星云的单词卡共用同一份视图计算，避免两边信息不一致
 const wordView = require('../../utils/word-view');
@@ -56,6 +57,9 @@ Page({
     // 星云点词进来时：只展示星云里的这些词，隐藏级别切换/搜索/已掌握入口
     cloudMode: false,
     cloudTotal: 0,
+    // 收藏模式（v1.9.47）：与星云模式同样是「子集」形态，只是子集来自本地收藏
+    favMode: false,
+    scopedTag: '单词星云',
     // 就地预览态（v1.9.31）：不跳页，把卡片区换成词表，导航 / 级别条 / 底栏都保留
     previewMode: false,
     previewLevel: 0,
@@ -70,17 +74,31 @@ Page({
     const wordId = options.wordId || '';
     // 首页星云点词会带 ids：只展示这些词，不再按级别取全量
     const raw = options.ids ? decodeURIComponent(options.ids) : '';
-    const ids = raw.split(',').map((x) => x.trim()).filter(Boolean);
+    let ids = raw.split(',').map((x) => x.trim()).filter(Boolean);
+    // 收藏入口（首页星云旁）：子集来自本地收藏，而不是星云里的词
+    const favMode = options.fav === '1';
+    this.favMode = favMode;
+    if (favMode) ids = fav.list();
     this.cloudIds = ids;
     this.pendingWordId = wordId;
-    this.setData({ activeLevel: level, cloudMode: ids.length > 0 });
-    if (!ids.length) this.loadLevels();
+    this.setData({
+      activeLevel: level,
+      favMode,
+      scopedTag: favMode ? '我的收藏' : '单词星云',
+      cloudMode: favMode || ids.length > 0
+    });
+    if (!ids.length && !favMode) this.loadLevels();
+    if (favMode && !ids.length) {
+      this.setData({ loading: false, empty: true, list: [], total: 0, cloudTotal: 0 });
+      return;
+    }
     this.loadWords(level, wordId, ids);
   },
 
   onShow() {
     // 回到前台重取时必须继续带 ids，否则会退回「整级全量」
     if (this._loadedOnce) {
+      if (this.favMode) this.cloudIds = fav.list();
       this.loadWords(this.data.activeLevel, '', this.cloudIds);
     }
     this._loadedOnce = true;
@@ -174,6 +192,11 @@ Page({
 
   loadWords(level, focusId, ids) {
     const scoped = Array.isArray(ids) ? ids : (this.cloudIds || []);
+    // 收藏夹空了：不发请求，直接空态（否则 listWords 会按级别拉全量）
+    if (this.favMode && !scoped.length) {
+      this.setData({ loading: false, empty: true, list: [], total: 0, cloudTotal: 0 });
+      return;
+    }
     // 已有列表时保留内容刷新，避免每次进入学词页都闪一下骨架屏
     this.setData({ loading: !this.data.list.length });
     const params = { level, page: 1, size: 50 };
@@ -196,7 +219,7 @@ Page({
         activeLevel: level,
         loading: false,
         empty: !list.length,
-        cloudMode: !!res.data.scoped,
+        cloudMode: !!res.data.scoped || !!this.favMode,
         cloudTotal: res.data.total,
         masteredTotal: res.data.masteredTotal || 0
       });
@@ -208,7 +231,10 @@ Page({
 
   prepare(word) {
     // 字段计算统一在 utils/word-view（星云卡片用同一份，保证信息一致）
-    return Object.assign(wordView.prepare(word) || {}, { playing: false });
+    return Object.assign(wordView.prepare(word) || {}, {
+      playing: false,
+      fav: fav.has(word.id)
+    });
   },
 
   markStudy(id) {
@@ -278,12 +304,40 @@ Page({
     this.playWord(e);
   },
 
+  /**
+   * 收藏 / 取消收藏（v1.9.47 起真正落本地，不再只是演示 toast）
+   *
+   * 在「我的收藏」里取消收藏时，这张卡会立刻从列表消失 —— 否则用户取消完还看到它，
+   * 会以为没生效。移出后修正 index，保证左右滑动仍然落在合法的卡片上。
+   */
   addFav(e) {
     const idx = e.currentTarget.dataset.index;
     const item = this.data.list[idx];
     if (!item) return;
-    wx.showToast({ title: item.fav ? '已取消收藏' : '已收藏（演示）', icon: 'none' });
-    this.setData({ ['list[' + idx + '].fav']: !item.fav });
+    const now = fav.toggle(item.id);
+    wx.showToast({ title: now ? '已收藏' : '已取消收藏', icon: 'none' });
+
+    if (this.data.favMode && !now) {
+      const list = this.data.list.slice();
+      list.splice(idx, 1);
+      this.cloudIds = list.map((w) => w.id);
+      const index = Math.max(0, Math.min(this.data.index > idx ? this.data.index - 1 : this.data.index, list.length - 1));
+      this.setData({
+        list,
+        index,
+        total: list.length,
+        cloudTotal: list.length,
+        empty: !list.length
+      });
+      return;
+    }
+
+    this.setData({ ['list[' + idx + '].fav']: now });
+  },
+
+  /** 收藏夹为空时的出口：回普通学词 */
+  exitFav() {
+    wx.redirectTo({ url: '/pages/word/word' });
   },
 
   /**

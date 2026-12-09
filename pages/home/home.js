@@ -1,6 +1,7 @@
 const api = require('../../services/api');
 const system = require('../../utils/system');
 const globeUtil = require('../../utils/globe');
+const fav = require('../../utils/fav');
 
 Page({
   data: {
@@ -27,6 +28,8 @@ Page({
     avatarBroken: false,
     // 首页数据加载失败：显示错误卡 + 重试，而不是留一个空壳页面
     error: '',
+    // 收藏入口的数量角标（本地收藏，进入页面 / 回到前台时刷新）
+    favCount: 0,
     globeHeight: 420
   },
 
@@ -53,7 +56,19 @@ Page({
 
   onShow() {
     this.load();
+    this.refreshFav();
     if (this.globe) this.globe.start();
+  },
+
+  /** 收藏数：从本地读，收藏夹里的增减在返回首页时立刻反映到角标 */
+  refreshFav() {
+    const n = fav.count();
+    if (n !== this.data.favCount) this.setData({ favCount: n });
+  },
+
+  /** 星云旁的收藏入口：进学词页的收藏模式（复用同一套卡片） */
+  goFav() {
+    wx.navigateTo({ url: '/pages/word/word?fav=1' });
   },
 
   onHide() {

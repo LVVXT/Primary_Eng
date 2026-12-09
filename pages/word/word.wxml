@@ -2,6 +2,7 @@
   <nav-bar title="学词">
     <!-- 预览切换（v1.9.31）：列表图标 = 「看词表」，就地切换不跳页；纯 CSS 绘制，无图片素材 -->
     <view
+      wx:if="{{!favMode}}"
       slot="title-after"
       class="preview-btn {{previewMode ? 'is-on' : ''}}"
       hover-class="preview-btn--on"
@@ -18,7 +19,7 @@
 
   <!-- 星云点词进来：只展示星云里的这些词，不提供级别切换 / 搜索 / 听力入口 -->
   <view wx:if="{{cloudMode && !previewMode}}" class="level-bar level-bar--cloud">
-    <view class="tag tag--primary">单词星云</view>
+    <view class="tag tag--primary">{{scopedTag}}</view>
     <text class="level-bar__cloud-tip">共 {{cloudTotal}} 个词 · 左右滑动切换</text>
     <view class="grow"></view>
   </view>
@@ -193,6 +194,17 @@
     </swiper-item>
   </swiper>
 
+  <view wx:elif="{{favMode}}" class="page-body">
+    <view class="empty">
+      <view class="empty__icon">
+        <w-icon name="star" size="56" color="#DCD4C7" />
+      </view>
+      <view class="empty__title">收藏夹还是空的</view>
+      <view class="empty__desc">在学词卡片右上角点星标，就能把词收进来</view>
+      <view class="btn btn--primary btn--sm mt-32" hover-class="press" bindtap="exitFav">去学词</view>
+    </view>
+  </view>
+
   <view wx:elif="{{!previewMode}}" class="page-body">
     <view class="empty">
       <view class="empty__icon">
@@ -203,7 +215,7 @@
     </view>
   </view>
 
-  <view wx:if="{{!previewMode}}" class="toolbar">
+  <view wx:if="{{!previewMode && !empty}}" class="toolbar">
     <view class="tool" hover-class="press" bindtap="onPrev">
       <w-icon name="chevron" size="34" color="#5C574E" />
     </view>

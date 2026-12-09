@@ -1575,7 +1575,8 @@ function loadPage(rel, apiStub) {
     pvWordWxml.indexOf('wx:if="{{cloudMode && !previewMode}}"') > 0
       && pvWordWxml.indexOf('bindtap="onLevelTap"') > 0
       && pvWordWxml.indexOf('data-level="0"') > 0);
-  ok('预览态隐藏卡片专用工具栏', pvWordWxml.indexOf('wx:if="{{!previewMode}}" class="toolbar"') > 0);
+  ok('预览态与空态都隐藏卡片专用工具栏',
+    pvWordWxml.indexOf('wx:if="{{!previewMode && !empty}}" class="toolbar"') > 0);
 
   // —— 页面行为：切换、级别、点词、上下文保持 ——
   const pvApi = require(path.join(ROOT, 'services', 'api.js'));
@@ -2169,6 +2170,88 @@ function loadPage(rel, apiStub) {
   ok('登录品牌名继续用展示字体令牌',
     fs.readFileSync(path.join(ROOT, 'pages', 'login', 'login.wxss'), 'utf8')
       .indexOf('font-family: var(--font-display)') > 0);
+
+  /* -------------------- Z 收藏单词（v1.9.47） -------------------- */
+  console.log('\n【Z】收藏入口与收藏夹');
+
+  const favSrc = fs.readFileSync(path.join(ROOT, 'utils', 'fav.js'), 'utf8');
+  ok('收藏模块提供 list / has / toggle / count',
+    /module[.]exports = \{ list, has, toggle, count/.test(favSrc));
+  ok('收藏落本地存储，不进云端表',
+    favSrc.indexOf("const KEY = 'pe_fav_v1'") > 0 && favSrc.indexOf('setStorageSync') > 0);
+
+  ok('首页星云旁有收藏入口',
+    homeWxml.indexOf('class="fav-rail"') > 0 && homeWxml.indexOf('bindtap="goFav"') > 0);
+  ok('入口带数量角标', homeWxml.indexOf('class="fav-rail__badge"') > 0
+    && homeJs.indexOf('favCount') > 0);
+  ok('入口跳学词页收藏模式', /goFav\(\)[\s\S]{0,120}\/pages\/word\/word\?fav=1/.test(homeJs));
+  ok('回到首页刷新收藏数', /onShow\(\)[\s\S]{0,160}this[.]refreshFav\(\)/.test(homeJs));
+  ok('星云让出宽度给入口（stage 撑开 + rail 固定宽）',
+    /[.]globe-stage \{[^}]*flex: 1/.test(homeWxss)
+      && /[.]fav-rail \{[^}]*width: 104rpx/.test(homeWxss)
+      && /[.]globe-wrap \{[^}]*display: flex/.test(homeWxss));
+
+  ok('学词页识别 fav=1 并读本地收藏',
+    /const favMode = options[.]fav === '1'/.test(wordPageJs) && wordPageJs.indexOf('fav.list()') > 0);
+  ok('收藏夹为空时不按级别拉全量',
+    /if \(this[.]favMode && !scoped[.]length\)[\s\S]{0,200}empty: true/.test(wordPageJs));
+  ok('收藏 / 取消收藏真正落本地（不再是演示 toast）',
+    wordPageJs.indexOf('fav.toggle(item.id)') > 0 && wordPageJs.indexOf('已收藏（演示）') < 0);
+  ok('收藏夹里取消后立刻移出列表',
+    /if \(this[.]data[.]favMode && !now\)[\s\S]{0,300}list[.]splice\(idx, 1\)/.test(wordPageJs));
+  ok('卡片星标状态来自本地收藏', /fav: fav[.]has\(word[.]id\)/.test(wordPageJs));
+  ok('收藏模式复用子集形态（隐藏级别条 / 预览 / 已掌握）',
+    wordPageJs.indexOf('cloudMode: favMode || ids.length > 0') > 0
+      && wordPageWxml.indexOf('wx:if="{{!favMode}}"') > 0
+      && wordPageWxml.indexOf('{{scopedTag}}') > 0);
+  ok('收藏夹空态给出去处', wordPageWxml.indexOf('class="btn btn--primary btn--sm mt-32"') > 0
+    && wordPageWxml.indexOf('bindtap="exitFav"') > 0);
+
+  // 行为：本地存储读写
+  const favStore = {};
+  global.wx = {
+    getStorageSync: (k) => favStore[k],
+    setStorageSync: (k, v) => { favStore[k] = v; }
+  };
+  delete require.cache[require.resolve(path.join(ROOT, 'utils', 'fav.js'))];
+  const favUtil = require(path.join(ROOT, 'utils', 'fav.js'));
+  eq('收藏初始为空', favUtil.count(), 0);
+  eq('首次收藏返回已收藏', favUtil.toggle('W1'), true);
+  eq('收藏后计数为 1', favUtil.count(), 1);
+  eq('has 能命中', favUtil.has('W1'), true);
+  eq('再次切换变回未收藏', favUtil.toggle('W1'), false);
+  eq('取消后计数归零', favUtil.count(), 0);
+  favUtil.toggle('W1');
+  favUtil.toggle('W2');
+  eq('新收藏排在前面', favUtil.list().join(','), 'W2,W1');
+
+  // 行为：收藏模式进页面 → 取消收藏后卡片立刻消失
+  const favPage = loadPage('pages/word/word.js', {
+    listWords: () => Promise.resolve({
+      code: 0,
+      message: 'ok',
+      data: {
+        list: [{ id: 'W1', word: 'apple', cn: '苹果', pos: 'n.', posLabel: '名词',
+          us: '/ˈæp.əl/', uk: '/ˈæp.əl/', level: 1, state: 0, stateTag: 'mute', stateText: '待学' }],
+        total: 1, masteredTotal: 0, scoped: true
+      }
+    }),
+    getWordBooks: () => Promise.resolve({ code: 0, data: [] }),
+    touchWord: () => Promise.resolve({ code: 0, data: null })
+  });
+  global.wx.getStorageSync = (k) => (k === 'pe_fav_v1' ? ['W1'] : undefined);
+  global.wx.setStorageSync = () => {};
+  favPage.onLoad({ fav: '1' });
+  eq('fav=1 进入收藏模式', favPage.data.favMode, true);
+  eq('收藏模式标题换成「我的收藏」', favPage.data.scopedTag, '我的收藏');
+  eq('收藏模式按子集形态处理（隐藏级别条）', favPage.data.cloudMode, true);
+  await new Promise((r) => setTimeout(r, 0));
+  eq('收藏夹只显示收藏的词', favPage.data.list.length, 1);
+  eq('卡片星标为已收藏', favPage.data.list[0].fav, true);
+
+  favPage.addFav({ currentTarget: { dataset: { index: 0 } } });
+  eq('收藏夹里取消收藏后卡片立即移出', favPage.data.list.length, 0);
+  eq('移出后进入空态', favPage.data.empty, true);
 
   console.log('\n================ 结果 ================');
   if (fail) failures.forEach((f) => console.log('✗ ' + f));

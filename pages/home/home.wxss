@@ -73,14 +73,74 @@
   padding: 0 32rpx;
 }
 
+/* 星云区：左侧画布 + 右侧竖排收藏入口（v1.9.47）。
+   画布让出 rail 的宽度，星云自然缩小一点，保证词不会压到入口上。 */
 .globe-wrap {
   flex: 1;
   min-height: 280rpx;
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 12rpx;
   overflow: hidden;
+}
+
+.globe-stage {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 竖排入口：胶囊底 + 细边，与 tab / 胶囊同一套语言；不抢星云的注意力 */
+.fav-rail {
+  flex-shrink: 0;
+  width: 104rpx;
+  padding: 18rpx 0 16rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1rpx solid var(--c-border);
+  box-shadow: 0 4rpx 14rpx rgba(64, 50, 38, 0.05);
+}
+
+.fav-rail__icon {
+  position: relative;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: var(--c-primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fav-rail__badge {
+  position: absolute;
+  top: -8rpx;
+  right: -10rpx;
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 8rpx;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: #FFFFFF;
+  font-size: 18rpx;
+  font-weight: 700;
+  line-height: 30rpx;
+  text-align: center;
+  box-shadow: 0 2rpx 6rpx rgba(201, 100, 66, 0.3);
+}
+
+.fav-rail__label {
+  font-size: 22rpx;
+  color: var(--c-ink-2);
+  line-height: 1.2;
 }
 
 /* 画布高度由页面按实际区域算出后以 rpx 写入，不使用百分比 */

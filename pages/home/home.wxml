@@ -34,16 +34,27 @@
     </view>
 
     <view wx:else class="globe-wrap">
-      <canvas
-        id="globe"
-        type="2d"
-        class="globe-canvas"
-        style="height:{{globeHeight}}rpx"
-        bindtouchstart="onGlobeTouchStart"
-        catchtouchmove="onGlobeTouchMove"
-        bindtouchend="onGlobeTouchEnd"
-      ></canvas>
-      <view class="globe-hint">{{cloudTip}} · 拖动可旋转</view>
+      <view class="globe-stage">
+        <canvas
+          id="globe"
+          type="2d"
+          class="globe-canvas"
+          style="height:{{globeHeight}}rpx"
+          bindtouchstart="onGlobeTouchStart"
+          catchtouchmove="onGlobeTouchMove"
+          bindtouchend="onGlobeTouchEnd"
+        ></canvas>
+        <view class="globe-hint">{{cloudTip}} · 拖动可旋转</view>
+      </view>
+
+      <!-- 收藏入口（v1.9.47）：竖排贴右，样式对齐模板里的侧边工具栏 -->
+      <view class="fav-rail" hover-class="press" bindtap="goFav">
+        <view class="fav-rail__icon">
+          <w-icon name="star" size="38" color="#C96442" />
+          <view wx:if="{{favCount}}" class="fav-rail__badge">{{favCount > 99 ? '99+' : favCount}}</view>
+        </view>
+        <text class="fav-rail__label">收藏</text>
+      </view>
     </view>
 
     <view wx:if="{{!error}}" class="book-card">
