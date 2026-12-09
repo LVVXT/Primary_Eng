@@ -80,10 +80,11 @@ Page({
     this.globe = null;
   },
 
-  /** 用实际 flex 区域校正画布高度（估算值与真实值可能差几十 rpx） */
+  /** 用实际 flex 区域校正画布高度（估算值与真实值可能差几十 rpx）
+   *  v1.9.48：量的是画布容器 .globe-stage（星云区里多了一行标题，量外层会把标题高度也算进去） */
   measureGlobe() {
     const query = wx.createSelectorQuery();
-    query.select('.globe-wrap').boundingClientRect();
+    query.select('.globe-stage').boundingClientRect();
     query.exec((res) => {
       const rect = res && res[0];
       if (!rect || !rect.height || rect.height < 80) return;

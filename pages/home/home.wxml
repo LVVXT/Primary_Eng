@@ -1,27 +1,15 @@
 <view class="page">
-  <view class="head" style="padding-top:{{topPad}}px;padding-right:{{headRight}}px">
-    <!-- 头像在左：已绑定微信且同步过头像时显示微信头像，否则保持首字母头像 -->
-    <image
-      wx:if="{{user.avatarUrl && !avatarBroken}}"
-      class="avatar avatar--img"
-      src="{{user.avatarUrl}}"
-      mode="aspectFill"
-      binderror="onAvatarError"
-      bindtap="goMine"
-    />
-    <view wx:else class="avatar" hover-class="press" bindtap="goMine">{{user.avatar || '词'}}</view>
-
-    <!-- 数据没加载出来时不显示「连续 0 天」，避免把默认值当成真实学习记录 -->
-    <view wx:if="{{!error}}" class="streak" hover-class="press" bindtap="goCalendar">
-      <w-icon name="calendar" size="28" color="rgba(201,100,66,0.70)" />
-      <text class="streak__label">连续</text>
-      <text class="streak__num">{{streak}}</text>
-      <text class="streak__unit">天</text>
-      <w-icon name="chevron-right" size="18" color="rgba(92,87,78,0.45)" />
+  <!-- 顶部工具行（v1.9.48）：只放一个低调的收藏入口，右对齐并避开微信胶囊 -->
+  <view
+    class="top-bar"
+    style="padding-top:{{topPad}}px;padding-right:{{headRight}}px"
+  >
+    <view wx:if="{{!error}}" class="fav-btn" hover-class="press" bindtap="goFav">
+      <w-icon name="star" size="30" color="rgba(233,180,76,0.86)" />
+      <text class="fav-btn__label">收藏</text>
+      <text wx:if="{{favCount}}" class="fav-btn__num">{{favCount}}</text>
     </view>
-    <view class="grow"></view>
   </view>
-
   <view class="page-body">
     <!-- 接口失败时给一张明确的错误卡 + 重试，不再留一个「级 ·」「共 词」的空壳页面 -->
     <view wx:if="{{error}}" class="load-fail">
@@ -34,6 +22,8 @@
     </view>
 
     <view wx:else class="globe-wrap">
+      <!-- 星云标题行：从画布底部挪到画布上方，字号回到 24rpx（v1.9.48） -->
+      <view class="globe-cap">{{cloudTip}} · 拖动可旋转</view>
       <view class="globe-stage">
         <canvas
           id="globe"
@@ -44,17 +34,29 @@
           catchtouchmove="onGlobeTouchMove"
           bindtouchend="onGlobeTouchEnd"
         ></canvas>
-        <view class="globe-hint">{{cloudTip}} · 拖动可旋转</view>
       </view>
+    </view>
 
-      <!-- 收藏入口（v1.9.47）：竖排贴右，样式对齐模板里的侧边工具栏 -->
-      <view class="fav-rail" hover-class="press" bindtap="goFav">
-        <view class="fav-rail__icon">
-          <w-icon name="star" size="38" color="#C96442" />
-          <view wx:if="{{favCount}}" class="fav-rail__badge">{{favCount > 99 ? '99+' : favCount}}</view>
-        </view>
-        <text class="fav-rail__label">收藏</text>
+    <!-- 头像与连续天数挪到星云下方（v1.9.48）：首屏先给星云，身份与打卡退到第二屏 -->
+    <view class="head">
+      <image
+        wx:if="{{user.avatarUrl && !avatarBroken}}"
+        class="avatar avatar--img"
+        src="{{user.avatarUrl}}"
+        mode="aspectFill"
+        binderror="onAvatarError"
+        bindtap="goMine"
+      />
+      <view wx:else class="avatar" hover-class="press" bindtap="goMine">{{user.avatar || '词'}}</view>
+
+      <view wx:if="{{!error}}" class="streak" hover-class="press" bindtap="goCalendar">
+        <w-icon name="calendar" size="28" color="rgba(201,100,66,0.70)" />
+        <text class="streak__label">连续</text>
+        <text class="streak__num">{{streak}}</text>
+        <text class="streak__unit">天</text>
+        <w-icon name="chevron-right" size="18" color="rgba(92,87,78,0.45)" />
       </view>
+      <view class="grow"></view>
     </view>
 
     <view wx:if="{{!error}}" class="book-card">

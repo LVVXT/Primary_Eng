@@ -2180,16 +2180,38 @@ function loadPage(rel, apiStub) {
   ok('收藏落本地存储，不进云端表',
     favSrc.indexOf("const KEY = 'pe_fav_v1'") > 0 && favSrc.indexOf('setStorageSync') > 0);
 
-  ok('首页星云旁有收藏入口',
-    homeWxml.indexOf('class="fav-rail"') > 0 && homeWxml.indexOf('bindtap="goFav"') > 0);
-  ok('入口带数量角标', homeWxml.indexOf('class="fav-rail__badge"') > 0
+  // v1.9.48：入口从星云右侧的竖排 rail 改为页头低调按钮
+  ok('页头有收藏入口', homeWxml.indexOf('class="fav-btn"') > 0
+    && homeWxml.indexOf('bindtap="goFav"') > 0);
+  ok('入口显示收藏数', homeWxml.indexOf('class="fav-btn__num"') > 0
     && homeJs.indexOf('favCount') > 0);
   ok('入口跳学词页收藏模式', /goFav\(\)[\s\S]{0,120}\/pages\/word\/word\?fav=1/.test(homeJs));
   ok('回到首页刷新收藏数', /onShow\(\)[\s\S]{0,160}this[.]refreshFav\(\)/.test(homeJs));
-  ok('星云让出宽度给入口（stage 撑开 + rail 固定宽）',
-    /[.]globe-stage \{[^}]*flex: 1/.test(homeWxss)
-      && /[.]fav-rail \{[^}]*width: 104rpx/.test(homeWxss)
-      && /[.]globe-wrap \{[^}]*display: flex/.test(homeWxss));
+  const favBtnCss = homeWxss.slice(homeWxss.indexOf('.fav-btn {'), homeWxss.indexOf('.fav-btn__label'));
+  ok('收藏入口底色与页面一致且无边框投影',
+    favBtnCss.indexOf('background: rgba(250, 249, 245, 0.6)') > 0
+      && favBtnCss.indexOf('border:') < 0
+      && favBtnCss.indexOf('box-shadow') < 0);
+  ok('入口内部半透明（星标与文字都降一档）',
+    homeWxml.indexOf('color="rgba(233,180,76,0.86)"') > 0
+      && /[.]fav-btn__label \{[^}]*opacity: 0[.]85/.test(homeWxss));
+  ok('图标是单一黄色星形（不再套圆形底）',
+    homeWxml.indexOf('name="star"') > 0
+      && homeWxss.indexOf('fav-rail__icon') < 0);
+  ok('入口在星云标题上方、头像行在星云下方',
+    homeWxml.indexOf('class="top-bar"') < homeWxml.indexOf('class="globe-wrap"')
+      && homeWxml.indexOf('class="globe-wrap"') < homeWxml.indexOf('class="globe-cap"')
+      && homeWxml.indexOf('class="globe-wrap"') < homeWxml.indexOf('class="head"')
+      && homeWxml.indexOf('class="head"') < homeWxml.indexOf('class="book-card"'));
+  ok('星云标题行在画布上方、字号 24rpx',
+    homeWxml.indexOf('class="globe-cap"') < homeWxml.indexOf('id="globe"')
+      && /[.]globe-cap \{[^}]*font-size: 24rpx/.test(homeWxss));
+  ok('画布恢复全宽（不再给入口让位）',
+    /[.]globe-wrap \{[^}]*flex-direction: column/.test(homeWxss)
+      && homeWxss.indexOf('fav-rail') < 0
+      && /[.]globe-stage \{[^}]*flex: 1/.test(homeWxss));
+  ok('画布高度量的是画布容器而不是整块星云区',
+    homeJs.indexOf("query.select('.globe-stage')") > 0);
 
   ok('学词页识别 fav=1 并读本地收藏',
     /const favMode = options[.]fav === '1'/.test(wordPageJs) && wordPageJs.indexOf('fav.list()') > 0);
