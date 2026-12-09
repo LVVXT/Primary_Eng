@@ -722,6 +722,20 @@ function loadPage(rel, apiStub) {
   ok('触摸结束按包围盒判定', globeJs.indexOf('Math.abs(startX - p.x) - p.w / 2') > 0);
   ok('长按不动仍算点击（去掉 500ms 判定）', globeJs.indexOf('Date.now() - startTime > 500') < 0);
 
+  // v1.9.40 星云改星座：无外框、词间连线、浮动加强
+  ok('不再绘制十二面体棱线（外边框）', globeJs.indexOf('GEO.edges.forEach') < 0);
+  ok('不再绘制中心放射线', globeJs.indexOf('moveTo(cx, cy)') < 0);
+  ok('不再绘制顶点圆点', globeJs.indexOf('1.6 * p.s') < 0);
+  ok('连线改为词与词之间（buildLinks）',
+    globeJs.indexOf('function buildLinks') > 0 && globeJs.indexOf('links = buildLinks(slots).links') > 0);
+  ok('主链用 2-opt 拉直，仍是开放路径', globeJs.indexOf('2-opt') > 0
+    && globeJs.indexOf('i === 0 && j === path.length - 1') > 0);
+  ok('浮动幅度与频率已加强',
+    globeJs.indexOf('amp: 7 + (i % 3) * 2.8') > 0 && globeJs.indexOf('speed: 1.3 + (i % 4) * 0.25') > 0);
+  ok('浮动端点跟随（先算词位置再画线）',
+    globeJs.indexOf('const pos = {}') > 0
+      && globeJs.indexOf('const pos = {}') < globeJs.indexOf('links.forEach'));
+
   ok('卡片含学词页的信息块',
     cardWxml.indexOf('model.stateText') > 0 && cardWxml.indexOf('model.reviewText') > 0
     && cardWxml.indexOf('card__grid') > 0 && cardWxml.indexOf('model.rootParts') > 0
@@ -779,6 +793,48 @@ function loadPage(rel, apiStub) {
   g2.onTouchMove({ touches: [{ x: tgt.x + 40, y: tgt.y }] });
   g2.onTouchEnd({});
   eq('拖动手势不触发选词', picked.length, 0);
+
+  // 星座拓扑 + 浮动幅度（v1.9.40）
+  const many = [];
+  for (let i = 0; i < 9; i += 1) many.push({ id: 'N' + i, word: 'word' + i });
+  const g3 = createGlobe({ canvas: canvas2, width: 360, height: 400, dpr: 2, words: many });
+  g3.mount(many);
+  const lk = g3.getLinks();
+  const mainL = lk.filter((l) => !l.branch);
+  const branchL = lk.filter((l) => l.branch);
+  eq('主链边数 = 词数 - 1（一条线贯穿全部单词）', mainL.length, many.length - 1);
+  ok('另有若干分叉线路', branchL.length >= 1 && branchL.length <= 3, '分叉 ' + branchL.length);
+
+  const deg = {};
+  mainL.forEach((l) => {
+    deg[l.a] = (deg[l.a] || 0) + 1;
+    deg[l.b] = (deg[l.b] || 0) + 1;
+  });
+  eq('主链是开放路径（两个端点，未闭合成环）',
+    Object.keys(deg).filter((k) => deg[k] === 1).length, 2);
+  eq('主链覆盖全部单词', Object.keys(deg).length, many.length);
+
+  g3.render(2000);
+  const f1 = {};
+  g3.getHits().forEach((h) => { f1[h.id] = { x: h.x, y: h.y }; });
+  const nd = g3.getNodes();
+  ok('连线端点就是单词的浮动坐标', lk.every((l) => {
+    const a = nd.find((n) => n.vi === l.a);
+    const b = nd.find((n) => n.vi === l.b);
+    return a && b && Number.isFinite(a.py) && Number.isFinite(b.py);
+  }));
+
+  g3.render(3200);
+  const f2 = {};
+  g3.getHits().forEach((h) => { f2[h.id] = { x: h.x, y: h.y }; });
+  let maxDy = 0;
+  let maxDx = 0;
+  Object.keys(f1).forEach((id) => {
+    maxDy = Math.max(maxDy, Math.abs(f2[id].y - f1[id].y));
+    maxDx = Math.max(maxDx, Math.abs(f2[id].x - f1[id].x));
+  });
+  ok('1.2s 内上下位移肉眼可辨（> 5px）', maxDy > 5, 'dy=' + maxDy.toFixed(1));
+  ok('浮动以纵向为主', maxDy > maxDx * 3, 'dy=' + maxDy.toFixed(1) + ' dx=' + maxDx.toFixed(1));
 
   console.log('\n【L】首页等级切换与「继续上次测试」');
   ok('开始测试用选中等级，而不是学生当前级别',

@@ -1,10 +1,12 @@
 /**
- * utils/globe.js —— 首页词汇星云球渲染器（正十二面体）
+ * utils/globe.js —— 首页词汇星云球渲染器（正十二面体取点）
  *
- * 设计要点（design.md 4.10）：
- *   - 20 顶点 / 30 棱，透视投影，深度决定透明度与字号
+ * 设计要点（design.md 4.10 / 5.42）：
+ *   - 20 顶点做「球面取点」，透视投影，深度决定透明度与字号
  *   - 单词按初始视角的二维最远点选点，避免叠字
- *   - 每个词独立相位做小幅正弦浮动
+ *   - **不画几何外框**（v1.9.40 去掉十二面体棱线与放射线），改为星座连线：
+ *     一条贯穿所有词的主链 + 若干短弦分叉，端点跟着单词一起浮动
+ *   - 每个词独立相位做明显上下浮动（双频叠加，避免机械感）
  *   - 拖动改 yaw/pitch，松手后角速度衰减回自动自转
  *
  * 尺寸约定：调用方必须给出确定的 width/height（px）。画布不再依赖 CSS 百分比高度，
@@ -97,6 +99,106 @@ function pickSpread(n, width, height, yaw, pitch) {
 }
 
 /**
+ * 星座连线（v1.9.40）
+ *
+ * 旧版是「中心放射 + 十二面体棱」，读起来像球体外框；新版只要「词与词之间的连线」：
+ *   ① 主链：最近邻走一遍所有词，再用 2-opt 把绕远的长段拉直 —— 得到一条贯穿全部词的折线；
+ *   ② 分叉：在词与词之间补若干条短弦（不闭合首尾，否则又变成一圈边框），
+ *      形成星座常见的三角与环路。
+ *
+ * 拓扑在 3D 顶点空间一次算好，随球体一起旋转，因此转动时连线不会跳变。
+ * @param {number[]} ids 选中的顶点下标
+ */
+function dist3(a, b) {
+  const dx = a[0] - b[0];
+  const dy = a[1] - b[1];
+  const dz = a[2] - b[2];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+function buildLinks(ids) {
+  const n = ids.length;
+  if (n < 2) return { links: [], path: ids.slice() };
+  const V = GEO.vertices;
+
+  // ① 最近邻建链：从最靠左的词起步，链路方向更自然
+  let start = 0;
+  ids.forEach((v, i) => {
+    if (V[v][0] < V[ids[start]][0]) start = i;
+  });
+  const path = [ids[start]];
+  const rest = ids.filter((v, i) => i !== start);
+  while (rest.length) {
+    const cur = path[path.length - 1];
+    let bi = 0;
+    let bd = Infinity;
+    rest.forEach((v, i) => {
+      const d = dist3(V[cur], V[v]);
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    });
+    path.push(rest.splice(bi, 1)[0]);
+  }
+
+  // ② 2-opt 拉直：开放路径，只反转中间段，首尾词保持不动
+  for (let pass = 0; pass < 4; pass += 1) {
+    let improved = false;
+    for (let i = 0; i < path.length - 2; i += 1) {
+      for (let j = i + 2; j < path.length; j += 1) {
+        const a = V[path[i]];
+        const b = V[path[i + 1]];
+        const c = V[path[j]];
+        const d = j + 1 < path.length ? V[path[j + 1]] : null;
+        const before = dist3(a, b) + (d ? dist3(c, d) : 0);
+        const after = dist3(a, c) + (d ? dist3(b, d) : 0);
+        if (after + 1e-6 < before) {
+          const seg = path.slice(i + 1, j + 1).reverse();
+          path.splice.apply(path, [i + 1, seg.length].concat(seg));
+          improved = true;
+        }
+      }
+    }
+    if (!improved) break;
+  }
+
+  const links = [];
+  const seen = {};
+  const key = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
+  const add = (a, b, branch) => {
+    if (a === b) return false;
+    const k = key(a, b);
+    if (seen[k]) return false;
+    seen[k] = 1;
+    links.push({ a, b, branch: !!branch });
+    return true;
+  };
+
+  for (let i = 0; i < path.length - 1; i += 1) add(path[i], path[i + 1], false);
+
+  // ③ 分叉：短弦优先；不连首尾（否则整条链闭合成环，又像外框）
+  const cand = [];
+  for (let i = 0; i < path.length; i += 1) {
+    for (let j = i + 2; j < path.length; j += 1) {
+      if (i === 0 && j === path.length - 1) continue;
+      const d = dist3(V[path[i]], V[path[j]]);
+      if (d > 2.05) continue; // 只取「近邻环」上的短弦（1.24 棱长 / 2.0 次近），不横穿球心
+      cand.push({ i, j, d });
+    }
+  }
+  cand.sort((m, o) => m.d - o.d);
+  const maxBranch = Math.max(1, Math.min(3, Math.round(path.length / 3)));
+  let added = 0;
+  cand.forEach((c) => {
+    if (added >= maxBranch) return;
+    if (add(path[c.i], path[c.j], true)) added += 1;
+  });
+
+  return { links, path };
+}
+
+/**
  * 创建渲染器
  * @param {{canvas:object,width:number,height:number,dpr:number,onSelect?:Function}} opts
  */
@@ -135,6 +237,8 @@ function createGlobe(opts) {
   let startTime = 0;
   let words = [];
   let hits = [];
+  let links = [];
+  let nodes = [];
 
   const cx = width / 2;
   const cy = height / 2;
@@ -144,6 +248,7 @@ function createGlobe(opts) {
     const arr = list || [];
     if (!arr.length) {
       words = [];
+      links = [];
       return;
     }
     const slots = pickSpread(arr.length, width, height, (yaw * Math.PI) / 180, (pitch * Math.PI) / 180);
@@ -153,9 +258,11 @@ function createGlobe(opts) {
       primary: !!w.primary || i < 2,
       vi: slots[i],
       phase: i * 1.9,
-      speed: 0.55 + (i % 4) * 0.12,
-      amp: 2.5 + (i % 3) * 1.4
+      // v1.9.40：浮动幅度与节奏都调大一档（周期约 3～5 秒，幅度 7～12.6px）
+      speed: 1.3 + (i % 4) * 0.25,
+      amp: 7 + (i % 3) * 2.8
     }));
+    links = buildLinks(slots).links;
   }
 
   function render(ts) {
@@ -177,48 +284,42 @@ function createGlobe(opts) {
 
     ctx.clearRect(0, 0, width, height);
 
-    // 放射线（星状感）
-    pts.forEach((p) => {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(p.x, p.y);
-      ctx.strokeStyle = 'rgba(201,100,66,' + Math.max(0.015, 0.06 - p.z * 0.02).toFixed(3) + ')';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    // 棱
-    GEO.edges.forEach((e) => {
-      const a = pts[e[0]];
-      const b = pts[e[1]];
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = 'rgba(201,100,66,' + Math.max(0.05, 0.2 - ((a.z + b.z) / 2) * 0.07).toFixed(3) + ')';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    // 顶点
-    pts.forEach((p) => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 1.6 * p.s, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(201,100,66,' + Math.max(0.12, 0.42 - p.z * 0.12).toFixed(3) + ')';
-      ctx.fill();
-    });
-
-    // 单词
+    // 单词位置：先算浮动后的坐标，连线端点跟着一起呼吸
     const list = words
       .map((w) => {
         const p = pts[w.vi];
+        // 双频叠加：主频定节奏，慢频做轻微的「呼吸」，比单一正弦自然
+        const drift = Math.sin(t * w.speed + w.phase) * w.amp
+          + Math.sin(t * w.speed * 0.47 + w.phase * 1.7) * w.amp * 0.24;
         return Object.assign({}, w, {
           px: p.x,
-          py: p.y + Math.sin(t * w.speed + w.phase) * w.amp,
+          py: p.y + drift,
           depth: p.z,
           scale: p.s
         });
       })
       .sort((m, n) => m.depth - n.depth);
+
+    nodes = list;
+    const pos = {};
+    list.forEach((it) => {
+      pos[it.vi] = it;
+    });
+
+    // 星座连线：一条贯穿所有词的主链 + 若干分叉；越近越实，远了自动淡出
+    links.forEach((e) => {
+      const a = pos[e.a];
+      const b = pos[e.b];
+      if (!a || !b) return;
+      const near = (1.75 - (a.depth + b.depth) / 2) / 3.4;
+      const alpha = 0.07 + Math.max(0, Math.min(1, near)) * 0.18;
+      ctx.beginPath();
+      ctx.moveTo(a.px, a.py);
+      ctx.lineTo(b.px, b.py);
+      ctx.strokeStyle = 'rgba(201,100,66,' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = e.branch ? 1 : 1.3;
+      ctx.stroke();
+    });
 
     hits = [];
     // 词越多字号越小，保证 10 个词在球面上不叠字
@@ -358,9 +459,11 @@ function createGlobe(opts) {
     render,
     size: { width, height },
     getWords: () => words,
+    getLinks: () => links,
+    getNodes: () => nodes,
     getHits: () => hits,
     setRotation: (y, p) => { yaw = y; pitch = p; }
   };
 }
 
-module.exports = { createGlobe, buildGeometry: () => GEO, project, pickSpread };
+module.exports = { createGlobe, buildGeometry: () => GEO, buildLinks, project, pickSpread };

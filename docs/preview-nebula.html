@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>单词星云 · 星座连线走查</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #FAF9F5; color: #241F1A;
+    font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    padding: 12px 16px 20px;
+  }
+  .hd { font-size: 13px; color: #8E8B85; letter-spacing: 1px; }
+  .hd b { color: #241F1A; font-weight: 700; }
+  .frame { position: relative; margin-top: 6px; border-radius: 16px; overflow: hidden; }
+  .cap { font-size: 11px; color: #8E8B85; margin: 2px 0 10px; }
+  canvas { display: block; width: 343px; }
+</style>
+</head>
+<body>
+  <div class="hd"><b>单词星云</b> · 无外框 / 词间星座连线 / 主链 + 分叉</div>
+  <div class="frame"><canvas id="c1"></canvas></div>
+  <div class="cap">t = 0.0s（一条线贯穿全部单词，另有 3 条分叉短弦）</div>
+  <div class="frame"><canvas id="c2"></canvas></div>
+  <div class="cap">t = 0.8s（每个词独立上下浮动，连线端点跟随）</div>
+  <div class="frame"><canvas id="c3"></canvas></div>
+  <div class="cap">t = 1.6s（幅度 7～12.6px，周期 3～5s）</div>
+
+<script>var module = { exports: {} };</script>
+<script src="../utils/globe.js"></script>
+<script>
+  var createGlobe = module.exports.createGlobe;
+  var WORDS = [
+    { id: 'W1', word: 'apple', primary: true },
+    { id: 'W2', word: 'umbrella' },
+    { id: 'W3', word: 'delicious' },
+    { id: 'W4', word: 'library' },
+    { id: 'W5', word: 'environment' },
+    { id: 'W6', word: 'pencil' },
+    { id: 'W7', word: 'weather' },
+    { id: 'W8', word: 'hospital' },
+    { id: 'W9', word: 'favourite' }
+  ];
+
+  function draw(id, ts) {
+    var el = document.getElementById(id);
+    var g = createGlobe({ canvas: el, width: 343, height: 210, dpr: 2, words: WORDS });
+    g.mount(WORDS);
+    g.render(ts);
+    return g;
+  }
+  var g1 = draw('c1', 16.7);
+  draw('c2', 816.7);
+  draw('c3', 1616.7);
+  console.log('links=' + JSON.stringify(g1.getLinks().map(function (l) { return l.a + '-' + l.b + (l.branch ? 'b' : ''); })));
+</script>
+</body>
+</html>
