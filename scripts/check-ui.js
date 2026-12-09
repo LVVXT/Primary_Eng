@@ -2065,6 +2065,10 @@ function loadPage(rel, apiStub) {
   ok('提示语居中，与字母块同一视觉轴', has('.spell__hint', 'text-align: center'));
   ok('中文释义在面板中轴居中（左侧留出喇叭等宽占位）',
     has('.spell__main', 'text-align: center') && spWxss.indexOf('.spell__head::before') > 0);
+  // v1.9.45：中文释义是拼写题唯一的语义线索，字号要压过题干一档
+  ok('拼写题中文释义比题干大一档（48rpx > 40rpx）',
+    has('.spell__cn', 'font-size: 48rpx')
+      && /[.]stem \{\s*font-size: 40rpx/.test(spWxss));
   ok('槽位与字母块高度同一档（76 / 84rpx，行距 12 / 16rpx）',
     has('.slot', 'height: 76rpx') && has('.tile', 'height: 84rpx')
       && has('.slots', 'gap: 12rpx') && has('.tiles', 'gap: 16rpx'));

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>拼写题 · 中文释义字号走查</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 375px; background: #FAF9F5; color: #241F1A;
+    font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    padding: 12px 16px 20px;
+  }
+  .cap { font-size: 12px; color: #8E8B85; letter-spacing: 1px; margin: 14px 0 6px; }
+
+  .card { background: #FFFDF8; border: 1px solid #E8E2D8; border-radius: 18px;
+          padding: 16px 14px 14px; box-shadow: 0 2px 8px rgba(64,50,38,.05); }
+
+  /* 题干 */
+  .stem { font-size: 20px; font-weight: 700; line-height: 1.45; margin: 4px 0 16px; }
+
+  /* 释义行：左侧 36px 占位 + 居中主体 + 右侧喇叭 */
+  .spell__head { display: flex; align-items: center; gap: 8px; padding-top: 1px; }
+  .spell__head::before { content: ''; width: 36px; height: 1px; flex-shrink: 0; }
+  .spell__main { flex: 1; min-width: 0; text-align: center; }
+  .spell__cn { display: block; font-weight: 600; color: #5C574E; line-height: 1.35; }
+  .spell__cn--old { font-size: 16px; line-height: 1.4; }
+  .spell__cn--new { font-size: 24px; }
+  .spell__pos { display: block; margin-top: 2px; font-size: 11px; color: #8E8B85; }
+  .wordplay { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+              background: rgba(201,100,66,.08); border: 1px solid rgba(92,78,64,.12);
+              display: flex; align-items: center; justify-content: center; color: #C96442; font-size: 13px; }
+
+  /* 槽位与字母块 */
+  .slots { display: flex; justify-content: center; gap: 6px; padding: 10px 9px; border-radius: 12px;
+           background: #fff; border: 1px solid #E8E2D8; margin-top: 12px; }
+  .slot { width: 31px; height: 38px; border-radius: 7px; border-bottom: 2px solid rgba(201,100,66,.25); background: #F9F3EC; }
+  .tiles { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+  .tile { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid #E8E2D8;
+          display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800;
+          box-shadow: 0 2px 6px rgba(64,50,38,.05); }
+  .hint { text-align: center; font-size: 11px; color: #8E8B85; margin-top: 8px; }
+
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .btn { height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
+  .btn--soft { flex: 1; background: #F3E1D6; color: #A94F31; }
+  .btn--primary { flex: 2; background: #C96442; color: #fff; box-shadow: 0 4px 10px rgba(201,100,66,.20); }
+
+  .meta { font-size: 12px; color: #8E8B85; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+  <div class="cap">改前 · 中文释义 32rpx（比题干 40rpx 小一档）</div>
+  <div class="card">
+    <div class="meta">第二阶段 · 拼写 · 第 3 / 10 题</div>
+    <div class="stem">听发音，点字母拼出这个单词</div>
+    <div class="spell__head">
+      <div class="spell__main">
+        <span class="spell__cn spell__cn--old">鱼</span>
+        <span class="spell__pos">名词</span>
+      </div>
+      <div class="wordplay">▶</div>
+    </div>
+    <div class="slots"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+    <div class="tiles"><div class="tile">s</div><div class="tile">h</div><div class="tile">i</div><div class="tile">f</div></div>
+    <div class="hint">共 4 个字母，按顺序点字母块</div>
+    <div class="actions"><div class="btn btn--soft">退格</div><div class="btn btn--primary">提交答案</div></div>
+  </div>
+
+  <div class="cap">改后 · 中文释义 48rpx（比题干大一档，仍小于中→英的 64rpx）</div>
+  <div class="card">
+    <div class="meta">第二阶段 · 拼写 · 第 3 / 10 题</div>
+    <div class="stem">听发音，点字母拼出这个单词</div>
+    <div class="spell__head">
+      <div class="spell__main">
+        <span class="spell__cn spell__cn--new">鱼</span>
+        <span class="spell__pos">名词</span>
+      </div>
+      <div class="wordplay">▶</div>
+    </div>
+    <div class="slots"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+    <div class="tiles"><div class="tile">s</div><div class="tile">h</div><div class="tile">i</div><div class="tile">f</div></div>
+    <div class="hint">共 4 个字母，按顺序点字母块</div>
+    <div class="actions"><div class="btn btn--soft">退格</div><div class="btn btn--primary">提交答案</div></div>
+  </div>
+
+  <div class="cap">长释义换行检查（改后 48rpx）</div>
+  <div class="card">
+    <div class="stem">听发音，点字母拼出这个单词</div>
+    <div class="spell__head">
+      <div class="spell__main">
+        <span class="spell__cn spell__cn--new">美味的，可口的</span>
+        <span class="spell__pos">形容词</span>
+      </div>
+      <div class="wordplay">▶</div>
+    </div>
+  </div>
+</body>
+</html>

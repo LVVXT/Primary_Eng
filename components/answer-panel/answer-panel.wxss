@@ -323,11 +323,13 @@
   text-align: center;
 }
 
+/* 中文释义是拼写题唯一的语义线索，字号要压过题干（40rpx）一档，
+   但仍小于「中→英」那种 64rpx 的大字展示（v1.9.45）。 */
 .spell__cn {
-  font-size: 32rpx;
+  font-size: 48rpx;
   font-weight: 600;
   color: var(--c-ink-2);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .spell__pos {
