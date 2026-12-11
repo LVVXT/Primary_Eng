@@ -10,14 +10,21 @@ desktop.ini
 # 依赖与日志
 node_modules/
 *.log
+*.log.*
 npm-debug.log*
+logs/
+log/
 
 # 构建产物
 miniprogram_npm/
 dist/
 
-# 本地协作记忆与临时产物
+# Agent 协作目录与运行日志（本地生成，一律不入库）
 .workbuddy/
+.workbuddy/memory/
+.workbuddy/logs/
+.agent-log/
+.agent-logs/
 scripts/lib/.cache/
 
 # 密钥与本地配置
